@@ -9,7 +9,7 @@ symbols, cable runs, and live device and cable counts that export to CSV, then a
 - **Private by design.** Everything runs in your browser. Your drawings never leave your device.
 - **Vendor-neutral.** Bring your own product lists and pricing.
 
-Use it at **[app.planbid.io](https://app.planbid.io)** (coming soon) · Learn more at
+Use it at **[app.planbid.io](https://app.planbid.io)** · Learn more at
 [planbid.io](https://planbid.io).
 
 ## Status
