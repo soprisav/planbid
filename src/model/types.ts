@@ -1,0 +1,180 @@
+/**
+ * PlanBid project data model.
+ *
+ * COORDINATES: every Point is in *sheet space*: PDF points (1/72 inch of
+ * paper), origin at the top-left of the sheet as displayed (the page's own
+ * /Rotate applied), y pointing down. This equals PDF.js's viewport at scale 1.
+ * Zoom, pan and screen resolution never touch stored data.
+ *
+ * DERIVED VALUES: lengths, areas and totals are computed from geometry + sheet
+ * scale (see src/core), never stored, so re-calibrating a sheet can't leave
+ * stale numbers behind.
+ *
+ * Bump SCHEMA_VERSION and add a migration in migrations.ts whenever a saved
+ * shape changes.
+ */
+
+import type { Point } from '../core/geometry';
+
+export type { Point };
+export type Id = string;
+export type Trade = 'av' | 'electrical' | 'custom';
+
+export const SCHEMA_VERSION = 1;
+
+export interface Project {
+  schemaVersion: typeof SCHEMA_VERSION;
+  id: Id;
+  name: string;
+  createdAt: string; // ISO timestamp
+  updatedAt: string;
+  documents: PdfDocumentRef[];
+  sheets: Sheet[];
+  devices: Device[];
+  cableRuns: CableRun[];
+  measurements: Measurement[];
+  markups: Markup[];
+  cableTypes: CableType[];
+  settings: ProjectSettings;
+}
+
+export interface ProjectSettings {
+  units: 'imperial'; // 'metric' later
+  /** Display rounding for lengths: 1/denominator inch. */
+  lengthDenominator: number;
+  defaultSlackPercent: number;
+  defaultEndAllowanceFt: number;
+}
+
+/** A source PDF. The bytes live in IndexedDB / the .planbid zip, keyed by id. */
+export interface PdfDocumentRef {
+  id: Id;
+  fileName: string;
+  sha256: string;
+  pageCount: number;
+}
+
+export interface Sheet {
+  id: Id;
+  documentId: Id;
+  pageIndex: number; // 0-based
+  name: string; // "E-101"; defaults to "Page N"
+  /** Sheet size in points (as displayed). */
+  width: number;
+  height: number;
+  scale: SheetScale | null;
+}
+
+export interface SheetScale {
+  /** The one number all real-world math uses. */
+  realInchesPerPoint: number;
+  source: 'calibrated' | 'preset';
+  label: string; // `1/4" = 1'-0"` or `Calibrated (24'-0")`
+  presetId?: string;
+  calibration?: { a: Point; b: Point; realInches: number };
+}
+
+/** Link to a product in a user-imported catalog (v2). By SKU so re-imports keep links. */
+export interface ProductRef {
+  catalogId: Id;
+  sku: string;
+}
+
+export interface Device {
+  id: Id;
+  symbolId: string; // "av.ceiling-speaker"
+  trade: Trade;
+  sheetId: Id;
+  position: Point;
+  rotation: number; // degrees
+  tag: string; // "SPK-01"
+  room: string | null;
+  system: string | null; // "Audio – Zone 3"
+  productRef: ProductRef | null;
+  manufacturer: string | null;
+  model: string | null;
+  quantity: number;
+  laborHours: number | null; // null = symbol default
+  notes: string;
+  custom: Record<string, string>;
+}
+
+export interface CableType {
+  id: Id;
+  name: string; // "Cat6 Plenum"
+  color: string;
+  dash?: number[];
+  productRef: ProductRef | null;
+}
+
+export interface CableRun {
+  id: Id;
+  sheetId: Id;
+  points: Point[];
+  cableTypeId: Id;
+  /** Parallel cables pulled along this path (e.g. 2× Cat6). */
+  quantity: number;
+  slackPercent: number;
+  /** Fixed footage added per run: drops, service loops. */
+  endAllowanceFt: number;
+  fromDeviceId: Id | null;
+  toDeviceId: Id | null;
+  room: string | null;
+  system: string | null;
+  notes: string;
+}
+
+export type MeasurementKind = 'length' | 'polyline' | 'area';
+
+export interface Measurement {
+  id: Id;
+  sheetId: Id;
+  kind: MeasurementKind;
+  points: Point[];
+  label?: string;
+}
+
+export interface MarkupStyle {
+  stroke: string;
+  strokeWidth: number; // points (paper), so it prints as drawn
+  fill?: string;
+  opacity: number;
+}
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export type Markup = { id: Id; sheetId: Id; style: MarkupStyle } & (
+  | { kind: 'line' | 'arrow'; points: [Point, Point] }
+  | { kind: 'rect' | 'cloud' | 'highlight'; rect: Rect }
+  | { kind: 'text'; position: Point; text: string; fontSize: number }
+);
+
+/** A symbol library, loaded from libraries/<id>/library.json + SVG files. */
+export interface SymbolLibrary {
+  id: string;
+  name: string;
+  version: string;
+  author: string;
+  license: string;
+  symbols: SymbolDef[];
+}
+
+export interface SymbolDef {
+  id: string; // "av.ceiling-speaker"
+  name: string;
+  category: string;
+  trade: Trade;
+  /** Restricted SVG (path/circle/rect/line, stroke/fill only) so it exports as vectors. */
+  svg: string;
+  tagPrefix: string; // "SPK"
+  /** Drawn size in points, constant on paper like CAD annotation. */
+  paperSize: number;
+  defaultLaborHours: number | null;
+  defaultProduct: ProductRef | null;
+  defaultSystem?: string;
+}

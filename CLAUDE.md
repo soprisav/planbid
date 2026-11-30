@@ -1,0 +1,141 @@
+# PlanBid: guide for contributors and AI sessions
+
+PlanBid (planbid.io) is a free, open-source, browser-based plan markup and takeoff tool for AV
+and electrical contractors: "Bluebeam, but trade-first". You mark up PDF plan sets with smart
+device symbols, and PlanBid turns those markups into device counts, cable estimates and,
+eventually, a rough BOM for pricing.
+
+The first real user is an AV integration company (Crestron-heavy residential and commercial).
+Optimize for an integrator doing a takeoff on a real plan set.
+
+## Working with the project owner
+
+- The owner is tech-comfortable but **not a software developer**. Use plain language, explain
+  dev terms briefly when you need them, and give step-by-step instructions for anything they
+  have to run themselves.
+- Build in small, working milestones. After each one, say how to run it and what to test by hand.
+- Propose before writing large amounts of code. Push back on the stack when there's a better
+  option, and explain why.
+
+## Principles (do not compromise these)
+
+- **Free, no ads, no accounts.** No tracking or analytics.
+- **Local-first.** Everything runs in the browser. Files never leave the user's machine. No
+  backend in v1; the app must build to static files.
+- **Vendor-neutral.** Users bring their own product lists and pricing (CSV). Never bundle any
+  dealer's pricing or anyone's proprietary symbols.
+- **Built to be adopted.** MIT license, readable code, minimal dependencies, data-driven symbol
+  libraries that others can contribute to.
+- **Accuracy over features.** A takeoff tool that measures wrong is worse than none.
+
+## Stack
+
+Vite + React + TypeScript · PDF.js (`pdfjs-dist`) for rendering · Konva (`react-konva`) for
+the markup layer · Zustand for state · Vitest for tests · oxlint for linting · Prettier for
+formatting.
+
+Planned: `idb` (IndexedDB) for local projects (M3), `fflate` for `.planbid` zip files (M3),
+`pdf-lib` for flattened PDF export (M8). Add a dependency only when its milestone starts.
+
+## Commands
+
+```
+npm install          # once
+npm run dev          # local app at http://localhost:5173
+npm test             # unit tests (Vitest)
+npm run lint         # oxlint
+npm run typecheck    # TypeScript
+npm run format       # Prettier (format:check in CI)
+npm run build        # static site into dist/
+```
+
+`predev`/`prebuild` copy PDF.js font, character-map and decoder files into `public/pdfjs/`
+(gitignored). Put test plan sets in `samples/` (gitignored, so client drawings never get committed).
+
+## Layout
+
+```
+src/
+  core/        Pure TypeScript math, no React/DOM. Fully unit-tested.
+               geometry, scale, units (ft-in parse/format), viewport (zoom/pan math)
+  model/       Data model types, factories, derived values (measure.ts). Migrations go here.
+  store/       Zustand: projectStore (saved data) and uiStore (temporary view state)
+  pdf/         PDF.js setup, document registry, rendering, background render queue
+  viewer/      Viewer (input/gestures), PdfLayer (sheet canvases), OverlayLayer (Konva)
+  tools/       Tool logic (click handling) separate from UI
+  panels/      Toolbar, sheet navigator, side panels, dialogs
+  app/         App shell, file opening
+libraries/     (M5) Symbol libraries: library.json + SVGs. Data, not code.
+scripts/       Build helpers
+```
+
+## Core conventions
+
+- **Sheet space.** Every stored point is in PDF points (1/72 inch of paper), origin at the
+  top-left of the sheet _as displayed_ (page /Rotate applied), y pointing down. This equals the
+  PDF.js viewport at scale 1. Zoom, pan and screen DPI never touch stored data. Converting to raw
+  PDF user space (y-up, unrotated) happens only at PDF export, via the page's viewport transform.
+- **View transform.** `screen = sheet × zoom + (x, y)`; `zoom` is CSS px per point. See
+  `core/viewport.ts`.
+- **Scale.** One number per sheet: `realInchesPerPoint`. Real length = points × that; real
+  area = sq points × that². Internally all real lengths are **inches**.
+- **Derived values are never stored.** Lengths, areas and cable totals are computed from
+  geometry and scale, so re-calibrating can't leave stale numbers behind.
+- **All project changes go through `projectStore` actions** (one place to add undo and autosave).
+  Temporary state (zoom, tool, half-drawn shapes, selection) lives in `uiStore`.
+- **PDF.js objects never go in stores.** They live in the registry in `pdf/pdfjs.ts`.
+- Bump `SCHEMA_VERSION` in `model/types.ts` and add a migration whenever a saved shape changes.
+- Keep `core/` free of React and the DOM, and test it. Tests sit next to the code (`*.test.ts`).
+
+## Rendering (big sheets, iPad)
+
+- **Base** image: the whole sheet, rendered once, capped at 4096 px on the long side and 12 MP.
+  During pan and pinch it is only stretched with CSS, so gestures stay smooth.
+- **Detail** image: once the view has been still for 150 ms, only the visible area is
+  re-rendered at full screen sharpness. Any in-flight render is cancelled when the view changes.
+- Canvases stay under iPad Safari's per-canvas limit and are released (`width = 0`) when replaced.
+- Thumbnails render lazily, one at a time, and pause while the main sheet renders (`pdf/queue.ts`).
+
+## Input model
+
+Same on mouse, trackpad, touch and Apple Pencil: drag pans with any tool, and a click or tap that
+doesn't move places a point. Two fingers pinch-zoom. Trackpad pinch (ctrl+wheel, or Safari
+`gesture*` events) zooms. A classic mouse wheel zooms, and trackpad two-finger scroll pans.
+Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
+
+## Hosting
+
+- `planbid.io` (root): WordPress marketing site on GoDaddy. **Not in this repo.**
+- `app.planbid.io`: this app on **Cloudflare Pages**, auto-deployed from `main`. Branches and PRs
+  get preview URLs. Build command `npm run build`, output directory `dist`. DNS is a CNAME for
+  `app` in GoDaddy pointing at `<project>.pages.dev`; add the custom domain in Pages _first_.
+- SPA routing: no router in v1. Cloudflare Pages serves `index.html` for unknown paths when
+  there's no `404.html`, so no `_redirects` file is needed.
+
+## Milestones
+
+- [x] **M0** Scaffold, CI, docs
+- [x] **M1** Open PDF, sheet navigator, smooth zoom/pan, calibration and presets, linear measure
+- [ ] **M1.5** Deploy to app.planbid.io (GitHub, Cloudflare Pages, GoDaddy DNS)
+- [ ] **M2** Polyline and area, select/edit/drag endpoints, undo/redo, magnifier loupe for touch
+- [ ] **M3** IndexedDB autosave, project list, `.planbid` save/open (zip: project.json + PDFs)
+- [ ] **M3.5** Sheet recognition: read title-block text to auto-name sheets (A-101…), tag sheet
+      types (floor plan, RCP, power, lighting, low voltage…), filter the navigator, and use the
+      cover-sheet index as a cross-check. Scanned sheets need OCR later.
+- [ ] **M4** Markup: cloud, arrow, line, rect, text, highlight; color and line weight
+- [ ] **M5** Symbol libraries (AV and electrical, original SVGs), placement, properties, auto tags
+- [ ] **M6** Cable runs: types, slack %, end allowances, device snapping
+- [ ] **M7** Legend/count panel per sheet and project, room/system filters, CSV export
+- [ ] **M8** Flattened PDF export (vector)
+- [ ] **M9** Polish: shortcuts, Pencil, 1000+ device performance, CONTRIBUTING, symbol guide
+
+v2+: catalog/price list import, symbol→product mapping, labor rules → BOM, D-Tools-friendly
+export, custom symbol uploads, shareable library packs, optional privacy-respecting sync.
+
+## Lessons from real plan sets
+
+- A real 2025 pricing set was plotted about 2% smaller than its stated 1/4" scale. **Presets
+  can be wrong; calibrate against a long dimension and verify against a second one.** The UI
+  should keep nudging users to do this.
+- Many sheets carry `/Rotate 270`. Always use the PDF.js viewport, never raw page boxes.
+- Some sheets are image-only scans with no text (relevant to sheet recognition).
