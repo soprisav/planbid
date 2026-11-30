@@ -14,6 +14,8 @@ function relativeTime(iso: string): string {
   return then.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 interface Props {
   onOpenFile: (f: File) => void;
   onOpenSaved: (id: string) => void;
@@ -80,8 +82,8 @@ export function StartScreen({ onOpenFile, onOpenSaved }: Props) {
                 <button className="recent-open" onClick={() => onOpenSaved(p.id)}>
                   <span className="recent-name">{p.name}</span>
                   <span className="recent-meta">
-                    {p.sheetCount} sheet{p.sheetCount === 1 ? '' : 's'} · {p.measurementCount}{' '}
-                    measurement{p.measurementCount === 1 ? '' : 's'} · {relativeTime(p.updatedAt)}
+                    {plural(p.sheetCount, 'sheet')} · {plural(p.deviceCount, 'device')} ·{' '}
+                    {plural(p.measurementCount, 'measurement')} · {relativeTime(p.updatedAt)}
                   </span>
                 </button>
                 {confirmDelete === p.id ? (

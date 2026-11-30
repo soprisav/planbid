@@ -13,6 +13,7 @@ import { useProjectStore } from '../store/projectStore';
 import { useUiStore } from '../store/uiStore';
 import { constrainPoint } from '../tools/drawTools';
 import { COLORS } from './colors';
+import { DeviceShapes } from './DeviceShapes';
 
 interface Props {
   sheet: Sheet;
@@ -30,6 +31,7 @@ const KIND_FOR_TOOL: Record<string, MeasurementKind> = {
 
 export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
   const measurements = useProjectStore((s) => s.project?.measurements);
+  const devices = useProjectStore((s) => s.project?.devices);
   const denominator = useProjectStore((s) => s.project?.settings.lengthDenominator ?? 8);
   const tool = useUiStore((s) => s.tool);
   const draft = useUiStore((s) => s.draft);
@@ -80,6 +82,11 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
               />
             );
           })}
+          <DeviceShapes
+            devices={(devices ?? []).filter((d) => d.sheetId === sheet.id)}
+            zoom={view.zoom}
+            selectedId={selectedId}
+          />
           {pending && pending.sheetId === sheet.id && (
             <Shape
               points={[pending.a, pending.b]}

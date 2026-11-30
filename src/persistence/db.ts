@@ -32,6 +32,7 @@ export interface ProjectSummary {
   updatedAt: string;
   sheetCount: number;
   measurementCount: number;
+  deviceCount: number;
   fileNames: string[];
 }
 
@@ -70,6 +71,7 @@ export async function listProjects(): Promise<ProjectSummary[]> {
       updatedAt: r.project.updatedAt,
       sheetCount: r.project.sheets.length,
       measurementCount: r.project.measurements?.length ?? 0,
+      deviceCount: (r.project.devices ?? []).reduce((n, d) => n + (d.quantity ?? 1), 0),
       fileNames: r.project.documents.map((d) => d.fileName),
     }))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));

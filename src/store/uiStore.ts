@@ -8,7 +8,7 @@ import type { Point } from '../core/geometry';
 import type { View } from '../core/viewport';
 import type { Id, SheetTag } from '../model/types';
 
-export type ToolId = 'select' | 'calibrate' | 'length' | 'polyline' | 'area';
+export type ToolId = 'select' | 'calibrate' | 'length' | 'polyline' | 'area' | 'symbol';
 
 /** Tools that place points on the sheet. */
 export const DRAWING_TOOLS: readonly ToolId[] = ['calibrate', 'length', 'polyline', 'area'];
@@ -43,6 +43,11 @@ interface UiState {
   views: Record<Id, View>;
   pendingCalibration: PendingCalibration | null;
   loupe: Loupe | null;
+  /** The symbol placed by the Symbol tool. */
+  activeSymbolId: string | null;
+  /** Room/system applied to newly placed devices (blank = none / the symbol's default). */
+  stickyRoom: string;
+  stickySystem: string;
   /** Which sheet type the sheet list is filtered to. */
   sheetFilter: SheetTag | 'all';
   /** Bumped to ask the viewer to fit the sheet to the window. */
@@ -57,6 +62,9 @@ interface UiState {
   setPendingCalibration: (c: PendingCalibration | null) => void;
   setLoupe: (l: Loupe | null) => void;
   setSheetFilter: (f: SheetTag | 'all') => void;
+  /** Pick a symbol and switch to the Symbol tool. */
+  pickSymbol: (id: string) => void;
+  setSticky: (patch: { room?: string; system?: string }) => void;
   requestFit: () => void;
   reset: () => void;
 }
@@ -71,6 +79,9 @@ const initial = {
   pendingCalibration: null,
   loupe: null,
   sheetFilter: 'all' as SheetTag | 'all',
+  activeSymbolId: null as string | null,
+  stickyRoom: '',
+  stickySystem: '',
   fitRequest: 0,
 };
 
@@ -85,6 +96,9 @@ export const useUiStore = create<UiState>((set) => ({
   setPendingCalibration: (pendingCalibration) => set({ pendingCalibration }),
   setLoupe: (loupe) => set({ loupe }),
   setSheetFilter: (sheetFilter) => set({ sheetFilter }),
+  pickSymbol: (activeSymbolId) => set({ activeSymbolId, tool: 'symbol', draft: [] }),
+  setSticky: ({ room, system }) =>
+    set((s) => ({ stickyRoom: room ?? s.stickyRoom, stickySystem: system ?? s.stickySystem })),
   requestFit: () => set((s) => ({ fitRequest: s.fitRequest + 1 })),
   reset: () => set(initial),
 }));

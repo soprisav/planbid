@@ -1,0 +1,82 @@
+{
+  "id": "electrical",
+  "name": "Electrical",
+  "version": "1.0.0",
+  "author": "PlanBid contributors",
+  "license": "MIT",
+  "trade": "electrical",
+  "symbols": [
+    {
+      "id": "electrical.duplex-receptacle",
+      "name": "Duplex receptacle",
+      "category": "Power",
+      "svg": "duplex-receptacle.svg",
+      "tagPrefix": "REC",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Power"
+    },
+    {
+      "id": "electrical.gfci-receptacle",
+      "name": "GFCI receptacle",
+      "category": "Power",
+      "svg": "gfci-receptacle.svg",
+      "tagPrefix": "GFI",
+      "defaultLaborHours": 0.6,
+      "defaultSystem": "Power"
+    },
+    {
+      "id": "electrical.junction-box",
+      "name": "Junction box",
+      "category": "Power",
+      "svg": "junction-box.svg",
+      "tagPrefix": "JB",
+      "defaultLaborHours": 0.4,
+      "defaultSystem": "Power"
+    },
+    {
+      "id": "electrical.panel",
+      "name": "Panel",
+      "category": "Power",
+      "svg": "panel.svg",
+      "tagPrefix": "PNL",
+      "defaultLaborHours": 8,
+      "defaultSystem": "Power"
+    },
+    {
+      "id": "electrical.switch",
+      "name": "Switch",
+      "category": "Lighting",
+      "svg": "switch.svg",
+      "tagPrefix": "SW",
+      "defaultLaborHours": 0.4,
+      "defaultSystem": "Lighting"
+    },
+    {
+      "id": "electrical.dimmer",
+      "name": "Dimmer",
+      "category": "Lighting",
+      "svg": "dimmer.svg",
+      "tagPrefix": "DIM",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Lighting"
+    },
+    {
+      "id": "electrical.ceiling-light",
+      "name": "Ceiling light",
+      "category": "Lighting",
+      "svg": "ceiling-light.svg",
+      "tagPrefix": "LT",
+      "defaultLaborHours": 0.75,
+      "defaultSystem": "Lighting"
+    },
+    {
+      "id": "electrical.recessed-light",
+      "name": "Recessed light",
+      "category": "Lighting",
+      "svg": "recessed-light.svg",
+      "tagPrefix": "CAN",
+      "defaultLaborHours": 0.75,
+      "defaultSystem": "Lighting"
+    }
+  ]
+}

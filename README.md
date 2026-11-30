@@ -24,6 +24,8 @@ Early development. Working today (milestone 1):
 - Length, polyline and area measurement, with per-sheet totals
 - Select and drag points to adjust, with a magnifier for precise placement
 - Undo and redo
+- AV and electrical device symbols with tags, rooms, systems, models and quantities, plus
+  live device counts
 - Projects save automatically in your browser, with a recent-projects list
 - Export and open portable `.planbid` project files (zip of JSON + the original PDFs)
 
@@ -68,7 +70,8 @@ Other commands: `npm test` (unit tests), `npm run lint`, `npm run typecheck`, `n
 
 ## Contributing
 
-Contributions are welcome, especially symbol libraries once milestone 5 lands. See
+Contributions are welcome, especially symbol libraries: see
+[libraries/README.md](libraries/README.md). See
 [CLAUDE.md](CLAUDE.md) for architecture, conventions and the roadmap.
 
 ## License

@@ -1,0 +1,136 @@
+{
+  "id": "av",
+  "name": "AV",
+  "version": "1.0.0",
+  "author": "PlanBid contributors",
+  "license": "MIT",
+  "trade": "av",
+  "symbols": [
+    {
+      "id": "av.ceiling-speaker",
+      "name": "Ceiling speaker",
+      "category": "Audio",
+      "svg": "ceiling-speaker.svg",
+      "tagPrefix": "SPK",
+      "defaultLaborHours": 0.75,
+      "defaultSystem": "Audio"
+    },
+    {
+      "id": "av.inwall-speaker",
+      "name": "In-wall speaker",
+      "category": "Audio",
+      "svg": "inwall-speaker.svg",
+      "tagPrefix": "SPKW",
+      "defaultLaborHours": 0.75,
+      "defaultSystem": "Audio"
+    },
+    {
+      "id": "av.subwoofer",
+      "name": "Subwoofer",
+      "category": "Audio",
+      "svg": "subwoofer.svg",
+      "tagPrefix": "SUB",
+      "defaultLaborHours": 1,
+      "defaultSystem": "Audio"
+    },
+    {
+      "id": "av.volume-control",
+      "name": "Volume control",
+      "category": "Audio",
+      "svg": "volume-control.svg",
+      "tagPrefix": "VC",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Audio"
+    },
+    {
+      "id": "av.display",
+      "name": "Display / TV",
+      "category": "Video",
+      "svg": "display.svg",
+      "tagPrefix": "TV",
+      "defaultLaborHours": 2,
+      "defaultSystem": "Video"
+    },
+    {
+      "id": "av.projector",
+      "name": "Projector",
+      "category": "Video",
+      "svg": "projector.svg",
+      "tagPrefix": "PJ",
+      "defaultLaborHours": 3,
+      "defaultSystem": "Video"
+    },
+    {
+      "id": "av.screen",
+      "name": "Projection screen",
+      "category": "Video",
+      "svg": "screen.svg",
+      "tagPrefix": "SCR",
+      "defaultLaborHours": 2,
+      "defaultSystem": "Video"
+    },
+    {
+      "id": "av.hdmi-location",
+      "name": "HDMI / HDBaseT location",
+      "category": "Video",
+      "svg": "hdmi-location.svg",
+      "tagPrefix": "HDMI",
+      "defaultLaborHours": 0.75,
+      "defaultSystem": "Video"
+    },
+    {
+      "id": "av.touch-panel",
+      "name": "Touch panel",
+      "category": "Control",
+      "svg": "touch-panel.svg",
+      "tagPrefix": "TP",
+      "defaultLaborHours": 1,
+      "defaultSystem": "Control"
+    },
+    {
+      "id": "av.keypad",
+      "name": "Keypad",
+      "category": "Control",
+      "svg": "keypad.svg",
+      "tagPrefix": "KP",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Control"
+    },
+    {
+      "id": "av.wap",
+      "name": "Wireless access point",
+      "category": "Network",
+      "svg": "wap.svg",
+      "tagPrefix": "WAP",
+      "defaultLaborHours": 0.75,
+      "defaultSystem": "Network"
+    },
+    {
+      "id": "av.network-drop",
+      "name": "Network drop",
+      "category": "Network",
+      "svg": "network-drop.svg",
+      "tagPrefix": "DATA",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Network"
+    },
+    {
+      "id": "av.equipment-rack",
+      "name": "Equipment rack",
+      "category": "Network",
+      "svg": "equipment-rack.svg",
+      "tagPrefix": "RACK",
+      "defaultLaborHours": 8,
+      "defaultSystem": "Infrastructure"
+    },
+    {
+      "id": "av.camera",
+      "name": "Camera",
+      "category": "Security",
+      "svg": "camera.svg",
+      "tagPrefix": "CAM",
+      "defaultLaborHours": 1,
+      "defaultSystem": "Security"
+    }
+  ]
+}

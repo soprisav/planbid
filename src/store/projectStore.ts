@@ -16,7 +16,7 @@ import {
   projectNameFromFile,
   type PageSize,
 } from '../model/factories';
-import type { Id, Measurement, PdfDocumentRef, Project, SheetScale } from '../model/types';
+import type { Device, Id, Measurement, PdfDocumentRef, Project, SheetScale } from '../model/types';
 import { emptyHistory, record, redo, undo, type History } from './history';
 
 interface ProjectState {
@@ -36,6 +36,12 @@ interface ProjectState {
   applySheetInfo: (sheetId: Id, info: SheetInfo) => void;
   addMeasurement: (m: Measurement) => void;
   removeMeasurement: (id: Id) => void;
+  addDevice: (d: Device) => void;
+  /** Edit device fields (tag, room, system, rotation…). One undo step per call. */
+  updateDevice: (id: Id, patch: Partial<Omit<Device, 'id'>>) => void;
+  /** Move a device. `live` skips the undo snapshot (use after `checkpoint`). */
+  moveDevice: (id: Id, p: Point, live?: boolean) => void;
+  removeDevice: (id: Id) => void;
   /** Move one vertex. `live` skips the undo snapshot (use after `checkpoint`). */
   moveMeasurementPoint: (id: Id, index: number, p: Point, live?: boolean) => void;
 
@@ -129,6 +135,38 @@ export const useProjectStore = create<ProjectState>((set, get) => {
       update((p) =>
         p.measurements.some((m) => m.id === id)
           ? { ...p, measurements: p.measurements.filter((m) => m.id !== id) }
+          : p,
+      ),
+
+    addDevice: (d) => update((p) => ({ ...p, devices: [...p.devices, d] })),
+
+    updateDevice: (id, patch) =>
+      update((p) => {
+        const d = p.devices.find((x) => x.id === id);
+        if (!d) return p;
+        const changed = (Object.keys(patch) as (keyof typeof patch)[]).some(
+          (k) => patch[k] !== d[k],
+        );
+        return changed
+          ? { ...p, devices: p.devices.map((x) => (x.id === id ? { ...x, ...patch } : x)) }
+          : p;
+      }),
+
+    moveDevice: (id, pt, live = false) =>
+      update(
+        (p) => ({
+          ...p,
+          devices: p.devices.map((d) =>
+            d.id === id ? { ...d, position: { x: pt.x, y: pt.y } } : d,
+          ),
+        }),
+        { history: !live },
+      ),
+
+    removeDevice: (id) =>
+      update((p) =>
+        p.devices.some((d) => d.id === id)
+          ? { ...p, devices: p.devices.filter((d) => d.id !== id) }
           : p,
       ),
 

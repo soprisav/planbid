@@ -62,10 +62,11 @@ src/
   pdf/         PDF.js setup, document registry, rendering, background render queue
   viewer/      Viewer (input/gestures), PdfLayer (sheet canvases), OverlayLayer (Konva)
   tools/       Tool logic (click handling) separate from UI
+  symbols/     Library loader (import.meta.glob over /libraries), auto tag numbering
   panels/      Toolbar, sheet navigator, side panels, dialogs
   persistence/ IndexedDB (db.ts), autosave, .planbid file format (planbidFile.ts)
   app/         App shell; projects.ts = open/import/export/close orchestration
-libraries/     (M5) Symbol libraries: library.json + SVGs. Data, not code.
+libraries/     Symbol libraries: library.json + SVGs. Data, not code (see libraries/README.md).
 scripts/       Build helpers
 ```
 
@@ -131,8 +132,11 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
       (6 primary chips + "More…"), double-click to rename. Tuned on two real sets: 63/63 and
       30/30 text sheets correct; scanned sheets are tagged "Scanned" (OCR is future work).
       Check changes with `node scripts/eval-sheet-recognition.mjs samples/*.pdf`.
+- [x] **M5** (done before M4 by the owner's choice) Symbol libraries in `libraries/` (AV 14,
+      electrical 8, original SVGs, strict subset parsed by `core/svgShapes.ts`), palette, place /
+      select / drag / rotate (R) / delete, properties panel, auto tags (SPK-01…), sticky room and
+      system for new devices, per-sheet and project counts.
 - [ ] **M4** Markup: cloud, arrow, line, rect, text, highlight; color and line weight
-- [ ] **M5** Symbol libraries (AV and electrical, original SVGs), placement, properties, auto tags
 - [ ] **M6** Cable runs: types, slack %, end allowances, device snapping
 - [ ] **M7** Legend/count panel per sheet and project, room/system filters, CSV export
 - [ ] **M8** Flattened PDF export (vector)

@@ -132,6 +132,9 @@ export function toolHint(tool: ToolId, draftLength: number, touch: boolean): str
         : draftLength < 3
           ? `${click} the next corner${shift}`
           : `${click} the next corner, or the first corner to close${touch ? '' : ' · Enter to finish'}`;
+    case 'symbol':
+      if (!useUiStore.getState().activeSymbolId) return 'Pick a symbol in the panel on the right';
+      return `${click} to place · keep ${touch ? 'tapping' : 'clicking'} to place more · Esc when done`;
     default:
       return touch
         ? 'Drag to pan · pinch to zoom · tap a measurement to select it'

@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CalibrateDialog } from '../panels/CalibrateDialog';
+import { DeviceCounts } from '../panels/DeviceCounts';
+import { DevicePanel } from '../panels/DevicePanel';
 import { MeasurementsPanel } from '../panels/MeasurementsPanel';
 import { ScalePanel } from '../panels/ScalePanel';
 import { SheetNavigator } from '../panels/SheetNavigator';
+import { SymbolPalette } from '../panels/SymbolPalette';
 import { Toolbar } from '../panels/Toolbar';
 import { useProjectStore } from '../store/projectStore';
 import { useActiveSheet } from '../store/selectors';
@@ -84,6 +87,9 @@ export function App() {
           <SheetNavigator />
           <div className="viewer-wrap">{sheet && <Viewer key={sheet.id} sheet={sheet} />}</div>
           <aside className="side-panel">
+            <DevicePanel />
+            <SymbolPalette />
+            <DeviceCounts />
             <ScalePanel />
             <MeasurementsPanel />
           </aside>
@@ -132,6 +138,22 @@ function useKeyboardShortcuts() {
         return;
       }
 
+      // R / Shift+R rotates the selected device by 90°.
+      if (e.key.toLowerCase() === 'r') {
+        const d = project.devices.find((x) => x.id === ui.selectedId);
+        if (d) {
+          store.updateDevice(d.id, { rotation: (d.rotation + (e.shiftKey ? 270 : 90)) % 360 });
+          e.preventDefault();
+        }
+        return;
+      }
+      // S: the Symbol tool, with the last symbol you used.
+      if (e.key.toLowerCase() === 's') {
+        ui.setTool('symbol');
+        e.preventDefault();
+        return;
+      }
+
       const tools: Record<string, ToolId> = {
         v: 'select',
         c: 'calibrate',
@@ -161,6 +183,7 @@ function useKeyboardShortcuts() {
           if (undoDraftPoint()) break;
           if (ui.selectedId) {
             store.removeMeasurement(ui.selectedId);
+            store.removeDevice(ui.selectedId);
             ui.select(null);
           }
           break;

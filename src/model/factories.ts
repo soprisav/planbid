@@ -2,6 +2,8 @@
 
 import {
   SCHEMA_VERSION,
+  type Device,
+  type SymbolDef,
   type Id,
   type Measurement,
   type MeasurementKind,
@@ -73,4 +75,32 @@ export function createMeasurement(
 /** Strip a filename's extension for use as a default project name. */
 export function projectNameFromFile(fileName: string): string {
   return fileName.replace(/\.[^.]+$/, '') || 'Untitled project';
+}
+
+/** A device placed from a symbol, with the symbol's defaults filled in. */
+export function createDevice(
+  symbol: SymbolDef,
+  sheetId: Id,
+  position: Point,
+  tag: string,
+  opts: { room?: string | null; system?: string | null } = {},
+): Device {
+  return {
+    id: newId(),
+    symbolId: symbol.id,
+    trade: symbol.trade,
+    sheetId,
+    position: { x: position.x, y: position.y },
+    rotation: 0,
+    tag,
+    room: opts.room ?? null,
+    system: opts.system ?? symbol.defaultSystem ?? null,
+    productRef: symbol.defaultProduct,
+    manufacturer: null,
+    model: null,
+    quantity: 1,
+    laborHours: null,
+    notes: '',
+    custom: {},
+  };
 }

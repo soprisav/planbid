@@ -72,3 +72,56 @@ describe('project store undo', () => {
     expect(store().canUndo()).toBe(false);
   });
 });
+
+describe('devices', () => {
+  const doc = { id: 'd', fileName: 'set.pdf', sha256: 'x', pageCount: 1 };
+  const store = () => useProjectStore.getState();
+  beforeEach(() => {
+    store().newProjectFromPdf(doc, [{ width: 100, height: 100 }]);
+  });
+  const device = () => ({
+    id: 'dev-1',
+    symbolId: 'av.ceiling-speaker',
+    trade: 'av' as const,
+    sheetId: store().project!.sheets[0].id,
+    position: { x: 10, y: 10 },
+    rotation: 0,
+    tag: 'SPK-01',
+    room: null,
+    system: 'Audio',
+    productRef: null,
+    manufacturer: null,
+    model: null,
+    quantity: 1,
+    laborHours: null,
+    notes: '',
+    custom: {},
+  });
+
+  it('adds, edits and removes devices, each undoable', () => {
+    store().addDevice(device());
+    store().updateDevice('dev-1', { model: 'VP62R', quantity: 2 });
+    expect(store().project!.devices[0]).toMatchObject({ model: 'VP62R', quantity: 2 });
+    store().undo();
+    expect(store().project!.devices[0].model).toBeNull();
+    store().removeDevice('dev-1');
+    expect(store().project!.devices).toHaveLength(0);
+    store().undo();
+    expect(store().project!.devices).toHaveLength(1);
+  });
+
+  it('does not record an undo step for an edit that changes nothing', () => {
+    store().addDevice(device());
+    const steps = store().history.past.length;
+    store().updateDevice('dev-1', { system: 'Audio' });
+    expect(store().history.past.length).toBe(steps);
+  });
+
+  it('treats a whole move as one undo step', () => {
+    store().addDevice(device());
+    store().checkpoint();
+    for (let x = 11; x <= 30; x++) store().moveDevice('dev-1', { x, y: 10 }, true);
+    store().undo();
+    expect(store().project!.devices[0].position.x).toBe(10);
+  });
+});

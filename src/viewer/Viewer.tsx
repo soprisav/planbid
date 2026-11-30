@@ -25,7 +25,7 @@ import {
   type Size,
   type View,
 } from '../core/viewport';
-import type { Measurement, Sheet } from '../model/types';
+import type { Device, Measurement, Sheet } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { DRAWING_TOOLS, useUiStore } from '../store/uiStore';
 import {
@@ -38,6 +38,7 @@ import {
   toolHint,
   undoDraftPoint,
 } from '../tools/drawTools';
+import { pickDevice, placeSymbol } from '../tools/symbolTool';
 import { Loupe } from './Loupe';
 import { COLORS } from './colors';
 import { OverlayLayer } from './OverlayLayer';
@@ -59,6 +60,15 @@ type Gesture =
       start: Point;
       measurementId: string;
       index: number;
+      moved: boolean;
+      threshold: number;
+    }
+  | {
+      kind: 'device';
+      pointerId: number;
+      start: Point;
+      deviceId: string;
+      startPos: Point;
       moved: boolean;
       threshold: number;
     }
@@ -86,6 +96,10 @@ function useElementSize(ref: React.RefObject<HTMLElement | null>): Size {
 function isMouseWheel(e: WheelEvent): boolean {
   if (e.deltaMode !== 0) return true;
   return e.deltaX === 0 && Number.isInteger(e.deltaY) && Math.abs(e.deltaY) >= 50;
+}
+
+function devicesOn(sheetId: string): Device[] {
+  return (useProjectStore.getState().project?.devices ?? []).filter((d) => d.sheetId === sheetId);
 }
 
 function measurementsOn(sheetId: string): Measurement[] {
@@ -258,6 +272,23 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
     }
     const forcePan = e.button === 1 || spaceHeld;
     const threshold = e.pointerType === 'touch' ? 10 : 4;
+    if (!forcePan && tool === 'select') {
+      const tol = (HIT_PX[e.pointerType] ?? 8) / v.zoom;
+      const device = pickDevice(devicesOn(sheet.id), screenToSheet(v, p), tol);
+      if (device) {
+        useUiStore.getState().select(device.id);
+        gesture.current = {
+          kind: 'device',
+          pointerId: e.pointerId,
+          start: p,
+          deviceId: device.id,
+          startPos: device.position,
+          moved: false,
+          threshold,
+        };
+        return;
+      }
+    }
     const handle = forcePan ? null : grabbableHandle(p, e.pointerType);
     if (handle) {
       useUiStore.getState().select(handle.id);
@@ -321,6 +352,22 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       dragHandle(g, p, e.shiftKey);
       return;
     }
+    if (g?.kind === 'device' && g.pointerId === e.pointerId) {
+      if (!g.moved) {
+        if (Math.hypot(p.x - g.start.x, p.y - g.start.y) <= g.threshold) return;
+        g.moved = true;
+        useProjectStore.getState().checkpoint(); // the whole move is one undo step
+      }
+      useProjectStore.getState().moveDevice(
+        g.deviceId,
+        {
+          x: g.startPos.x + (p.x - g.start.x) / v.zoom,
+          y: g.startPos.y + (p.y - g.start.y) / v.zoom,
+        },
+        true,
+      );
+      return;
+    }
     if (g?.kind === 'press' && g.pointerId === e.pointerId) {
       const dx = p.x - g.start.x;
       const dy = p.y - g.start.y;
@@ -341,6 +388,10 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       gesture.current = null;
       return;
     }
+    if (g?.kind === 'device' && g.pointerId === e.pointerId) {
+      gesture.current = null;
+      return;
+    }
     if (g?.kind === 'press' && g.pointerId === e.pointerId) {
       gesture.current = null;
       const v = getView();
@@ -348,8 +399,13 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       const sheetPt = screenToSheet(v, localPoint(e));
       const tol = (HIT_PX[e.pointerType] ?? 8) / v.zoom;
       if (tool === 'select') {
-        const hit = pickShape(measurementsOn(sheet.id), sheetPt, tol);
-        useUiStore.getState().select(hit?.id ?? null);
+        const device = pickDevice(devicesOn(sheet.id), sheetPt, tol);
+        const hit = device ? null : pickShape(measurementsOn(sheet.id), sheetPt, tol);
+        useUiStore.getState().select(device?.id ?? hit?.id ?? null);
+        return;
+      }
+      if (tool === 'symbol') {
+        placeSymbol(sheetPt);
         return;
       }
       handleToolClick(sheetPt, e.shiftKey, tol * 1.5);

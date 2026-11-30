@@ -17,6 +17,12 @@ const TOOLS: { id: ToolId; label: string; key: string; title: string }[] = [
   { id: 'length', label: 'Length', key: 'L', title: 'Measure a straight length' },
   { id: 'polyline', label: 'Polyline', key: 'P', title: 'Measure a run with turns' },
   { id: 'area', label: 'Area', key: 'A', title: 'Measure an area (square feet)' },
+  {
+    id: 'symbol',
+    label: 'Symbols',
+    key: 'S',
+    title: 'Place device symbols (pick one in the panel)',
+  },
 ];
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);

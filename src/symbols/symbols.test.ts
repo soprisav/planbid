@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import { parseSymbolSvg, SymbolSvgError } from '../core/svgShapes';
+import { LIBRARIES, getSymbol } from './library';
+import { nextTag } from './tags';
+
+const wrap = (body: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">${body}</svg>`;
+
+describe('parseSymbolSvg', () => {
+  it('turns basic shapes into path data, inheriting fill/stroke from <svg>', () => {
+    const r = parseSymbolSvg(
+      wrap('<circle cx="12" cy="12" r="9"/><line x1="0" y1="0" x2="24" y2="24"/>'),
+    );
+    expect(r.viewBox).toEqual([0, 0, 24, 24]);
+    expect(r.shapes).toHaveLength(2);
+    expect(r.shapes[0]).toMatchObject({
+      kind: 'path',
+      fill: false,
+      stroke: true,
+      strokeWidth: 1.5,
+    });
+    expect((r.shapes[1] as { d: string }).d).toBe('M0 0 L24 24');
+  });
+  it('honours per-shape fill and stroke-width', () => {
+    const r = parseSymbolSvg(
+      wrap('<rect x="2" y="2" width="4" height="4" fill="currentColor" stroke-width="3"/>'),
+    );
+    expect(r.shapes[0]).toMatchObject({ fill: true, strokeWidth: 3 });
+  });
+  it('reads text', () => {
+    const r = parseSymbolSvg(
+      wrap('<text x="12" y="18" font-size="16" font-weight="bold">S</text>'),
+    );
+    expect(r.shapes[0]).toEqual({
+      kind: 'text',
+      x: 12,
+      y: 18,
+      text: 'S',
+      fontSize: 16,
+      bold: true,
+    });
+  });
+  it('rejects anything outside the allowed subset', () => {
+    expect(() => parseSymbolSvg(wrap('<g><circle cx="1" cy="1" r="1"/></g>'))).toThrow(
+      SymbolSvgError,
+    );
+    expect(() => parseSymbolSvg(wrap('<image href="x.png"/>'))).toThrow(/image/);
+    expect(() =>
+      parseSymbolSvg(wrap('<circle cx="1" cy="1" r="1" transform="scale(2)"/>')),
+    ).toThrow(/transform/);
+    expect(() => parseSymbolSvg(wrap(''))).toThrow(/no shapes/);
+  });
+});
+
+describe('bundled libraries', () => {
+  it('load without errors and include AV and electrical symbols', () => {
+    const ids = LIBRARIES.map((l) => l.id);
+    expect(ids).toEqual(['av', 'electrical']);
+    expect(LIBRARIES[0].symbols.length).toBeGreaterThanOrEqual(14);
+    expect(LIBRARIES[1].symbols.length).toBeGreaterThanOrEqual(8);
+  });
+  it('cover the symbols in the project brief', () => {
+    for (const id of [
+      'av.ceiling-speaker',
+      'av.inwall-speaker',
+      'av.subwoofer',
+      'av.display',
+      'av.projector',
+      'av.screen',
+      'av.touch-panel',
+      'av.keypad',
+      'av.wap',
+      'av.camera',
+      'av.equipment-rack',
+      'av.network-drop',
+      'av.hdmi-location',
+      'av.volume-control',
+      'electrical.duplex-receptacle',
+      'electrical.gfci-receptacle',
+      'electrical.switch',
+      'electrical.dimmer',
+      'electrical.ceiling-light',
+      'electrical.recessed-light',
+      'electrical.junction-box',
+      'electrical.panel',
+    ]) {
+      expect(getSymbol(id), id).toBeDefined();
+    }
+  });
+});
+
+describe('nextTag', () => {
+  it('numbers per prefix, two digits, after the highest existing', () => {
+    expect(nextTag('SPK', [])).toBe('SPK-01');
+    expect(nextTag('SPK', ['SPK-01', 'SPK-02', 'KP-01'])).toBe('SPK-03');
+    expect(nextTag('SPK', ['SPK-01', 'SPK-07'])).toBe('SPK-08');
+    expect(nextTag('KP', ['SPK-01', 'SPK-02'])).toBe('KP-01');
+  });
+  it('ignores hand-typed tags that do not follow the pattern', () => {
+    expect(nextTag('SPK', ['SPK-LIVING', 'spk-5', 'SPK-02'])).toBe('SPK-03');
+  });
+  it('grows past 99', () => {
+    expect(nextTag('CAN', ['CAN-99'])).toBe('CAN-100');
+  });
+});
