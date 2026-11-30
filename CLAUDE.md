@@ -105,7 +105,8 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
 
 ## Hosting
 
-- `planbid.io` (root): WordPress marketing site on GoDaddy. **Not in this repo.**
+- `planbid.io` (root): WordPress marketing site on GoDaddy Managed WordPress (Basic plan). **Not
+  in this repo.** Its DNS records (`@`, `www`) are managed by GoDaddy; never touch them from here.
 - `app.planbid.io`: this app on **Cloudflare Pages**, auto-deployed on every push to `main`.
   Branches and PRs get preview URLs. Build command `npm run build`, output directory `dist`,
   framework preset None. Node version comes from `.nvmrc`. Default URL: `<project>.pages.dev`.
@@ -121,7 +122,7 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
 
 - [x] **M0** Scaffold, CI, docs
 - [x] **M1** Open PDF, sheet navigator, smooth zoom/pan, calibration and presets, linear measure
-- [ ] **M1.5** Deploy to app.planbid.io: GitHub ✓, Cloudflare Pages, GoDaddy DNS for `app`
+- [x] **M1.5** Deployed: app.planbid.io live on Cloudflare Pages (DNS at GoDaddy)
 - [ ] **M2** Polyline and area, select/edit/drag endpoints, undo/redo, magnifier loupe for touch
 - [ ] **M3** IndexedDB autosave, project list, `.planbid` save/open (zip: project.json + PDFs)
 - [ ] **M3.5** Sheet recognition: read title-block text to auto-name sheets (A-101…), tag sheet
