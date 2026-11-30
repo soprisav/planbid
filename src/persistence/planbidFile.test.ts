@@ -77,6 +77,33 @@ describe('migrateProject', () => {
     expect(() => migrateProject(null)).toThrow(ProjectFormatError);
     expect(() => migrateProject({ hello: 'world' })).toThrow(ProjectFormatError);
   });
+  it('upgrades a v1 project (before sheet recognition) to the current version', () => {
+    const v1 = {
+      ...createProject('old'),
+      schemaVersion: 1,
+      sheets: [
+        {
+          id: 's1',
+          documentId: 'd',
+          pageIndex: 0,
+          name: 'Page 1',
+          width: 10,
+          height: 10,
+          scale: null,
+        },
+      ],
+    };
+    const p = migrateProject(v1);
+    expect(p.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(p.sheets[0]).toMatchObject({
+      name: 'Page 1',
+      autoNamed: true,
+      number: null,
+      title: null,
+      tags: [],
+      analyzed: false,
+    });
+  });
   it('fills in missing collections', () => {
     const p = createProject('x') as unknown as Record<string, unknown>;
     delete p.markups;

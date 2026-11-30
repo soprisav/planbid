@@ -127,9 +127,10 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
       (verified in desktop Chrome; iPad touch still to be tried by the owner)
 - [x] **M3** IndexedDB autosave, project list, `.planbid` save/open (zip: manifest.json +
       project.json + documents/<docId>.pdf). PDFs stored once per content hash.
-- [ ] **M3.5** Sheet recognition: read title-block text to auto-name sheets (A-101…), tag sheet
-      types (floor plan, RCP, power, lighting, low voltage…), filter the navigator, and use the
-      cover-sheet index as a cross-check. Scanned sheets need OCR later.
+- [x] **M3.5** Sheet recognition: title-block number + title, sheet-type tags, navigator filters
+      (6 primary chips + "More…"), double-click to rename. Tuned on two real sets: 63/63 and
+      30/30 text sheets correct; scanned sheets are tagged "Scanned" (OCR is future work).
+      Check changes with `node scripts/eval-sheet-recognition.mjs samples/*.pdf`.
 - [ ] **M4** Markup: cloud, arrow, line, rect, text, highlight; color and line weight
 - [ ] **M5** Symbol libraries (AV and electrical, original SVGs), placement, properties, auto tags
 - [ ] **M6** Cable runs: types, slack %, end allowances, device snapping
@@ -147,3 +148,7 @@ export, custom symbol uploads, shareable library packs, optional privacy-respect
   should keep nudging users to do this.
 - Many sheets carry `/Rotate 270`. Always use the PDF.js viewport, never raw page boxes.
 - Some sheets are image-only scans with no text (relevant to sheet recognition).
+- Title blocks: the sheet number is the largest sheet-number-shaped text in the far bottom-right;
+  the title is the next size down beside it. Detail bubbles (e.g. "C6") can be larger but sit
+  outside the far corner. "T-" can mean Title as well as Technology; tag low voltage from the
+  title, not the prefix.

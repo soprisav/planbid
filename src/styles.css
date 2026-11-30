@@ -699,3 +699,84 @@ button.danger {
     display: none;
   }
 }
+
+/* M3.5: sheet recognition — labels, filters, progress */
+
+.sheet-label {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.sheet-title {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.sheet-name-input {
+  font: inherit;
+  font-weight: 600;
+  width: 100%;
+  padding: 2px 4px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+}
+
+.sheet-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 2px 0 8px;
+}
+
+.chip {
+  min-height: 24px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  gap: 4px;
+}
+
+.chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+.chip-count {
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-progress {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+/* The sheet list is busier now; give it a bit more room on wide screens. */
+@media (min-width: 1300px) {
+  .workspace {
+    grid-template-columns: 230px 1fr 260px;
+  }
+}
+
+.chip-select {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  padding-right: 10px;
+}
+
+.chip-select.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}

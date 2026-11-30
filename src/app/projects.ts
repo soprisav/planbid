@@ -30,6 +30,7 @@ import {
 } from '../pdf/pdfjs';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore } from '../store/uiStore';
+import { recognizeSheets } from './sheetRecognition';
 
 /** Original PDF bytes by document id, for saving and export. */
 const documentBytes = new Map<string, Uint8Array>();
@@ -68,6 +69,7 @@ async function newProjectFromPdf(fileName: string, bytes: Uint8Array): Promise<v
   useUiStore.getState().setActiveSheet(project.sheets[0]?.id ?? null);
   await flushSave();
   void requestPersistentStorage();
+  recognizeSheets();
 }
 
 /** Open a project saved in this browser. */
@@ -136,6 +138,7 @@ async function showProject(
     if (sheetIds.has(sheetId)) uiStore.setView(sheetId, view);
   }
   useSaveStatus.setState({ state: 'saved', savedAt: new Date(), error: null });
+  recognizeSheets();
 }
 
 /** Save and close the open project, returning to the start screen. */

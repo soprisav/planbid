@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Sheet } from '../model/types';
+import { useRecognition } from '../app/sheetRecognition';
+import type { Sheet, SheetTag } from '../model/types';
 import { getPage, isRenderCancelled } from '../pdf/pdfjs';
 import { enqueueBackground } from '../pdf/queue';
 import { releaseCanvas, renderThumbnail } from '../pdf/render';
@@ -9,16 +10,105 @@ import { useUiStore } from '../store/uiStore';
 const NO_SHEETS: Sheet[] = [];
 const THUMB_PX = 320; // rendered size; shown at ~160 CSS px for sharp retina thumbnails
 
+/** Filter buttons, most useful for an AV/electrical takeoff first. */
+const FILTERS: { tag: SheetTag; label: string }[] = [
+  { tag: 'floor-plan', label: 'Floor plans' },
+  { tag: 'rcp', label: 'RCP' },
+  { tag: 'lighting', label: 'Lighting' },
+  { tag: 'power', label: 'Power' },
+  { tag: 'low-voltage', label: 'Low voltage' },
+  { tag: 'electrical', label: 'Electrical' },
+  { tag: 'fire-alarm', label: 'Fire alarm' },
+  { tag: 'demolition', label: 'Demo' },
+  { tag: 'site', label: 'Site' },
+  { tag: 'roof', label: 'Roof' },
+  { tag: 'elevation', label: 'Elevations' },
+  { tag: 'section', label: 'Sections' },
+  { tag: 'detail', label: 'Details' },
+  { tag: 'schedule', label: 'Schedules' },
+  { tag: 'mechanical', label: 'Mechanical' },
+  { tag: 'plumbing', label: 'Plumbing' },
+  { tag: 'structural', label: 'Structural' },
+  { tag: 'finish', label: 'Finish' },
+  { tag: 'general', label: 'General' },
+  { tag: 'no-text', label: 'Scanned' },
+];
+
+/** Shown as buttons; everything else goes in the "More…" menu. */
+const PRIMARY = new Set<SheetTag>([
+  'floor-plan',
+  'rcp',
+  'lighting',
+  'power',
+  'low-voltage',
+  'electrical',
+]);
+
 export function SheetNavigator() {
   const sheets = useProjectStore((s) => s.project?.sheets ?? NO_SHEETS);
   const activeId = useUiStore((s) => s.activeSheetId);
   const setActive = useUiStore((s) => s.setActiveSheet);
+  const filter = useUiStore((s) => s.sheetFilter);
+  const setFilter = useUiStore((s) => s.setSheetFilter);
+  const { done, total } = useRecognition();
+
+  const counts = new Map<SheetTag, number>();
+  for (const s of sheets) for (const t of s.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
+  const available = FILTERS.filter((f) => counts.has(f.tag));
+  const active = filter !== 'all' && counts.has(filter) ? filter : 'all';
+  const shown = active === 'all' ? sheets : sheets.filter((s) => s.tags.includes(active));
 
   return (
     <nav className="sheet-nav" aria-label="Sheets">
-      <div className="panel-title">Sheets ({sheets.length})</div>
+      <div className="panel-title">
+        Sheets ({active === 'all' ? sheets.length : `${shown.length} of ${sheets.length}`})
+      </div>
+      {total > 0 && done < total && (
+        <div className="sheet-progress" aria-live="polite">
+          Reading sheet titles… {done}/{total}
+        </div>
+      )}
+      {available.length > 0 && (
+        <div className="sheet-filters" role="group" aria-label="Filter sheets by type">
+          <button
+            className={active === 'all' ? 'chip active' : 'chip'}
+            onClick={() => setFilter('all')}
+          >
+            All
+          </button>
+          {available
+            .filter((f) => PRIMARY.has(f.tag))
+            .map((f) => (
+              <button
+                key={f.tag}
+                className={active === f.tag ? 'chip active' : 'chip'}
+                aria-pressed={active === f.tag}
+                onClick={() => setFilter(active === f.tag ? 'all' : f.tag)}
+              >
+                {f.label} <span className="chip-count">{counts.get(f.tag)}</span>
+              </button>
+            ))}
+          {available.some((f) => !PRIMARY.has(f.tag)) && (
+            <select
+              className={`chip chip-select ${active !== 'all' && !PRIMARY.has(active) ? 'active' : ''}`}
+              aria-label="More sheet types"
+              value={active !== 'all' && !PRIMARY.has(active) ? active : ''}
+              onChange={(e) => setFilter((e.target.value || 'all') as SheetTag | 'all')}
+            >
+              <option value="">More…</option>
+              {available
+                .filter((f) => !PRIMARY.has(f.tag))
+                .map((f) => (
+                  <option key={f.tag} value={f.tag}>
+                    {f.label} ({counts.get(f.tag)})
+                  </option>
+                ))}
+            </select>
+          )}
+        </div>
+      )}
       <ol>
-        {sheets.map((sheet) => (
+        {shown.map((sheet) => (
           <li key={sheet.id}>
             <button
               ref={sheet.id === activeId ? scrollIntoViewIfNeeded : undefined}
@@ -27,13 +117,57 @@ export function SheetNavigator() {
               aria-current={sheet.id === activeId}
             >
               <Thumbnail sheet={sheet} />
-              <span className="sheet-name">{sheet.name}</span>
+              <SheetLabel sheet={sheet} />
               {sheet.scale && <span className="sheet-scale">{sheet.scale.label}</span>}
             </button>
           </li>
         ))}
       </ol>
     </nav>
+  );
+}
+
+/** Number and title; double-click the name to rename the sheet. */
+function SheetLabel({ sheet }: { sheet: Sheet }) {
+  const rename = useProjectStore((s) => s.renameSheet);
+  const [editing, setEditing] = useState<string | null>(null);
+  if (editing !== null) {
+    const commit = () => {
+      rename(sheet.id, editing);
+      setEditing(null);
+    };
+    return (
+      <input
+        className="sheet-name-input"
+        aria-label="Sheet name"
+        autoFocus
+        value={editing}
+        onClick={(e) => e.stopPropagation()}
+        onChange={(e) => setEditing(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === 'Enter') commit();
+          if (e.key === 'Escape') setEditing(null);
+        }}
+      />
+    );
+  }
+  return (
+    <span
+      className="sheet-label"
+      title="Double-click to rename"
+      onDoubleClick={(e) => {
+        e.stopPropagation();
+        setEditing(sheet.name);
+      }}
+    >
+      <span className="sheet-name">{sheet.name}</span>
+      {sheet.title && <span className="sheet-title">{sheet.title}</span>}
+      {!sheet.title && sheet.tags.includes('no-text') && (
+        <span className="sheet-title">Scanned sheet</span>
+      )}
+    </span>
   );
 }
 

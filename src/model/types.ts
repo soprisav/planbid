@@ -15,12 +15,13 @@
  */
 
 import type { Point } from '../core/geometry';
+import type { SheetTag } from '../core/sheetInfo';
 
-export type { Point };
+export type { Point, SheetTag };
 export type Id = string;
 export type Trade = 'av' | 'electrical' | 'custom';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export interface Project {
   schemaVersion: typeof SCHEMA_VERSION;
@@ -59,6 +60,14 @@ export interface Sheet {
   documentId: Id;
   pageIndex: number; // 0-based
   name: string; // "E-101"; defaults to "Page N"
+  /** False once the user renames the sheet, so recognition never overwrites their name. */
+  autoNamed: boolean;
+  /** From the title block (sheet recognition); null if not found. */
+  number: string | null;
+  title: string | null;
+  tags: SheetTag[];
+  /** Whether sheet recognition has run on this sheet. */
+  analyzed: boolean;
   /** Sheet size in points (as displayed). */
   width: number;
   height: number;

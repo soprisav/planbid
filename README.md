@@ -17,6 +17,8 @@ Use it at **[app.planbid.io](https://app.planbid.io)** · Learn more at
 Early development. Working today (milestone 1):
 
 - Open large multi-page PDF plan sets, with a sheet navigator
+- Automatic sheet names and types from title blocks (A-101 · Floor Plan, RCP, Power…), with
+  one-click filters
 - Smooth zoom and pan on desktop and iPad (pinch, trackpad, mouse wheel)
 - Scale calibration from two points, plus common architectural and engineering presets
 - Length, polyline and area measurement, with per-sheet totals

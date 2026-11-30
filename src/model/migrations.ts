@@ -14,7 +14,19 @@ type Raw = Record<string, unknown>;
 
 /** Upgrade steps, keyed by the version they upgrade *from*. */
 const STEPS: Record<number, (p: Raw) => Raw> = {
-  // 1: (p) => ({ ...p, schemaVersion: 2, newField: default }),
+  // v1 → v2: sheet recognition fields (M3.5).
+  1: (p) => ({
+    ...p,
+    schemaVersion: 2,
+    sheets: (p.sheets as Raw[]).map((s) => ({
+      ...s,
+      autoNamed: true,
+      number: null,
+      title: null,
+      tags: [],
+      analyzed: false,
+    })),
+  }),
 };
 
 export function migrateProject(input: unknown): Project {

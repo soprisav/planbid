@@ -9,6 +9,7 @@
 
 import { create } from 'zustand';
 import type { Point } from '../core/geometry';
+import type { SheetInfo } from '../core/sheetInfo';
 import {
   createProject,
   createSheets,
@@ -31,6 +32,8 @@ interface ProjectState {
   renameProject: (name: string) => void;
   setSheetScale: (sheetIds: Id[], scale: SheetScale | null) => void;
   renameSheet: (sheetId: Id, name: string) => void;
+  /** Store sheet-recognition results (not an undo step: it's automatic, not an edit). */
+  applySheetInfo: (sheetId: Id, info: SheetInfo) => void;
   addMeasurement: (m: Measurement) => void;
   removeMeasurement: (id: Id) => void;
   /** Move one vertex. `live` skips the undo snapshot (use after `checkpoint`). */
@@ -88,11 +91,37 @@ export const useProjectStore = create<ProjectState>((set, get) => {
         sheets: p.sheets.map((s) => (sheetIds.includes(s.id) ? { ...s, scale } : s)),
       })),
 
-    renameSheet: (sheetId, name) =>
+    renameSheet: (sheetId, name) => {
+      const trimmed = name.trim();
       update((p) => ({
         ...p,
-        sheets: p.sheets.map((s) => (s.id === sheetId ? { ...s, name } : s)),
-      })),
+        sheets: p.sheets.map((s) =>
+          s.id === sheetId && trimmed && trimmed !== s.name
+            ? { ...s, name: trimmed, autoNamed: false }
+            : s,
+        ),
+      }));
+    },
+
+    applySheetInfo: (sheetId, info) =>
+      update(
+        (p) => ({
+          ...p,
+          sheets: p.sheets.map((s) =>
+            s.id === sheetId
+              ? {
+                  ...s,
+                  number: info.number,
+                  title: info.title,
+                  tags: info.tags,
+                  analyzed: true,
+                  name: s.autoNamed && info.number ? info.number : s.name,
+                }
+              : s,
+          ),
+        }),
+        { history: false },
+      ),
 
     addMeasurement: (m) => update((p) => ({ ...p, measurements: [...p.measurements, m] })),
 

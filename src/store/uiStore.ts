@@ -6,7 +6,7 @@
 import { create } from 'zustand';
 import type { Point } from '../core/geometry';
 import type { View } from '../core/viewport';
-import type { Id } from '../model/types';
+import type { Id, SheetTag } from '../model/types';
 
 export type ToolId = 'select' | 'calibrate' | 'length' | 'polyline' | 'area';
 
@@ -43,6 +43,8 @@ interface UiState {
   views: Record<Id, View>;
   pendingCalibration: PendingCalibration | null;
   loupe: Loupe | null;
+  /** Which sheet type the sheet list is filtered to. */
+  sheetFilter: SheetTag | 'all';
   /** Bumped to ask the viewer to fit the sheet to the window. */
   fitRequest: number;
 
@@ -54,6 +56,7 @@ interface UiState {
   setView: (sheetId: Id, view: View) => void;
   setPendingCalibration: (c: PendingCalibration | null) => void;
   setLoupe: (l: Loupe | null) => void;
+  setSheetFilter: (f: SheetTag | 'all') => void;
   requestFit: () => void;
   reset: () => void;
 }
@@ -67,6 +70,7 @@ const initial = {
   views: {},
   pendingCalibration: null,
   loupe: null,
+  sheetFilter: 'all' as SheetTag | 'all',
   fitRequest: 0,
 };
 
@@ -80,6 +84,7 @@ export const useUiStore = create<UiState>((set) => ({
   setView: (sheetId, view) => set((s) => ({ views: { ...s.views, [sheetId]: view } })),
   setPendingCalibration: (pendingCalibration) => set({ pendingCalibration }),
   setLoupe: (loupe) => set({ loupe }),
+  setSheetFilter: (sheetFilter) => set({ sheetFilter }),
   requestFit: () => set((s) => ({ fitRequest: s.fitRequest + 1 })),
   reset: () => set(initial),
 }));
