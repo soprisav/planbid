@@ -116,7 +116,7 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
   top-level `404.html`, so no `_redirects` file is needed. Don't add a `404.html`.
 - We chose Pages over Workers because Workers custom domains require moving the whole zone's
   DNS to Cloudflare, which would put the WordPress site and any email records at risk.
-- The GitHub repo is `soprisav/planbid` (private for now). The owner pushes with GitHub Desktop.
+- The GitHub repo is `soprisav/planbid` (public). The owner pushes with GitHub Desktop.
 
 ## Milestones
 
