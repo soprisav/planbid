@@ -106,17 +106,22 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
 ## Hosting
 
 - `planbid.io` (root): WordPress marketing site on GoDaddy. **Not in this repo.**
-- `app.planbid.io`: this app on **Cloudflare Pages**, auto-deployed from `main`. Branches and PRs
-  get preview URLs. Build command `npm run build`, output directory `dist`. DNS is a CNAME for
-  `app` in GoDaddy pointing at `<project>.pages.dev`; add the custom domain in Pages _first_.
-- SPA routing: no router in v1. Cloudflare Pages serves `index.html` for unknown paths when
-  there's no `404.html`, so no `_redirects` file is needed.
+- `app.planbid.io`: this app on **Cloudflare Pages**, auto-deployed on every push to `main`.
+  Branches and PRs get preview URLs. Build command `npm run build`, output directory `dist`,
+  framework preset None. Node version comes from `.nvmrc`. Default URL: `<project>.pages.dev`.
+- DNS: planbid.io's DNS stays at **GoDaddy**. `app.planbid.io` is a CNAME for `app` pointing at
+  the `.pages.dev` address. Add the custom domain in Pages _first_, then the GoDaddy record.
+- SPA routing: no router in v1. Pages serves `index.html` for unknown paths when there's no
+  top-level `404.html`, so no `_redirects` file is needed. Don't add a `404.html`.
+- We chose Pages over Workers because Workers custom domains require moving the whole zone's
+  DNS to Cloudflare, which would put the WordPress site and any email records at risk.
+- The GitHub repo is `soprisav/planbid` (private for now). The owner pushes with GitHub Desktop.
 
 ## Milestones
 
 - [x] **M0** Scaffold, CI, docs
 - [x] **M1** Open PDF, sheet navigator, smooth zoom/pan, calibration and presets, linear measure
-- [ ] **M1.5** Deploy to app.planbid.io (GitHub, Cloudflare Pages, GoDaddy DNS)
+- [ ] **M1.5** Deploy to app.planbid.io: GitHub ✓, Cloudflare Pages, GoDaddy DNS for `app`
 - [ ] **M2** Polyline and area, select/edit/drag endpoints, undo/redo, magnifier loupe for touch
 - [ ] **M3** IndexedDB autosave, project list, `.planbid` save/open (zip: project.json + PDFs)
 - [ ] **M3.5** Sheet recognition: read title-block text to auto-name sheets (A-101…), tag sheet
