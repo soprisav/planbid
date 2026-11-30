@@ -34,8 +34,7 @@ Vite + React + TypeScript · PDF.js (`pdfjs-dist`) for rendering · Konva (`reac
 the markup layer · Zustand for state · Vitest for tests · oxlint for linting · Prettier for
 formatting.
 
-Planned: `idb` (IndexedDB) for local projects (M3), `fflate` for `.planbid` zip files (M3),
-`pdf-lib` for flattened PDF export (M8). Add a dependency only when its milestone starts.
+`idb` (IndexedDB) for local projects, `fflate` for `.planbid` zip files. Planned: `pdf-lib` for flattened PDF export (M8). Add a dependency only when its milestone starts.
 
 ## Commands
 
@@ -64,7 +63,8 @@ src/
   viewer/      Viewer (input/gestures), PdfLayer (sheet canvases), OverlayLayer (Konva)
   tools/       Tool logic (click handling) separate from UI
   panels/      Toolbar, sheet navigator, side panels, dialogs
-  app/         App shell, file opening
+  persistence/ IndexedDB (db.ts), autosave, .planbid file format (planbidFile.ts)
+  app/         App shell; projects.ts = open/import/export/close orchestration
 libraries/     (M5) Symbol libraries: library.json + SVGs. Data, not code.
 scripts/       Build helpers
 ```
@@ -125,7 +125,8 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
 - [x] **M1.5** Deployed: app.planbid.io live on Cloudflare Pages (DNS at GoDaddy)
 - [x] **M2** Polyline and area, select/edit/drag endpoints, undo/redo, magnifier loupe for touch
       (verified in desktop Chrome; iPad touch still to be tried by the owner)
-- [ ] **M3** IndexedDB autosave, project list, `.planbid` save/open (zip: project.json + PDFs)
+- [x] **M3** IndexedDB autosave, project list, `.planbid` save/open (zip: manifest.json +
+      project.json + documents/<docId>.pdf). PDFs stored once per content hash.
 - [ ] **M3.5** Sheet recognition: read title-block text to auto-name sheets (A-101…), tag sheet
       types (floor plan, RCP, power, lighting, low voltage…), filter the navigator, and use the
       cover-sheet index as a cross-check. Scanned sheets need OCR later.

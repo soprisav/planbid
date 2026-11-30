@@ -22,8 +22,12 @@ Early development. Working today (milestone 1):
 - Length, polyline and area measurement, with per-sheet totals
 - Select and drag points to adjust, with a magnifier for precise placement
 - Undo and redo
+- Projects save automatically in your browser, with a recent-projects list
+- Export and open portable `.planbid` project files (zip of JSON + the original PDFs)
 
-Saving projects arrives in a later milestone. For now, reloading the page clears your work.
+Projects are saved in your browser automatically. Browsers can clear stored data (Safari after
+a week without visiting), so **Export** a `.planbid` file to back up a project or move it to another
+computer.
 
 ## Keyboard shortcuts
 

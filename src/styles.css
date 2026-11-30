@@ -561,3 +561,141 @@ kbd {
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
+
+/* M3: start screen, recent projects, save status */
+
+.start-screen {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 32px;
+  padding: 48px 16px;
+}
+
+.start-open {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.start-open h1 {
+  font-size: 22px;
+  margin: 0 0 4px;
+}
+
+.start-open p {
+  margin: 0;
+}
+
+.recent {
+  width: min(640px, 100%);
+  display: grid;
+  gap: 10px;
+}
+
+.recent h2 {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin: 0;
+}
+
+.recent-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.recent-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 4px;
+}
+
+.recent-open {
+  flex: 1;
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 8px 10px;
+}
+
+.recent-name {
+  font-weight: 600;
+}
+
+.recent-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.recent-confirm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  padding-right: 6px;
+}
+
+button.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: white;
+}
+
+.brand-button {
+  border: none;
+  background: none;
+  padding: 0 4px;
+  min-height: 32px;
+}
+
+.project-name {
+  border: 1px solid transparent;
+  background: transparent;
+}
+
+.project-name:hover {
+  border-color: var(--border);
+}
+
+.project-name-input {
+  font: inherit;
+  padding: 4px 8px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  min-width: 200px;
+}
+
+.save-status {
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 52px;
+  white-space: nowrap;
+}
+
+.save-status.error {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* Keep the toolbar on one line on iPad-width screens. */
+@media (max-width: 1300px) {
+  .toolbar kbd {
+    display: none;
+  }
+}

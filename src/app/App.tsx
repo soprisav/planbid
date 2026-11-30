@@ -10,7 +10,10 @@ import { useUiStore, type ToolId } from '../store/uiStore';
 import { finishDraft, undoDraftPoint } from '../tools/drawTools';
 import { Viewer } from '../viewer/Viewer';
 import { zoomActiveBy } from '../viewer/viewActions';
-import { openPdfFile } from './openPdf';
+import { ProjectFormatError } from '../model/migrations';
+import { StartScreen } from '../panels/StartScreen';
+import { useSaveStatus } from '../persistence/autosave';
+import { openFile, openSavedProject, UserError } from './projects';
 
 export function App() {
   const hasProject = useProjectStore((s) => s.project !== null);
@@ -19,22 +22,31 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
 
-  const open = useCallback(async (file: File) => {
-    if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
-      setError(`"${file.name}" isn't a PDF.`);
-      return;
-    }
+  const run = useCallback(async (label: string, task: () => Promise<void>) => {
     setError(null);
-    setLoading(`Opening ${file.name}…`);
+    setLoading(label);
     try {
-      await openPdfFile(file);
+      await task();
     } catch (e) {
       console.error(e);
-      setError(`Couldn't open "${file.name}". Is it a valid, unlocked PDF?`);
+      setError(
+        e instanceof UserError || e instanceof ProjectFormatError
+          ? (e as Error).message
+          : `Something went wrong: ${(e as Error)?.message ?? e}`,
+      );
     } finally {
       setLoading(null);
     }
   }, []);
+  const open = useCallback(
+    (file: File) => run(`Opening ${file.name}…`, () => openFile(file)),
+    [run],
+  );
+  const openSaved = useCallback(
+    (id: string) => run('Opening project…', () => openSavedProject(id)),
+    [run],
+  );
+  const saveError = useSaveStatus((s) => (s.state === 'error' ? s.error : null));
 
   useKeyboardShortcuts();
 
@@ -54,6 +66,11 @@ export function App() {
       }}
     >
       <Toolbar onOpen={open} />
+      {saveError && (
+        <div className="banner error" role="alert">
+          {saveError}
+        </div>
+      )}
       {error && (
         <div className="banner error" role="alert">
           {error}{' '}
@@ -72,38 +89,11 @@ export function App() {
           </aside>
         </main>
       ) : (
-        <EmptyState onOpen={open} />
+        <StartScreen onOpenFile={open} onOpenSaved={openSaved} />
       )}
       {loading && <div className="loading-overlay">{loading}</div>}
       <CalibrateDialog />
     </div>
-  );
-}
-
-function EmptyState({ onOpen }: { onOpen: (f: File) => void }) {
-  return (
-    <main className="empty-state">
-      <h1>Open a plan set to start a takeoff</h1>
-      <p>Drag a PDF here, or</p>
-      <label className="button primary">
-        Choose a PDF…
-        <input
-          type="file"
-          accept="application/pdf,.pdf"
-          hidden
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) onOpen(f);
-            e.target.value = '';
-          }}
-        />
-      </label>
-      <p className="privacy-note">Your files stay on this device. Nothing is uploaded.</p>
-      <p className="privacy-note">
-        Heads up: saving projects arrives in the next milestones. For now, a reload clears your
-        work.
-      </p>
-    </main>
   );
 }
 

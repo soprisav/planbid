@@ -1,7 +1,9 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
+import { closeProject, exportProject } from '../app/projects';
 import { zoomPercent } from '../core/viewport';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore, type ToolId } from '../store/uiStore';
+import { useSaveStatus } from '../persistence/autosave';
 import { zoomActiveBy } from '../viewer/viewActions';
 
 const TOOLS: { id: ToolId; label: string; key: string; title: string }[] = [
@@ -34,14 +36,27 @@ export function Toolbar({ onOpen }: { onOpen: (file: File) => void }) {
 
   return (
     <header className="toolbar">
-      <div className="brand">PlanBid</div>
-      <button onClick={() => fileInput.current?.click()} title="Open a PDF plan set">
-        Open PDF
+      {projectName ? (
+        <button
+          className="brand brand-button"
+          onClick={() => void closeProject()}
+          title="Back to your projects"
+        >
+          PlanBid
+        </button>
+      ) : (
+        <div className="brand">PlanBid</div>
+      )}
+      <button
+        onClick={() => fileInput.current?.click()}
+        title="Open a PDF plan set or a .planbid project file"
+      >
+        Open
       </button>
       <input
         ref={fileInput}
         type="file"
-        accept="application/pdf,.pdf"
+        accept="application/pdf,.pdf,.planbid"
         hidden
         onChange={(e) => {
           const f = e.target.files?.[0];
@@ -49,7 +64,18 @@ export function Toolbar({ onOpen }: { onOpen: (file: File) => void }) {
           e.target.value = '';
         }}
       />
-      {projectName && <span className="project-name">{projectName}</span>}
+      {projectName && (
+        <>
+          <ProjectName name={projectName} />
+          <button
+            onClick={exportProject}
+            title="Download this project as a .planbid file (backup or share)"
+          >
+            Export
+          </button>
+          <SaveIndicator />
+        </>
+      )}
 
       {projectName && (
         <>
@@ -94,5 +120,53 @@ export function Toolbar({ onOpen }: { onOpen: (file: File) => void }) {
         </>
       )}
     </header>
+  );
+}
+
+/** Click to rename; Enter saves, Esc cancels. */
+function ProjectName({ name }: { name: string }) {
+  const rename = useProjectStore((s) => s.renameProject);
+  const [editing, setEditing] = useState<string | null>(null);
+  if (editing === null) {
+    return (
+      <button className="project-name" onClick={() => setEditing(name)} title="Rename project">
+        {name}
+      </button>
+    );
+  }
+  const commit = () => {
+    rename(editing);
+    setEditing(null);
+  };
+  return (
+    <input
+      className="project-name-input"
+      aria-label="Project name"
+      autoFocus
+      value={editing}
+      onChange={(e) => setEditing(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') commit();
+        if (e.key === 'Escape') setEditing(null);
+      }}
+    />
+  );
+}
+
+function SaveIndicator() {
+  const { state, error } = useSaveStatus();
+  if (state === 'error') {
+    return (
+      <span className="save-status error" role="alert" title={error ?? ''}>
+        Not saved
+      </span>
+    );
+  }
+  const text = state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved' : '';
+  return (
+    <span className="save-status" aria-live="polite" title="Saved in this browser">
+      {text}
+    </span>
   );
 }

@@ -24,6 +24,11 @@ interface ProjectState {
 
   /** Start a new project from a freshly opened PDF (clears undo history). */
   newProjectFromPdf: (doc: PdfDocumentRef, pageSizes: PageSize[]) => Project;
+  /** Replace the open project with a saved one (clears undo history). */
+  loadProject: (project: Project) => void;
+  /** Close the open project (back to the start screen). */
+  closeProject: () => void;
+  renameProject: (name: string) => void;
   setSheetScale: (sheetIds: Id[], scale: SheetScale | null) => void;
   renameSheet: (sheetId: Id, name: string) => void;
   addMeasurement: (m: Measurement) => void;
@@ -66,6 +71,15 @@ export const useProjectStore = create<ProjectState>((set, get) => {
       project.sheets = createSheets(doc, pageSizes);
       set({ project, history: emptyHistory() });
       return project;
+    },
+
+    loadProject: (project) => set({ project, history: emptyHistory() }),
+
+    closeProject: () => set({ project: null, history: emptyHistory() }),
+
+    renameProject: (name) => {
+      const trimmed = name.trim();
+      update((p) => (trimmed && trimmed !== p.name ? { ...p, name: trimmed } : p));
     },
 
     setSheetScale: (sheetIds, scale) =>
