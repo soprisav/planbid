@@ -36,7 +36,7 @@ function CalibrateForm() {
     const ids = allSheets ? project.sheets.map((s) => s.id) : [pending.sheetId];
     useProjectStore.getState().setSheetScale(ids, scale);
     close();
-    useUiStore.getState().setTool('measure');
+    useUiStore.getState().setTool('length');
   };
 
   return (

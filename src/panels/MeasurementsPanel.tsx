@@ -1,7 +1,10 @@
+import { formatFeetInches, formatSquareFeet } from '../core/units';
 import { measurementValue } from '../model/measure';
 import { useProjectStore } from '../store/projectStore';
 import { useActiveSheet } from '../store/selectors';
 import { useUiStore } from '../store/uiStore';
+
+const KIND_LABEL = { length: 'Length', polyline: 'Run', area: 'Area' } as const;
 
 export function MeasurementsPanel() {
   const sheet = useActiveSheet();
@@ -12,34 +15,72 @@ export function MeasurementsPanel() {
   const select = useUiStore((s) => s.select);
   if (!sheet) return null;
 
-  const list = (all ?? []).filter((m) => m.sheetId === sheet.id);
+  const rows = (all ?? [])
+    .filter((m) => m.sheetId === sheet.id)
+    .map((m) => ({ m, v: measurementValue(m, sheet.scale, denominator) }));
+
+  // Totals only make sense once the sheet has a scale.
+  let lengthTotal = 0;
+  let areaTotal = 0;
+  let lengthCount = 0;
+  let areaCount = 0;
+  for (const { m, v } of rows) {
+    if (v.real === null) continue;
+    if (m.kind === 'area') {
+      areaTotal += v.real;
+      areaCount++;
+    } else {
+      lengthTotal += v.real;
+      lengthCount++;
+    }
+  }
 
   return (
     <section className="panel">
-      <div className="panel-title">Measurements ({list.length})</div>
-      {list.length === 0 ? (
-        <p className="panel-note">Pick Measure (L) and click two points.</p>
+      <div className="panel-title">Measurements ({rows.length})</div>
+      {rows.length === 0 ? (
+        <p className="panel-note">
+          Pick Length (L), Polyline (P) or Area (A) and click on the sheet.
+        </p>
       ) : (
-        <ul className="measure-list">
-          {list.map((m, i) => (
-            <li key={m.id} className={m.id === selectedId ? 'selected' : ''}>
-              <button className="measure-row" onClick={() => select(m.id)}>
-                <span className="measure-index">{i + 1}</span>
-                <span className="measure-value">
-                  {measurementValue(m, sheet.scale, denominator).text}
-                </span>
-              </button>
-              <button
-                className="icon-button"
-                onClick={() => remove(m.id)}
-                aria-label="Delete measurement"
-                title="Delete (Del)"
-              >
-                ×
-              </button>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="measure-list">
+            {rows.map(({ m, v }, i) => (
+              <li key={m.id} className={m.id === selectedId ? 'selected' : ''}>
+                <button className="measure-row" onClick={() => select(m.id)}>
+                  <span className="measure-index">{i + 1}</span>
+                  <span className="measure-kind">{KIND_LABEL[m.kind]}</span>
+                  <span className="measure-value">
+                    {v.text}
+                    {v.detail && <span className="measure-detail">{v.detail}</span>}
+                  </span>
+                </button>
+                <button
+                  className="icon-button"
+                  onClick={() => remove(m.id)}
+                  aria-label="Delete measurement"
+                  title="Delete (Del)"
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+          {(lengthCount > 1 || areaCount > 1) && (
+            <div className="measure-totals">
+              {lengthCount > 1 && (
+                <div>
+                  Total length <strong>{formatFeetInches(lengthTotal, denominator)}</strong>
+                </div>
+              )}
+              {areaCount > 1 && (
+                <div>
+                  Total area <strong>{formatSquareFeet(areaTotal)}</strong>
+                </div>
+              )}
+            </div>
+          )}
+        </>
       )}
     </section>
   );

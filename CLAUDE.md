@@ -123,7 +123,8 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
 - [x] **M0** Scaffold, CI, docs
 - [x] **M1** Open PDF, sheet navigator, smooth zoom/pan, calibration and presets, linear measure
 - [x] **M1.5** Deployed: app.planbid.io live on Cloudflare Pages (DNS at GoDaddy)
-- [ ] **M2** Polyline and area, select/edit/drag endpoints, undo/redo, magnifier loupe for touch
+- [x] **M2** Polyline and area, select/edit/drag endpoints, undo/redo, magnifier loupe for touch
+      (verified in desktop Chrome; iPad touch still to be tried by the owner)
 - [ ] **M3** IndexedDB autosave, project list, `.planbid` save/open (zip: project.json + PDFs)
 - [ ] **M3.5** Sheet recognition: read title-block text to auto-name sheets (A-101…), tag sheet
       types (floor plan, RCP, power, lighting, low voltage…), filter the navigator, and use the

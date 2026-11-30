@@ -6,7 +6,8 @@ import { SheetNavigator } from '../panels/SheetNavigator';
 import { Toolbar } from '../panels/Toolbar';
 import { useProjectStore } from '../store/projectStore';
 import { useActiveSheet } from '../store/selectors';
-import { useUiStore } from '../store/uiStore';
+import { useUiStore, type ToolId } from '../store/uiStore';
+import { finishDraft, undoDraftPoint } from '../tools/drawTools';
 import { Viewer } from '../viewer/Viewer';
 import { zoomActiveBy } from '../viewer/viewActions';
 import { openPdfFile } from './openPdf';
@@ -120,34 +121,56 @@ function isTyping(e: KeyboardEvent): boolean {
 function useKeyboardShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (isTyping(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (isTyping(e) || e.altKey) return;
       const ui = useUiStore.getState();
       if (ui.pendingCalibration) return;
-      const project = useProjectStore.getState().project;
+      const store = useProjectStore.getState();
+      const project = store.project;
       if (!project) return;
 
+      // Undo / redo: Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z, Ctrl+Y.
+      if (e.metaKey || e.ctrlKey) {
+        const key = e.key.toLowerCase();
+        if (key === 'z' || key === 'y') {
+          e.preventDefault();
+          // While drawing, undo removes the last placed point first.
+          if (key === 'z' && !e.shiftKey && undoDraftPoint()) return;
+          ui.setDraft([]);
+          if (key === 'y' || e.shiftKey) store.redo();
+          else store.undo();
+        }
+        return;
+      }
+
+      const tools: Record<string, ToolId> = {
+        v: 'select',
+        c: 'calibrate',
+        l: 'length',
+        p: 'polyline',
+        a: 'area',
+      };
+      const toolKey = tools[e.key.toLowerCase()];
+      if (toolKey) {
+        ui.setTool(toolKey);
+        e.preventDefault();
+        return;
+      }
+
       switch (e.key) {
-        case 'v':
-        case 'V':
-          ui.setTool('pan');
-          break;
-        case 'c':
-        case 'C':
-          ui.setTool('calibrate');
-          break;
-        case 'l':
-        case 'L':
-          ui.setTool('measure');
+        case 'Enter':
+          if (!finishDraft()) return;
           break;
         case 'Escape':
           if (ui.draft.length) ui.setDraft([]);
           else if (ui.selectedId) ui.select(null);
-          else ui.setTool('pan');
+          else ui.setTool('select');
           break;
         case 'Delete':
         case 'Backspace':
+          // While drawing, Backspace removes the last point; otherwise it deletes the selection.
+          if (undoDraftPoint()) break;
           if (ui.selectedId) {
-            useProjectStore.getState().removeMeasurement(ui.selectedId);
+            store.removeMeasurement(ui.selectedId);
             ui.select(null);
           }
           break;

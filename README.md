@@ -19,23 +19,29 @@ Early development. Working today (milestone 1):
 - Open large multi-page PDF plan sets, with a sheet navigator
 - Smooth zoom and pan on desktop and iPad (pinch, trackpad, mouse wheel)
 - Scale calibration from two points, plus common architectural and engineering presets
-- Linear measurement in feet and inches
+- Length, polyline and area measurement, with per-sheet totals
+- Select and drag points to adjust, with a magnifier for precise placement
+- Undo and redo
 
 Saving projects arrives in a later milestone. For now, reloading the page clears your work.
 
 ## Keyboard shortcuts
 
-| Key                       | Action                                                    |
-| ------------------------- | --------------------------------------------------------- |
-| V                         | Pan tool                                                  |
-| C                         | Calibrate scale                                           |
-| L                         | Measure length                                            |
-| Shift (while drawing)     | Snap to horizontal, vertical or 45°                       |
-| Space + drag, middle-drag | Pan with any tool                                         |
-| + / − / 0                 | Zoom in, zoom out, fit sheet                              |
-| Page Up / Page Down       | Previous or next sheet                                    |
-| Delete                    | Delete selected measurement                               |
-| Esc                       | Cancel current drawing, clear selection, then back to Pan |
+| Key                               | Action                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------ |
+| V                                 | Select: click a measurement to select it, drag its dots to adjust        |
+| C                                 | Calibrate scale                                                          |
+| L                                 | Length (two points)                                                      |
+| P                                 | Polyline: click each turn; double-click or Enter to finish               |
+| A                                 | Area: click each corner; click the first corner or press Enter to finish |
+| Shift (while drawing or dragging) | Snap to horizontal, vertical or 45°                                      |
+| Space + drag, middle-drag         | Pan with any tool                                                        |
+| ⌘Z / Ctrl+Z                       | Undo (removes the last point while drawing)                              |
+| ⇧⌘Z / Ctrl+Y                      | Redo                                                                     |
+| + / − / 0                         | Zoom in, zoom out, fit sheet                                             |
+| Page Up / Page Down               | Previous or next sheet                                                   |
+| Delete / Backspace                | Delete the selected measurement (or the last point while drawing)        |
+| Esc                               | Cancel current drawing, clear selection, then back to Select             |
 
 **Tip:** Plan PDFs are often not plotted exactly at their stated scale. Calibrate against the
 longest dimension you can find, then check it against a second one.

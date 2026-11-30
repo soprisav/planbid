@@ -16,6 +16,7 @@ import {
   type BaseRender,
   type DetailRender,
 } from '../pdf/render';
+import { rasters } from './rasterRegistry';
 
 /** Wait this long after the view stops changing before re-rendering sharp detail. */
 const DETAIL_DELAY_MS = 150;
@@ -83,9 +84,26 @@ export function PdfLayer({ sheet, view, size, onBusyChange }: Props) {
     };
   }, [page, needsDetail, view, size.width, size.height, dpr]);
 
-  // Free canvas memory as soon as a render is replaced.
-  useEffect(() => () => releaseCanvas(base?.canvas), [base]);
-  useEffect(() => () => releaseCanvas(detail?.canvas), [detail]);
+  // Share the current images with the magnifier, and free canvas memory as soon
+  // as a render is replaced.
+  useEffect(() => {
+    rasters.base = base;
+    return () => {
+      if (rasters.base === base) rasters.base = null;
+      releaseCanvas(base?.canvas);
+    };
+  }, [base]);
+  useEffect(() => {
+    rasters.detail = needsDetail ? detail : null;
+    rasters.dpr = dpr;
+  }, [detail, needsDetail, dpr]);
+  useEffect(
+    () => () => {
+      if (rasters.detail === detail) rasters.detail = null;
+      releaseCanvas(detail?.canvas);
+    },
+    [detail],
+  );
 
   const baseStyle: CSSProperties | undefined = base
     ? {

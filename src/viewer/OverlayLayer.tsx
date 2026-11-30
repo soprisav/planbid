@@ -1,23 +1,18 @@
 /**
  * The markup layer (Konva), drawn over the PDF. Shapes are positioned in sheet
- * space inside a group that carries the view transform; line widths and labels
- * stay a constant size on screen.
+ * space inside a group that carries the view transform; line widths, dots and
+ * labels stay a constant size on screen.
  */
 
 import { Circle, Group, Label, Layer, Line, Stage, Tag, Text } from 'react-konva';
-import { midpoint, type Point } from '../core/geometry';
+import { polygonCentroid, polylineMidpoint, type Point } from '../core/geometry';
 import type { Size, View } from '../core/viewport';
 import { measurementValue } from '../model/measure';
-import type { Measurement, Sheet } from '../model/types';
+import type { MeasurementKind, Sheet } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore } from '../store/uiStore';
-import { constrainPoint } from '../tools/pointTools';
-
-const COLORS = {
-  measure: '#0b6bcb',
-  selected: '#e8590c',
-  calibrate: '#c2255c',
-};
+import { constrainPoint } from '../tools/drawTools';
+import { COLORS } from './colors';
 
 interface Props {
   sheet: Sheet;
@@ -25,6 +20,13 @@ interface Props {
   size: Size;
   shiftHeld: boolean;
 }
+
+const KIND_FOR_TOOL: Record<string, MeasurementKind> = {
+  length: 'length',
+  calibrate: 'length',
+  polyline: 'polyline',
+  area: 'area',
+};
 
 export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
   const measurements = useProjectStore((s) => s.project?.measurements);
@@ -37,124 +39,145 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
 
   const onSheet = (measurements ?? []).filter((m) => m.sheetId === sheet.id);
   const k = 1 / view.zoom; // converts screen pixels to sheet points
+  const value = (kind: MeasurementKind, points: Point[]) =>
+    measurementValue({ id: '', sheetId: sheet.id, kind, points }, sheet.scale, denominator).text;
 
-  // Rubber band from the first point to the cursor.
-  let preview: { a: Point; b: Point; color: string; text: string } | null = null;
-  if (draft.length === 1 && cursor) {
-    const b = constrainPoint(cursor, shiftHeld);
+  // The shape being drawn, plus a rubber band to the cursor.
+  let preview: React.ReactNode = null;
+  if (draft.length > 0) {
+    const kind = KIND_FOR_TOOL[tool] ?? 'length';
+    const points = cursor ? [...draft, constrainPoint(cursor, shiftHeld)] : draft;
     const color = tool === 'calibrate' ? COLORS.calibrate : COLORS.measure;
-    const text =
-      tool === 'calibrate'
-        ? 'Calibrate'
-        : measurementValue(
-            { id: '', sheetId: sheet.id, kind: 'length', points: [draft[0], b] },
-            sheet.scale,
-            denominator,
-          ).text;
-    preview = { a: draft[0], b, color, text };
+    const enough = kind === 'area' ? points.length >= 3 : points.length >= 2;
+    preview = (
+      <Shape
+        points={points}
+        closed={kind === 'area'}
+        k={k}
+        color={color}
+        text={enough ? (tool === 'calibrate' ? 'Calibrate' : value(kind, points)) : null}
+        dashed
+        handles="small"
+      />
+    );
   }
 
   return (
     <Stage className="overlay-layer" width={size.width} height={size.height} listening={false}>
       <Layer>
         <Group x={view.x} y={view.y} scaleX={view.zoom} scaleY={view.zoom}>
-          {onSheet.map((m) => (
-            <MeasurementShape
-              key={m.id}
-              m={m}
-              k={k}
-              color={m.id === selectedId ? COLORS.selected : COLORS.measure}
-              text={measurementValue(m, sheet.scale, denominator).text}
-            />
-          ))}
+          {onSheet.map((m) => {
+            const selected = m.id === selectedId;
+            return (
+              <Shape
+                key={m.id}
+                points={m.points}
+                closed={m.kind === 'area'}
+                k={k}
+                color={selected ? COLORS.selected : COLORS.measure}
+                text={value(m.kind, m.points)}
+                handles={selected ? 'large' : 'small'}
+              />
+            );
+          })}
           {pending && pending.sheetId === sheet.id && (
-            <Segment a={pending.a} b={pending.b} k={k} color={COLORS.calibrate} text="Calibrate" />
+            <Shape
+              points={[pending.a, pending.b]}
+              closed={false}
+              k={k}
+              color={COLORS.calibrate}
+              text="Calibrate"
+              handles="small"
+            />
           )}
-          {draft.length === 1 && !preview && <Tick p={draft[0]} k={k} color={COLORS.measure} />}
-          {preview && <Segment {...preview} k={k} dashed />}
+          {preview}
         </Group>
       </Layer>
     </Stage>
   );
 }
 
-function MeasurementShape({
-  m,
+function Shape({
+  points,
+  closed,
   k,
   color,
   text,
+  dashed,
+  handles,
 }: {
-  m: Measurement;
+  points: readonly Point[];
+  closed: boolean;
   k: number;
   color: string;
-  text: string;
+  text: string | null;
+  dashed?: boolean;
+  handles: 'small' | 'large';
 }) {
-  if (m.points.length < 2) return null;
+  if (points.length === 0) return null;
+  const flat = points.flatMap((p) => [p.x, p.y]);
+  const labelAt = closed && points.length >= 3 ? polygonCentroid(points) : polylineMidpoint(points);
   return (
-    <Segment a={m.points[0]} b={m.points[m.points.length - 1]} k={k} color={color} text={text} />
+    <>
+      {points.length > 1 && (
+        <Line
+          points={flat}
+          closed={closed}
+          fill={closed ? `${color}1f` : undefined}
+          stroke={color}
+          strokeWidth={2}
+          strokeScaleEnabled={false}
+          lineJoin="round"
+          dash={dashed ? [8 * k, 5 * k] : undefined}
+        />
+      )}
+      {points.map((p, i) => (
+        <Dot key={i} p={p} k={k} color={color} large={handles === 'large'} />
+      ))}
+      {text && (
+        <Label
+          x={labelAt.x}
+          y={labelAt.y}
+          scaleX={k}
+          scaleY={k}
+          // Area labels sit centered on the room (approximate text size; exact
+          // measuring isn't worth a render pass). Line labels point down at the line.
+          offsetX={closed ? (text.length * 7.6 + 8) / 2 : 0}
+          offsetY={closed ? 11 : 0}
+        >
+          <Tag
+            fill="white"
+            stroke={color}
+            strokeWidth={1}
+            cornerRadius={3}
+            pointerDirection={closed ? undefined : 'down'}
+            pointerWidth={8}
+            pointerHeight={5}
+          />
+          <Text
+            text={text}
+            fontSize={13}
+            fontStyle="bold"
+            fill={color}
+            padding={4}
+            fontFamily="system-ui, sans-serif"
+          />
+        </Label>
+      )}
+    </>
   );
 }
 
-function Tick({ p, k, color }: { p: Point; k: number; color: string }) {
+function Dot({ p, k, color, large }: { p: Point; k: number; color: string; large: boolean }) {
   return (
     <Circle
       x={p.x}
       y={p.y}
-      radius={4 * k}
+      radius={(large ? 6 : 3.5) * k}
       stroke={color}
       strokeWidth={2}
       strokeScaleEnabled={false}
       fill="white"
     />
-  );
-}
-
-function Segment({
-  a,
-  b,
-  k,
-  color,
-  text,
-  dashed,
-}: {
-  a: Point;
-  b: Point;
-  k: number;
-  color: string;
-  text: string;
-  dashed?: boolean;
-}) {
-  const mid = midpoint(a, b);
-  return (
-    <>
-      <Line
-        points={[a.x, a.y, b.x, b.y]}
-        stroke={color}
-        strokeWidth={2}
-        strokeScaleEnabled={false}
-        dash={dashed ? [8 * k, 5 * k] : undefined}
-      />
-      <Tick p={a} k={k} color={color} />
-      <Tick p={b} k={k} color={color} />
-      <Label x={mid.x} y={mid.y} scaleX={k} scaleY={k}>
-        <Tag
-          fill="white"
-          stroke={color}
-          strokeWidth={1}
-          cornerRadius={3}
-          pointerDirection="down"
-          pointerWidth={8}
-          pointerHeight={5}
-        />
-        <Text
-          text={text}
-          fontSize={13}
-          fontStyle="bold"
-          fill={color}
-          padding={4}
-          fontFamily="system-ui, sans-serif"
-        />
-      </Label>
-    </>
   );
 }

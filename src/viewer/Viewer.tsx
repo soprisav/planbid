@@ -1,8 +1,13 @@
 /**
- * The sheet viewer: owns zoom/pan input and stacks the PDF and markup layers.
+ * The sheet viewer: owns zoom/pan/edit input and stacks the PDF and markup layers.
  *
  * Input model (same on mouse, trackpad, touch and Apple Pencil):
- * - Drag (any tool) pans. A click/tap that doesn't move places a point.
+ * - Drag (any tool) pans. A click/tap that doesn't move places a point (drawing
+ *   tools) or selects a measurement (Select tool).
+ * - Dragging a measurement's dot moves that point, with a magnifier. In the
+ *   Select tool any measurement's dots can be grabbed; in drawing tools only
+ *   the selected one's, and only when you're not mid-drawing.
+ * - Double-click (or Enter / the Finish button) completes a polyline or area.
  * - Two fingers pinch-zoom and pan.
  * - Trackpad pinch / Ctrl+wheel zooms; mouse wheel zooms; trackpad two-finger scroll pans.
  * - Middle mouse button or Space+drag always pans.
@@ -10,6 +15,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Point } from '../core/geometry';
+import { hitHandle, pickShape } from '../core/hitTest';
 import {
   fitView,
   panBy,
@@ -19,9 +25,21 @@ import {
   type Size,
   type View,
 } from '../core/viewport';
-import type { Sheet } from '../model/types';
-import { useUiStore } from '../store/uiStore';
-import { constrainPoint, handleToolClick, toolHint } from '../tools/pointTools';
+import type { Measurement, Sheet } from '../model/types';
+import { useProjectStore } from '../store/projectStore';
+import { DRAWING_TOOLS, useUiStore } from '../store/uiStore';
+import {
+  MIN_POINTS,
+  constrain,
+  constrainPoint,
+  finishDraft,
+  handleToolClick,
+  isMultiPointTool,
+  toolHint,
+  undoDraftPoint,
+} from '../tools/drawTools';
+import { Loupe } from './Loupe';
+import { COLORS } from './colors';
 import { OverlayLayer } from './OverlayLayer';
 import { PdfLayer } from './PdfLayer';
 
@@ -35,7 +53,19 @@ type Gesture =
       panOnly: boolean;
       threshold: number;
     }
+  | {
+      kind: 'handle';
+      pointerId: number;
+      start: Point;
+      measurementId: string;
+      index: number;
+      moved: boolean;
+      threshold: number;
+    }
   | { kind: 'pinch'; startView: View; startMid: Point; startDist: number };
+
+/** Grab radius for dots and lines, in screen pixels. Fingers need more room. */
+const HIT_PX = { mouse: 8, pen: 10, touch: 22 } as Record<string, number>;
 
 function useElementSize(ref: React.RefObject<HTMLElement | null>): Size {
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
@@ -58,6 +88,12 @@ function isMouseWheel(e: WheelEvent): boolean {
   return e.deltaX === 0 && Number.isInteger(e.deltaY) && Math.abs(e.deltaY) >= 50;
 }
 
+function measurementsOn(sheetId: string): Measurement[] {
+  return (useProjectStore.getState().project?.measurements ?? []).filter(
+    (m) => m.sheetId === sheetId,
+  );
+}
+
 export function Viewer({ sheet }: { sheet: Sheet }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const size = useElementSize(hostRef);
@@ -65,6 +101,7 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
   const tool = useUiStore((s) => s.tool);
   const draftLength = useUiStore((s) => s.draft.length);
   const fitRequest = useUiStore((s) => s.fitRequest);
+  const loupe = useUiStore((s) => s.loupe);
   const [shiftHeld, setShiftHeld] = useState(false);
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -172,12 +209,38 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
     const [p1, p2] = [...pointers.current.values()];
     const v = getView();
     if (!v || !p1 || !p2) return;
+    endHandleDrag();
     gesture.current = {
       kind: 'pinch',
       startView: v,
       startMid: { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 },
       startDist: Math.hypot(p2.x - p1.x, p2.y - p1.y),
     };
+  };
+
+  /** Which measurement dot (if any) is under this screen point and may be dragged right now. */
+  const grabbableHandle = (
+    screen: Point,
+    pointerType: string,
+  ): { id: string; index: number } | null => {
+    const ui = useUiStore.getState();
+    const v = getView();
+    if (!v || ui.draft.length > 0) return null;
+    const tol = (HIT_PX[pointerType] ?? 8) / v.zoom;
+    const p = screenToSheet(v, screen);
+    const list = measurementsOn(sheet.id);
+    if (ui.tool === 'select') {
+      const hit = pickShape(list, p, tol);
+      return hit?.part === 'handle' ? { id: hit.id, index: hit.index } : null;
+    }
+    const selected = list.find((m) => m.id === ui.selectedId);
+    if (!selected) return null;
+    const index = hitHandle(selected.points, p, tol);
+    return index >= 0 ? { id: selected.id, index } : null;
+  };
+
+  const endHandleDrag = () => {
+    if (gesture.current?.kind === 'handle') useUiStore.getState().setLoupe(null);
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
@@ -193,15 +256,50 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       startPinch();
       return;
     }
+    const forcePan = e.button === 1 || spaceHeld;
+    const threshold = e.pointerType === 'touch' ? 10 : 4;
+    const handle = forcePan ? null : grabbableHandle(p, e.pointerType);
+    if (handle) {
+      useUiStore.getState().select(handle.id);
+      gesture.current = {
+        kind: 'handle',
+        pointerId: e.pointerId,
+        start: p,
+        measurementId: handle.id,
+        index: handle.index,
+        moved: false,
+        threshold: e.pointerType === 'touch' ? 4 : 2,
+      };
+      return;
+    }
     gesture.current = {
       kind: 'press',
       pointerId: e.pointerId,
       start: p,
       startView: v,
       moved: false,
-      panOnly: tool === 'pan' || e.button === 1 || spaceHeld,
-      threshold: e.pointerType === 'touch' ? 10 : 4,
+      panOnly: forcePan,
+      threshold,
     };
+  };
+
+  const dragHandle = (g: Extract<Gesture, { kind: 'handle' }>, screen: Point, shift: boolean) => {
+    const v = getView();
+    const m = measurementsOn(sheet.id).find((x) => x.id === g.measurementId);
+    if (!v || !m) return;
+    if (!g.moved) {
+      if (Math.hypot(screen.x - g.start.x, screen.y - g.start.y) <= g.threshold) return;
+      g.moved = true;
+      useProjectStore.getState().checkpoint(); // the whole drag is one undo step
+    }
+    // Shift snaps against the neighbouring point.
+    const n = m.points.length;
+    const closed = m.kind === 'area';
+    const neighbour = g.index > 0 ? m.points[g.index - 1] : closed ? m.points[n - 1] : m.points[1];
+    const p = constrain(neighbour, screenToSheet(v, screen), shift);
+    useProjectStore.getState().moveMeasurementPoint(m.id, g.index, p, true);
+    const points = m.points.map((q, i) => (i === g.index ? p : q));
+    useUiStore.getState().setLoupe({ screen, sheet: p, points, closed });
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -219,6 +317,10 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       );
       return;
     }
+    if (g?.kind === 'handle' && g.pointerId === e.pointerId) {
+      dragHandle(g, p, e.shiftKey);
+      return;
+    }
     if (g?.kind === 'press' && g.pointerId === e.pointerId) {
       const dx = p.x - g.start.x;
       const dy = p.y - g.start.y;
@@ -226,7 +328,7 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       if (g.moved) setView(panBy(g.startView, dx, dy));
     }
     // Rubber-band preview follows the mouse/pen (touch has no hover).
-    if (e.pointerType !== 'touch' && tool !== 'pan') {
+    if (e.pointerType !== 'touch' && DRAWING_TOOLS.includes(tool)) {
       useUiStore.getState().setCursor(screenToSheet(v, p));
     }
   };
@@ -234,15 +336,25 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
   const endPointer = (e: React.PointerEvent, cancelled: boolean) => {
     const g = gesture.current;
     pointers.current.delete(e.pointerId);
+    if (g?.kind === 'handle' && g.pointerId === e.pointerId) {
+      endHandleDrag();
+      gesture.current = null;
+      return;
+    }
     if (g?.kind === 'press' && g.pointerId === e.pointerId) {
       gesture.current = null;
       const v = getView();
-      if (!cancelled && !g.moved && !g.panOnly && v) {
-        const sheetPt = screenToSheet(v, localPoint(e));
-        handleToolClick(sheetPt, e.shiftKey);
-        if (e.pointerType === 'touch')
-          useUiStore.getState().setCursor(constrainPoint(sheetPt, false));
+      if (cancelled || g.moved || g.panOnly || !v) return;
+      const sheetPt = screenToSheet(v, localPoint(e));
+      const tol = (HIT_PX[e.pointerType] ?? 8) / v.zoom;
+      if (tool === 'select') {
+        const hit = pickShape(measurementsOn(sheet.id), sheetPt, tol);
+        useUiStore.getState().select(hit?.id ?? null);
+        return;
       }
+      handleToolClick(sheetPt, e.shiftKey, tol * 1.5);
+      if (e.pointerType === 'touch')
+        useUiStore.getState().setCursor(constrainPoint(sheetPt, false));
     } else if (g?.kind === 'pinch') {
       // One finger left after a pinch: keep panning smoothly from here, never place a point.
       const [id, p] = [...pointers.current.entries()][0] ?? [];
@@ -262,7 +374,10 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
     }
   };
 
-  const cursorClass = spaceHeld || tool === 'pan' ? 'cursor-grab' : 'cursor-crosshair';
+  const touch = lastPointerType === 'touch';
+  const showDraftActions = isMultiPointTool(tool) && draftLength > 0;
+  const canFinish = draftLength >= (MIN_POINTS[tool] ?? Infinity);
+  const cursorClass = spaceHeld || tool === 'select' ? 'cursor-grab' : 'cursor-crosshair';
 
   return (
     <div
@@ -275,15 +390,33 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       onPointerLeave={(e) => {
         if (e.pointerType !== 'touch') useUiStore.getState().setCursor(null);
       }}
+      onDoubleClick={() => {
+        if (isMultiPointTool(tool)) finishDraft();
+      }}
       onContextMenu={(e) => e.preventDefault()}
     >
       {view && size.width > 0 && (
         <>
           <PdfLayer sheet={sheet} view={view} size={size} onBusyChange={setBusy} />
           <OverlayLayer sheet={sheet} view={view} size={size} shiftHeld={shiftHeld} />
+          {loupe && <Loupe loupe={loupe} view={view} color={COLORS.selected} />}
         </>
       )}
-      <div className="viewer-hint">{toolHint(tool, draftLength, lastPointerType === 'touch')}</div>
+      <div className="viewer-hint">{toolHint(tool, draftLength, touch)}</div>
+      {showDraftActions && (
+        // Buttons for touch (and anyone who prefers them over double-click / Enter).
+        <div
+          className="draft-actions"
+          onPointerDown={(e) => e.stopPropagation()}
+          onDoubleClick={(e) => e.stopPropagation()}
+        >
+          <button onClick={() => undoDraftPoint()}>Undo point</button>
+          <button onClick={() => useUiStore.getState().setDraft([])}>Cancel</button>
+          <button className="primary" disabled={!canFinish} onClick={() => finishDraft()}>
+            Finish
+          </button>
+        </div>
+      )}
       {busy && <div className="viewer-busy">Rendering…</div>}
     </div>
   );

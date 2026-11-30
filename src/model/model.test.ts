@@ -61,6 +61,15 @@ describe('measurementValue', () => {
     ]);
     expect(measurementValue(m, quarterInch)).toEqual({ real: 144, text: `12'-0"` });
   });
+  it('sums every segment of a polyline', () => {
+    // Two 1" paper segments at 1/4" scale = 4' + 4'.
+    const m = createMeasurement('s', 'polyline', [
+      { x: 0, y: 0 },
+      { x: 72, y: 0 },
+      { x: 72, y: 72 },
+    ]);
+    expect(measurementValue(m, quarterInch).text).toBe(`8'-0"`);
+  });
   it('falls back to paper inches without a scale', () => {
     const m = createMeasurement('s', 'length', [
       { x: 0, y: 0 },
@@ -76,7 +85,9 @@ describe('measurementValue', () => {
       { x: 72, y: 72 },
       { x: 0, y: 72 },
     ]);
-    expect(measurementValue(m, quarterInch).text).toBe('16.0 sf');
+    const v = measurementValue(m, quarterInch);
+    expect(v.text).toBe('16.0 sf');
+    expect(v.detail).toBe(`perimeter 16'-0"`);
   });
   it('copies points so later edits to the input do not leak in', () => {
     const pts = [

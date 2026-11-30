@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { distance, midpoint, polygonArea, polylineLength, snapAngle } from './geometry';
+import {
+  distance,
+  distanceToSegment,
+  midpoint,
+  pointInPolygon,
+  polygonArea,
+  polygonCentroid,
+  polygonPerimeter,
+  polylineLength,
+  polylineMidpoint,
+  snapAngle,
+} from './geometry';
 
 describe('distance', () => {
   it('computes a 3-4-5 triangle', () => {
@@ -75,5 +86,76 @@ describe('snapAngle', () => {
     const p = snapAngle(o, { x: 3, y: -100 });
     expect(p.x).toBeCloseTo(0);
     expect(p.y).toBeLessThan(0);
+  });
+});
+
+describe('polygonPerimeter', () => {
+  it('includes the closing edge', () => {
+    const sq = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+      { x: 0, y: 10 },
+    ];
+    expect(polygonPerimeter(sq)).toBe(40);
+  });
+});
+
+describe('polylineMidpoint', () => {
+  it('finds the point halfway along the path, not the middle vertex', () => {
+    const pts = [
+      { x: 0, y: 0 },
+      { x: 30, y: 0 },
+      { x: 30, y: 10 },
+    ];
+    expect(polylineMidpoint(pts)).toEqual({ x: 20, y: 0 });
+  });
+});
+
+describe('polygonCentroid', () => {
+  it('finds the center of a rectangle', () => {
+    const c = polygonCentroid([
+      { x: 0, y: 0 },
+      { x: 20, y: 0 },
+      { x: 20, y: 10 },
+      { x: 0, y: 10 },
+    ]);
+    expect(c.x).toBeCloseTo(10);
+    expect(c.y).toBeCloseTo(5);
+  });
+  it('averages vertices for a degenerate shape', () => {
+    expect(
+      polygonCentroid([
+        { x: 0, y: 0 },
+        { x: 10, y: 0 },
+        { x: 20, y: 0 },
+      ]),
+    ).toEqual({ x: 10, y: 0 });
+  });
+});
+
+describe('distanceToSegment', () => {
+  const a = { x: 0, y: 0 };
+  const b = { x: 10, y: 0 };
+  it('measures perpendicular distance inside the segment', () => {
+    expect(distanceToSegment({ x: 5, y: 3 }, a, b)).toBe(3);
+  });
+  it('measures to the nearest endpoint outside the segment', () => {
+    expect(distanceToSegment({ x: 13, y: 4 }, a, b)).toBe(5);
+  });
+});
+
+describe('pointInPolygon', () => {
+  const l = [
+    { x: 0, y: 0 },
+    { x: 20, y: 0 },
+    { x: 20, y: 10 },
+    { x: 10, y: 10 },
+    { x: 10, y: 20 },
+    { x: 0, y: 20 },
+  ];
+  it('handles concave shapes', () => {
+    expect(pointInPolygon({ x: 5, y: 15 }, l)).toBe(true);
+    expect(pointInPolygon({ x: 15, y: 15 }, l)).toBe(false);
   });
 });

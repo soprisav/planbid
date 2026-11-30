@@ -1,6 +1,6 @@
 /** Derived real-world values for measurements. */
 
-import { polygonArea, polylineLength } from '../core/geometry';
+import { polygonArea, polygonPerimeter, polylineLength } from '../core/geometry';
 import { POINTS_PER_INCH, toRealInches, toRealSquareInches } from '../core/scale';
 import { formatFeetInches, formatPaperInches, formatSquareFeet } from '../core/units';
 import type { Measurement, SheetScale } from './types';
@@ -10,6 +10,8 @@ export interface MeasurementValue {
   real: number | null;
   /** Human-readable value. */
   text: string;
+  /** Secondary detail, e.g. an area's perimeter. */
+  detail?: string;
 }
 
 export function measurementValue(
@@ -21,7 +23,12 @@ export function measurementValue(
     const area = polygonArea(m.points);
     if (!scale) return { real: null, text: 'No scale set' };
     const sqIn = toRealSquareInches(area, scale.realInchesPerPoint);
-    return { real: sqIn, text: formatSquareFeet(sqIn) };
+    const perimeter = toRealInches(polygonPerimeter(m.points), scale.realInchesPerPoint);
+    return {
+      real: sqIn,
+      text: formatSquareFeet(sqIn),
+      detail: `perimeter ${formatFeetInches(perimeter, denominator)}`,
+    };
   }
   const len = polylineLength(m.points);
   if (!scale) return { real: null, text: formatPaperInches(len / POINTS_PER_INCH) };

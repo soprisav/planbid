@@ -8,7 +8,21 @@ import type { Point } from '../core/geometry';
 import type { View } from '../core/viewport';
 import type { Id } from '../model/types';
 
-export type ToolId = 'pan' | 'calibrate' | 'measure';
+export type ToolId = 'select' | 'calibrate' | 'length' | 'polyline' | 'area';
+
+/** Tools that place points on the sheet. */
+export const DRAWING_TOOLS: readonly ToolId[] = ['calibrate', 'length', 'polyline', 'area'];
+
+/** Magnifier shown while dragging a point, so a finger or cursor doesn't hide it. */
+export interface Loupe {
+  /** Where the pointer is, in viewer (screen) pixels. */
+  screen: Point;
+  /** The exact sheet point being placed. */
+  sheet: Point;
+  /** The shape being edited, drawn inside the loupe for reference. */
+  points: Point[];
+  closed: boolean;
+}
 
 /** Two clicked points waiting for the user to type a real distance. */
 export interface PendingCalibration {
@@ -28,6 +42,7 @@ interface UiState {
   /** Remembered view per sheet, so switching sheets keeps your place. */
   views: Record<Id, View>;
   pendingCalibration: PendingCalibration | null;
+  loupe: Loupe | null;
   /** Bumped to ask the viewer to fit the sheet to the window. */
   fitRequest: number;
 
@@ -38,18 +53,20 @@ interface UiState {
   select: (id: Id | null) => void;
   setView: (sheetId: Id, view: View) => void;
   setPendingCalibration: (c: PendingCalibration | null) => void;
+  setLoupe: (l: Loupe | null) => void;
   requestFit: () => void;
   reset: () => void;
 }
 
 const initial = {
   activeSheetId: null,
-  tool: 'pan' as ToolId,
+  tool: 'select' as ToolId,
   draft: [],
   cursor: null,
   selectedId: null,
   views: {},
   pendingCalibration: null,
+  loupe: null,
   fitRequest: 0,
 };
 
@@ -62,6 +79,7 @@ export const useUiStore = create<UiState>((set) => ({
   select: (selectedId) => set({ selectedId }),
   setView: (sheetId, view) => set((s) => ({ views: { ...s.views, [sheetId]: view } })),
   setPendingCalibration: (pendingCalibration) => set({ pendingCalibration }),
+  setLoupe: (loupe) => set({ loupe }),
   requestFit: () => set((s) => ({ fitRequest: s.fitRequest + 1 })),
   reset: () => set(initial),
 }));

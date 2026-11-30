@@ -1,0 +1,140 @@
+/**
+ * Drawing tools: Calibrate and Length (two clicks), Polyline and Area (any
+ * number of clicks, then finish). Shift keeps each new segment horizontal,
+ * vertical or at 45° to the previous point.
+ *
+ * Finishing a polyline/area: double-click, press Enter, tap the Finish button,
+ * or (area only) click the first point again.
+ */
+
+import { distance, snapAngle, type Point } from '../core/geometry';
+import { createMeasurement } from '../model/factories';
+import type { MeasurementKind } from '../model/types';
+import { useProjectStore } from '../store/projectStore';
+import { useUiStore, type ToolId } from '../store/uiStore';
+
+/** Below this many points apart, a click is treated as an accidental double-click. */
+const MIN_SEGMENT_POINTS = 0.5;
+
+const KIND_FOR_TOOL: Partial<Record<ToolId, MeasurementKind>> = {
+  length: 'length',
+  polyline: 'polyline',
+  area: 'area',
+};
+
+export const MIN_POINTS: Partial<Record<ToolId, number>> = {
+  calibrate: 2,
+  length: 2,
+  polyline: 2,
+  area: 3,
+};
+
+export function isMultiPointTool(tool: ToolId): boolean {
+  return tool === 'polyline' || tool === 'area';
+}
+
+/** Snap `p` against `anchor` when Shift is held. */
+export function constrain(anchor: Point | undefined, p: Point, shift: boolean): Point {
+  return anchor && shift ? snapAngle(anchor, p) : p;
+}
+
+/** Where the next point would land, given the draft so far. */
+export function constrainPoint(p: Point, shift: boolean): Point {
+  const draft = useUiStore.getState().draft;
+  return constrain(draft[draft.length - 1], p, shift);
+}
+
+/**
+ * A click/tap on the sheet with a drawing tool.
+ * `closeTolerance` (sheet points) is how near the first point counts as "closing" an area.
+ */
+export function handleToolClick(raw: Point, shift: boolean, closeTolerance: number): void {
+  const ui = useUiStore.getState();
+  const sheetId = ui.activeSheetId;
+  const tool = ui.tool;
+  if (!sheetId || !MIN_POINTS[tool]) return;
+
+  const draft = ui.draft;
+  const last = draft[draft.length - 1];
+  const p = constrain(last, raw, shift);
+  if (last && distance(last, p) < MIN_SEGMENT_POINTS) return;
+
+  if (isMultiPointTool(tool)) {
+    if (tool === 'area' && draft.length >= 3 && distance(raw, draft[0]) <= closeTolerance) {
+      finishDraft();
+      return;
+    }
+    ui.setDraft([...draft, p]);
+    return;
+  }
+
+  // Two-click tools.
+  if (draft.length === 0) {
+    ui.setDraft([p]);
+    return;
+  }
+  const a = draft[0];
+  ui.setDraft([]);
+  if (tool === 'calibrate') {
+    ui.setPendingCalibration({ sheetId, a, b: p });
+  } else {
+    commit(sheetId, 'length', [a, p]);
+  }
+}
+
+/** Finish a polyline/area. Returns false if there aren't enough points yet. */
+export function finishDraft(): boolean {
+  const ui = useUiStore.getState();
+  const kind = KIND_FOR_TOOL[ui.tool];
+  const min = MIN_POINTS[ui.tool] ?? Infinity;
+  if (!ui.activeSheetId || !kind || !isMultiPointTool(ui.tool) || ui.draft.length < min) {
+    return false;
+  }
+  const points = ui.draft;
+  ui.setDraft([]);
+  commit(ui.activeSheetId, kind, points);
+  return true;
+}
+
+/** Remove the last placed point of the shape being drawn. */
+export function undoDraftPoint(): boolean {
+  const ui = useUiStore.getState();
+  if (ui.draft.length === 0) return false;
+  ui.setDraft(ui.draft.slice(0, -1));
+  return true;
+}
+
+function commit(sheetId: string, kind: MeasurementKind, points: Point[]) {
+  const m = createMeasurement(sheetId, kind, points);
+  useProjectStore.getState().addMeasurement(m);
+  useUiStore.getState().select(m.id);
+}
+
+export function toolHint(tool: ToolId, draftLength: number, touch: boolean): string {
+  const click = touch ? 'Tap' : 'Click';
+  const shift = touch ? '' : ' · Shift for straight lines';
+  switch (tool) {
+    case 'length':
+      return draftLength === 0
+        ? `${click} the start point`
+        : `${click} the end point${shift} · Esc to cancel`;
+    case 'calibrate':
+      return draftLength === 0
+        ? `${click} one end of a known dimension`
+        : `${click} the other end${shift} · Esc to cancel`;
+    case 'polyline':
+      return draftLength === 0
+        ? `${click} the start of the run`
+        : `${click} each turn${shift} · ${touch ? 'Finish' : 'double-click or Enter'} when done`;
+    case 'area':
+      return draftLength === 0
+        ? `${click} a corner of the area`
+        : draftLength < 3
+          ? `${click} the next corner${shift}`
+          : `${click} the next corner, or the first corner to close${touch ? '' : ' · Enter to finish'}`;
+    default:
+      return touch
+        ? 'Drag to pan · pinch to zoom · tap a measurement to select it'
+        : 'Drag to pan · scroll or pinch to zoom · click a measurement to select it';
+  }
+}

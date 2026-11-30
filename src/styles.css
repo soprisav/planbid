@@ -507,3 +507,57 @@ kbd {
     grid-template-columns: 140px 1fr 220px;
   }
 }
+
+/* M2: drawing actions, magnifier, measurement list details */
+
+.draft-actions {
+  position: absolute;
+  bottom: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.95);
+  box-shadow: 0 2px 12px rgb(0 0 0 / 0.25);
+}
+
+.loupe {
+  position: absolute;
+  border: 3px solid;
+  border-radius: 50%;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+  background: white;
+}
+
+.measure-kind {
+  color: var(--muted);
+  font-size: 12px;
+  min-width: 34px;
+}
+
+.measure-value {
+  display: grid;
+}
+
+.measure-detail {
+  font-weight: normal;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.measure-totals {
+  display: grid;
+  gap: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.measure-totals strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}

@@ -5,15 +5,20 @@ import { useUiStore, type ToolId } from '../store/uiStore';
 import { zoomActiveBy } from '../viewer/viewActions';
 
 const TOOLS: { id: ToolId; label: string; key: string; title: string }[] = [
-  { id: 'pan', label: 'Pan', key: 'V', title: 'Pan and zoom' },
+  { id: 'select', label: 'Select', key: 'V', title: 'Select and edit measurements; drag to pan' },
   {
     id: 'calibrate',
     label: 'Calibrate',
     key: 'C',
     title: 'Set the sheet scale from a known dimension',
   },
-  { id: 'measure', label: 'Measure', key: 'L', title: 'Measure a length' },
+  { id: 'length', label: 'Length', key: 'L', title: 'Measure a straight length' },
+  { id: 'polyline', label: 'Polyline', key: 'P', title: 'Measure a run with turns' },
+  { id: 'area', label: 'Area', key: 'A', title: 'Measure an area (square feet)' },
 ];
+
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+const MOD = isMac ? '⌘' : 'Ctrl+';
 
 export function Toolbar({ onOpen }: { onOpen: (file: File) => void }) {
   const fileInput = useRef<HTMLInputElement>(null);
@@ -22,6 +27,10 @@ export function Toolbar({ onOpen }: { onOpen: (file: File) => void }) {
   const setTool = useUiStore((s) => s.setTool);
   const zoom = useUiStore((s) => (s.activeSheetId ? s.views[s.activeSheetId]?.zoom : undefined));
   const requestFit = useUiStore((s) => s.requestFit);
+  const canUndo = useProjectStore((s) => s.history.past.length > 0);
+  const canRedo = useProjectStore((s) => s.history.future.length > 0);
+  const undo = useProjectStore((s) => s.undo);
+  const redo = useProjectStore((s) => s.redo);
 
   return (
     <header className="toolbar">
@@ -56,6 +65,19 @@ export function Toolbar({ onOpen }: { onOpen: (file: File) => void }) {
                 {t.label} <kbd>{t.key}</kbd>
               </button>
             ))}
+          </div>
+          <div className="toolbar-group" role="group" aria-label="History">
+            <button onClick={undo} disabled={!canUndo} title={`Undo (${MOD}Z)`} aria-label="Undo">
+              ↶
+            </button>
+            <button
+              onClick={redo}
+              disabled={!canRedo}
+              title={`Redo (${MOD}${isMac ? '⇧Z' : 'Y'})`}
+              aria-label="Redo"
+            >
+              ↷
+            </button>
           </div>
           <div className="toolbar-group" role="group" aria-label="Zoom">
             <button onClick={() => zoomActiveBy(1 / 1.25)} title="Zoom out (-)">

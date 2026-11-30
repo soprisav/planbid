@@ -1,9 +1,14 @@
 /**
- * Project data: what gets saved. Every change goes through an action here so
- * undo/redo (M2) and autosave (M3) can hook in at one place.
+ * Project data: what gets saved. Every change goes through an action here, so
+ * undo/redo and (M3) autosave hook in at one place.
+ *
+ * Undo model: each action records a snapshot first. Continuous edits (dragging
+ * a point) call `checkpoint()` once at the start and then use the `live`
+ * variants, so a whole drag is a single undo step.
  */
 
 import { create } from 'zustand';
+import type { Point } from '../core/geometry';
 import {
   createProject,
   createSheets,
@@ -11,15 +16,27 @@ import {
   type PageSize,
 } from '../model/factories';
 import type { Id, Measurement, PdfDocumentRef, Project, SheetScale } from '../model/types';
+import { emptyHistory, record, redo, undo, type History } from './history';
 
 interface ProjectState {
   project: Project | null;
-  /** Start a new project from a freshly opened PDF. */
+  history: History<Project>;
+
+  /** Start a new project from a freshly opened PDF (clears undo history). */
   newProjectFromPdf: (doc: PdfDocumentRef, pageSizes: PageSize[]) => Project;
   setSheetScale: (sheetIds: Id[], scale: SheetScale | null) => void;
   renameSheet: (sheetId: Id, name: string) => void;
   addMeasurement: (m: Measurement) => void;
   removeMeasurement: (id: Id) => void;
+  /** Move one vertex. `live` skips the undo snapshot (use after `checkpoint`). */
+  moveMeasurementPoint: (id: Id, index: number, p: Point, live?: boolean) => void;
+
+  /** Record an undo snapshot now (start of a drag). */
+  checkpoint: () => void;
+  undo: () => void;
+  redo: () => void;
+  canUndo: () => boolean;
+  canRedo: () => boolean;
 }
 
 function touch(p: Project): Project {
@@ -28,19 +45,26 @@ function touch(p: Project): Project {
 
 export const useProjectStore = create<ProjectState>((set, get) => {
   /** Apply an immutable update to the current project (no-op without one). */
-  const update = (fn: (p: Project) => Project) => {
-    const p = get().project;
-    if (p) set({ project: touch(fn(p)) });
+  const update = (fn: (p: Project) => Project, opts: { history?: boolean } = {}) => {
+    const { project, history } = get();
+    if (!project) return;
+    const next = fn(project);
+    if (next === project) return;
+    set({
+      project: touch(next),
+      history: opts.history === false ? history : record(history, project),
+    });
   };
 
   return {
     project: null,
+    history: emptyHistory(),
 
     newProjectFromPdf: (doc, pageSizes) => {
       const project = createProject(projectNameFromFile(doc.fileName));
       project.documents = [doc];
       project.sheets = createSheets(doc, pageSizes);
-      set({ project });
+      set({ project, history: emptyHistory() });
       return project;
     },
 
@@ -59,6 +83,43 @@ export const useProjectStore = create<ProjectState>((set, get) => {
     addMeasurement: (m) => update((p) => ({ ...p, measurements: [...p.measurements, m] })),
 
     removeMeasurement: (id) =>
-      update((p) => ({ ...p, measurements: p.measurements.filter((m) => m.id !== id) })),
+      update((p) =>
+        p.measurements.some((m) => m.id === id)
+          ? { ...p, measurements: p.measurements.filter((m) => m.id !== id) }
+          : p,
+      ),
+
+    moveMeasurementPoint: (id, index, pt, live = false) =>
+      update(
+        (p) => ({
+          ...p,
+          measurements: p.measurements.map((m) =>
+            m.id === id
+              ? { ...m, points: m.points.map((q, i) => (i === index ? { x: pt.x, y: pt.y } : q)) }
+              : m,
+          ),
+        }),
+        { history: !live },
+      ),
+
+    checkpoint: () => {
+      const { project, history } = get();
+      if (project) set({ history: record(history, project) });
+    },
+
+    undo: () => {
+      const { project, history } = get();
+      const r = project && undo(history, project);
+      if (r) set({ project: r.present, history: r.history });
+    },
+
+    redo: () => {
+      const { project, history } = get();
+      const r = project && redo(history, project);
+      if (r) set({ project: r.present, history: r.history });
+    },
+
+    canUndo: () => get().history.past.length > 0,
+    canRedo: () => get().history.future.length > 0,
   };
 });
