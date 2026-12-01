@@ -11,7 +11,8 @@
     "Video": "#66d9e8",
     "Control": "#b197fc",
     "Network": "#8ce99a",
-    "Security": "#faa2c1"
+    "Security": "#faa2c1",
+    "Shades": "#e6c79c"
   },
   "symbols": [
     {
@@ -94,6 +95,24 @@
       "tagPrefix": "KP",
       "defaultLaborHours": 0.5,
       "defaultSystem": "Control"
+    },
+    {
+      "id": "av.shade-blackout",
+      "name": "Motorized shade – blackout",
+      "category": "Shades",
+      "svg": "shade-blackout.svg",
+      "tagPrefix": "SHB",
+      "defaultLaborHours": 1.5,
+      "defaultSystem": "Shades"
+    },
+    {
+      "id": "av.shade-solar",
+      "name": "Motorized shade – solar",
+      "category": "Shades",
+      "svg": "shade-solar.svg",
+      "tagPrefix": "SHS",
+      "defaultLaborHours": 1.5,
+      "defaultSystem": "Shades"
     },
     {
       "id": "av.wap",

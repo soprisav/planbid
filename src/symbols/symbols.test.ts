@@ -71,6 +71,8 @@ describe('bundled libraries', () => {
       'av.keypad',
       'av.wap',
       'av.camera',
+      'av.shade-blackout',
+      'av.shade-solar',
       'av.equipment-rack',
       'av.network-drop',
       'av.hdmi-location',

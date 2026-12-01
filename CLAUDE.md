@@ -132,7 +132,7 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
       (6 primary chips + "More…"), double-click to rename. Tuned on two real sets: 63/63 and
       30/30 text sheets correct; scanned sheets are tagged "Scanned" (OCR is future work).
       Check changes with `node scripts/eval-sheet-recognition.mjs samples/*.pdf`.
-- [x] **M5** (done before M4 by the owner's choice) Symbol libraries in `libraries/` (AV 13,
+- [x] **M5** (done before M4 by the owner's choice) Symbol libraries in `libraries/` (AV 15,
       electrical 8, original SVGs, strict subset parsed by `core/svgShapes.ts`), palette, place /
       select / drag / rotate (R) / delete, properties panel, auto tags (SPK-01…), sticky room and
       system for new devices, per-sheet and project counts. AV symbols are drawn as colored
