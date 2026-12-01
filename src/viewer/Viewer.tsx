@@ -306,6 +306,9 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       const hit = pickShape(list, p, tol);
       return hit?.part === 'handle' ? { id: hit.id, index: hit.index } : null;
     }
+    // With the Cable tool, a device is where the next run starts, even when the
+    // run just finished (still selected) ends on it: don't grab its end instead.
+    if (ui.tool === 'cable' && pickDevice(devicesOn(sheet.id), p, tol * 1.5)) return null;
     const selected = list.find((m) => m.id === ui.selectedId);
     if (!selected) return null;
     const index = hitHandle(selected.points, p, tol);
