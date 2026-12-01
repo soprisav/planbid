@@ -16,7 +16,14 @@ import {
   type SymbolLookup,
 } from '../model/report';
 import type { CableType, Project } from '../model/types';
-import { polySegs, symbolOps, type DrawOp, type MeasureText, type SymbolSource } from './drawList';
+import {
+  polySegs,
+  rectSegs,
+  symbolOps,
+  type DrawOp,
+  type MeasureText,
+  type SymbolSource,
+} from './drawList';
 
 /** 11×17 (tabloid) landscape. */
 export const LEGEND_PAGE = { width: 1224, height: 792 };
@@ -334,7 +341,13 @@ function flow(blocks: Block[], input: LegendInput, colW: number): LegendPage[] {
   let y = 0;
 
   const newPage = () => {
-    page = { ...LEGEND_PAGE, ops: [] };
+    // An explicit white page: some PDF viewers and converters show an unpainted page as black.
+    const paper: DrawOp = {
+      kind: 'path',
+      segs: rectSegs({ x: 0, y: 0, w: LEGEND_PAGE.width, h: LEGEND_PAGE.height }),
+      fill: '#ffffff',
+    };
+    page = { ...LEGEND_PAGE, ops: [paper] };
     pages.push(page);
     top = header(page, input, pages.length === 1);
     col = 0;
