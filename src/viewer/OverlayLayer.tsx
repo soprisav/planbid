@@ -13,6 +13,9 @@ import { useProjectStore } from '../store/projectStore';
 import { useUiStore } from '../store/uiStore';
 import { constrainPoint } from '../tools/drawTools';
 import { draftMarkup } from '../tools/markupTool';
+import { activeCableType } from '../tools/drawTools';
+import { formatFeetRoundedUp, cableFootage } from '../core/cable';
+import { CableLine, CableShapes } from './CableShapes';
 import { COLORS } from './colors';
 import { DeviceShapes } from './DeviceShapes';
 import { MarkupShape, MarkupShapes } from './MarkupShapes';
@@ -35,6 +38,10 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
   const measurements = useProjectStore((s) => s.project?.measurements);
   const devices = useProjectStore((s) => s.project?.devices);
   const markups = useProjectStore((s) => s.project?.markups);
+  const cableRuns = useProjectStore((s) => s.project?.cableRuns);
+  const cableTypes = useProjectStore((s) => s.project?.cableTypes);
+  const settings = useProjectStore((s) => s.project?.settings);
+  useUiStore((s) => s.activeCableTypeId); // re-render the preview when the type changes
   const editingTextId = useUiStore((s) => s.textEdit?.markupId ?? null);
   // Re-render the preview when the markup style or kind changes mid-draw.
   useUiStore((s) => s.markupDefaults);
@@ -53,7 +60,29 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
 
   // The shape being drawn, plus a rubber band to the cursor.
   let preview: React.ReactNode = null;
-  if (tool === 'markup' && draft.length > 0) {
+  if (tool === 'cable' && draft.length > 0) {
+    const type = activeCableType();
+    const points = cursor ? [...draft, constrainPoint(cursor, shiftHeld)] : draft;
+    // Running total as you draw, with the default allowances.
+    const f =
+      sheet.scale && settings && points.length > 1
+        ? cableFootage(points, sheet.scale.realInchesPerPoint, {
+            slackPercent: settings.defaultSlackPercent,
+            endAllowanceFt: settings.defaultEndAllowanceFt,
+            quantity: 1,
+          })
+        : null;
+    preview = (
+      <CableLine
+        points={points}
+        color={type?.color ?? COLORS.measure}
+        zoom={view.zoom}
+        selected={false}
+        draft
+        text={f ? formatFeetRoundedUp(f.total) : null}
+      />
+    );
+  } else if (tool === 'markup' && draft.length > 0) {
     const m = cursor ? draftMarkup(sheet.id, draft[0], cursor, shiftHeld) : null;
     preview = (
       <>
@@ -103,6 +132,13 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
               />
             );
           })}
+          <CableShapes
+            runs={(cableRuns ?? []).filter((r) => r.sheetId === sheet.id)}
+            types={cableTypes ?? []}
+            scale={sheet.scale}
+            zoom={view.zoom}
+            selectedId={selectedId}
+          />
           <DeviceShapes
             devices={(devices ?? []).filter((d) => d.sheetId === sheet.id)}
             zoom={view.zoom}

@@ -17,7 +17,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Point } from '../core/geometry';
-import { hitHandle, pickShape } from '../core/hitTest';
+import { hitHandle, pickShape, type HitShape } from '../core/hitTest';
+import { attachments } from '../model/cable';
 import {
   fitView,
   panBy,
@@ -37,7 +38,7 @@ import {
   reshapeMarkup,
   translateMarkup,
 } from '../model/markup';
-import type { Device, Markup, Measurement, Sheet } from '../model/types';
+import type { CableRun, Device, Markup, Measurement, Sheet } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { DRAWING_TOOLS, useUiStore } from '../store/uiStore';
 import {
@@ -136,6 +137,24 @@ function devicesOn(sheetId: string): Device[] {
 
 function markupsOn(sheetId: string): Markup[] {
   return (useProjectStore.getState().project?.markups ?? []).filter((m) => m.sheetId === sheetId);
+}
+
+/**
+ * Measurements and cable runs on a sheet, as one list of editable polylines
+ * (same dots, same dragging). Cable runs come last, so they're on top.
+ */
+function editableShapes(sheetId: string): HitShape[] {
+  const p = useProjectStore.getState().project;
+  return [
+    ...(p?.measurements ?? []).filter((m) => m.sheetId === sheetId),
+    ...(p?.cableRuns ?? [])
+      .filter((r) => r.sheetId === sheetId)
+      .map((r) => ({ id: r.id, kind: 'polyline' as const, points: r.points })),
+  ];
+}
+
+function cableRun(id: string): CableRun | undefined {
+  return useProjectStore.getState().project?.cableRuns.find((r) => r.id === id);
 }
 
 function measurementsOn(sheetId: string): Measurement[] {
@@ -280,7 +299,7 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
     if (!v || ui.draft.length > 0) return null;
     const tol = (HIT_PX[pointerType] ?? 8) / v.zoom;
     const p = screenToSheet(v, screen);
-    const list = measurementsOn(sheet.id);
+    const list = editableShapes(sheet.id);
     if (ui.tool === 'select') {
       const hit = pickShape(list, p, tol);
       return hit?.part === 'handle' ? { id: hit.id, index: hit.index } : null;
@@ -405,6 +424,11 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
 
   const dragHandle = (g: Extract<Gesture, { kind: 'handle' }>, screen: Point, shift: boolean) => {
     const v = getView();
+    const run = cableRun(g.measurementId);
+    if (v && run) {
+      dragCablePoint(g, run, screen, shift, v);
+      return;
+    }
     const m = measurementsOn(sheet.id).find((x) => x.id === g.measurementId);
     if (!v || !m) return;
     if (!g.moved) {
@@ -420,6 +444,32 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
     useProjectStore.getState().moveMeasurementPoint(m.id, g.index, p, true);
     const points = m.points.map((q, i) => (i === g.index ? p : q));
     useUiStore.getState().setLoupe({ screen, sheet: p, points, closed });
+  };
+
+  /** Drag a corner of a cable run. Ends snap onto devices (and attach to them on release). */
+  const dragCablePoint = (
+    g: Extract<Gesture, { kind: 'handle' }>,
+    run: CableRun,
+    screen: Point,
+    shift: boolean,
+    v: View,
+  ) => {
+    if (!g.moved) {
+      if (Math.hypot(screen.x - g.start.x, screen.y - g.start.y) <= g.threshold) return;
+      g.moved = true;
+      useProjectStore.getState().checkpoint(); // the whole drag is one undo step
+    }
+    const n = run.points.length;
+    const isEnd = g.index === 0 || g.index === n - 1;
+    const raw = screenToSheet(v, screen);
+    const device = isEnd
+      ? pickDevice(devicesOn(sheet.id), raw, (HIT_PX[lastPointerType] ?? 8) / v.zoom)
+      : null;
+    const neighbour = g.index > 0 ? run.points[g.index - 1] : run.points[1];
+    const p = device ? { ...device.position } : constrain(neighbour, raw, shift);
+    useProjectStore.getState().moveCableRunPoint(run.id, g.index, p, true);
+    const points = run.points.map((q, i) => (i === g.index ? p : q));
+    useUiStore.getState().setLoupe({ screen, sheet: p, points, closed: false });
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -507,6 +557,14 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
     if (g?.kind === 'handle' && g.pointerId === e.pointerId) {
       endHandleDrag();
       gesture.current = null;
+      // A cable end dropped on (or dragged off) a device attaches to (or leaves) it.
+      const run = g.moved ? cableRun(g.measurementId) : undefined;
+      if (run) {
+        const devices = useProjectStore.getState().project?.devices ?? [];
+        useProjectStore
+          .getState()
+          .updateCableRun(run.id, attachments(run.points, devices, sheet.id), true);
+      }
       return;
     }
     if (g?.kind === 'device' && g.pointerId === e.pointerId) {
@@ -526,7 +584,7 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       const tol = (HIT_PX[e.pointerType] ?? 8) / v.zoom;
       if (tool === 'select') {
         const device = pickDevice(devicesOn(sheet.id), sheetPt, tol);
-        const hit = device ? null : pickShape(measurementsOn(sheet.id), sheetPt, tol);
+        const hit = device ? null : pickShape(editableShapes(sheet.id), sheetPt, tol);
         const markup = device || hit ? null : pickMarkup(markupsOn(sheet.id), sheetPt, tol);
         useUiStore.getState().select(device?.id ?? hit?.id ?? markup?.id ?? null);
         return;

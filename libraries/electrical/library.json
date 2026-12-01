@@ -11,6 +11,7 @@
     {
       "id": "electrical.duplex-receptacle",
       "name": "Duplex receptacle",
+      "short": "Duplex",
       "category": "Power",
       "svg": "receptacle-duplex.svg",
       "tagPrefix": "REC",
@@ -28,6 +29,7 @@
     {
       "id": "electrical.quad-receptacle",
       "name": "Quad receptacle",
+      "short": "Quad",
       "category": "Power",
       "svg": "receptacle-quad.svg",
       "tagPrefix": "QREC",
@@ -38,6 +40,7 @@
     {
       "id": "electrical.gfci-receptacle",
       "name": "GFCI receptacle",
+      "short": "GFCI",
       "category": "Power",
       "svg": "receptacle-duplex.svg",
       "tagPrefix": "GFI",
@@ -58,6 +61,7 @@
     {
       "id": "electrical.wp-receptacle",
       "name": "Weatherproof receptacle",
+      "short": "WP",
       "category": "Power",
       "svg": "receptacle-duplex.svg",
       "tagPrefix": "WP",
@@ -78,6 +82,7 @@
     {
       "id": "electrical.usb-receptacle",
       "name": "USB receptacle",
+      "short": "USB",
       "category": "Power",
       "svg": "receptacle-duplex.svg",
       "tagPrefix": "USB",
@@ -98,6 +103,7 @@
     {
       "id": "electrical.floor-receptacle",
       "name": "Floor receptacle",
+      "short": "Floor",
       "category": "Power",
       "svg": "receptacle-duplex.svg",
       "tagPrefix": "FREC",
@@ -118,6 +124,7 @@
     {
       "id": "electrical.240v-receptacle",
       "name": "240V receptacle (dryer / range)",
+      "short": "240V",
       "category": "Power",
       "svg": "receptacle-special.svg",
       "tagPrefix": "R240",
@@ -131,6 +138,7 @@
     {
       "id": "electrical.junction-box",
       "name": "Junction box",
+      "short": "J-box",
       "category": "Power",
       "svg": "junction-box.svg",
       "tagPrefix": "JB",
@@ -169,6 +177,7 @@
     {
       "id": "electrical.switch-3way",
       "name": "3-way switch",
+      "short": "3-way",
       "category": "Lighting",
       "svg": "switch.svg",
       "tagPrefix": "SW3",
@@ -192,6 +201,7 @@
     {
       "id": "electrical.switch-4way",
       "name": "4-way switch",
+      "short": "4-way",
       "category": "Lighting",
       "svg": "switch.svg",
       "tagPrefix": "SW4",
@@ -238,6 +248,7 @@
     {
       "id": "electrical.occupancy-switch",
       "name": "Occupancy sensor switch",
+      "short": "Occ. switch",
       "category": "Lighting",
       "svg": "switch.svg",
       "tagPrefix": "OS",
@@ -270,6 +281,7 @@
     {
       "id": "electrical.recessed-light",
       "name": "Recessed light",
+      "short": "Recessed",
       "category": "Lighting",
       "svg": "recessed-light.svg",
       "tagPrefix": "CAN",
@@ -279,6 +291,7 @@
     {
       "id": "electrical.wall-sconce",
       "name": "Wall sconce",
+      "short": "Sconce",
       "category": "Lighting",
       "svg": "wall-sconce.svg",
       "tagPrefix": "SC",
@@ -288,6 +301,7 @@
     {
       "id": "electrical.undercabinet-light",
       "name": "Under-cabinet light",
+      "short": "Under-cab",
       "category": "Lighting",
       "svg": "undercabinet-light.svg",
       "tagPrefix": "UC",
@@ -315,6 +329,7 @@
     {
       "id": "electrical.smoke-detector",
       "name": "Smoke detector",
+      "short": "Smoke",
       "category": "Life safety",
       "svg": "smoke-detector.svg",
       "tagPrefix": "SD",
@@ -324,6 +339,7 @@
     {
       "id": "electrical.co-detector",
       "name": "CO detector",
+      "short": "CO",
       "category": "Life safety",
       "svg": "co-detector.svg",
       "tagPrefix": "CO",
@@ -333,6 +349,7 @@
     {
       "id": "electrical.smoke-co-detector",
       "name": "Smoke / CO detector",
+      "short": "Smoke / CO",
       "category": "Life safety",
       "svg": "smoke-co-detector.svg",
       "tagPrefix": "SDCO",

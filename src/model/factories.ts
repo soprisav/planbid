@@ -2,7 +2,10 @@
 
 import {
   SCHEMA_VERSION,
+  type CableRun,
+  type CableType,
   type DeviceAttrs,
+  type ProjectSettings,
   type Device,
   type SymbolDef,
   type Id,
@@ -32,13 +35,65 @@ export function createProject(name: string, now = new Date()): Project {
     cableRuns: [],
     measurements: [],
     markups: [],
-    cableTypes: [],
     settings: {
       units: 'imperial',
       lengthDenominator: 8,
       defaultSlackPercent: 10,
-      defaultEndAllowanceFt: 0,
+      defaultEndAllowanceFt: 10,
     },
+    cableTypes: defaultCableTypes(),
+  };
+}
+
+/**
+ * The generic cable types every new project starts with. Names only: no
+ * brands, part numbers or prices (users add their own). Colors are chosen to
+ * read apart on a busy plan; label prefixes follow the usual trade shorthand.
+ */
+export function defaultCableTypes(): CableType[] {
+  const t = (name: string, labelPrefix: string, color: string, dash?: number[]): CableType => ({
+    id: newId(),
+    name,
+    labelPrefix,
+    color,
+    ...(dash ? { dash } : {}),
+    productRef: null,
+  });
+  return [
+    t('Cat6', 'D', '#1971c2'),
+    t('Cat6 plenum', 'D', '#1971c2', [8, 4]),
+    t('16/4 speaker', 'S', '#e8590c'),
+    t('14/4 speaker', 'S', '#c92a2a'),
+    t('RG6 coax', 'V', '#2f9e44'),
+    t('HDMI / HDBaseT', 'V', '#0c8599', [8, 4]),
+    t('22/4 control', 'C', '#7048e8'),
+    t('Fiber', 'F', '#f59f00', [2, 3]),
+  ];
+}
+
+/** A cable run along `points`, with the project's default allowances. */
+export function createCableRun(
+  sheetId: Id,
+  type: CableType,
+  points: Point[],
+  label: string,
+  settings: ProjectSettings,
+  opts: { fromDeviceId?: Id | null; toDeviceId?: Id | null; room?: string | null } = {},
+): CableRun {
+  return {
+    id: newId(),
+    sheetId,
+    label,
+    points: points.map((p) => ({ x: p.x, y: p.y })),
+    cableTypeId: type.id,
+    quantity: 1,
+    slackPercent: settings.defaultSlackPercent,
+    endAllowanceFt: settings.defaultEndAllowanceFt,
+    fromDeviceId: opts.fromDeviceId ?? null,
+    toDeviceId: opts.toDeviceId ?? null,
+    room: opts.room ?? null,
+    system: null,
+    notes: '',
   };
 }
 

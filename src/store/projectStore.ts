@@ -17,12 +17,15 @@ import {
   type PageSize,
 } from '../model/factories';
 import type {
+  CableRun,
+  CableType,
   Device,
   Id,
   Markup,
   Measurement,
   PdfDocumentRef,
   Project,
+  ProjectSettings,
   SheetScale,
 } from '../model/types';
 import { emptyHistory, record, redo, undo, type History } from './history';
@@ -59,6 +62,17 @@ interface ProjectState {
    */
   editMarkup: (id: Id, fn: (m: Markup) => Markup, live?: boolean) => void;
   removeMarkup: (id: Id) => void;
+  addCableRun: (r: CableRun) => void;
+  /** Edit run fields (type, quantity, slack…). One undo step per call. */
+  updateCableRun: (id: Id, patch: Partial<Omit<CableRun, 'id'>>, live?: boolean) => void;
+  /** Move one corner of a run. `live` skips the undo snapshot (use after `checkpoint`). */
+  moveCableRunPoint: (id: Id, index: number, p: Point, live?: boolean) => void;
+  removeCableRun: (id: Id) => void;
+  addCableType: (t: CableType) => void;
+  updateCableType: (id: Id, patch: Partial<Omit<CableType, 'id'>>) => void;
+  /** Remove a cable type. Refused (returns false) while runs still use it. */
+  removeCableType: (id: Id) => boolean;
+  updateSettings: (patch: Partial<ProjectSettings>) => void;
 
   /** Record an undo snapshot now (start of a drag). */
   checkpoint: () => void;
@@ -66,6 +80,15 @@ interface ProjectState {
   redo: () => void;
   canUndo: () => boolean;
   canRedo: () => boolean;
+}
+
+/** A run with whichever end is attached to `deviceId` moved to `pt`. */
+function followDevice(r: CableRun, deviceId: Id, pt: Point): CableRun {
+  if (r.fromDeviceId !== deviceId && r.toDeviceId !== deviceId) return r;
+  const points = r.points.map((q) => ({ ...q }));
+  if (r.fromDeviceId === deviceId) points[0] = { x: pt.x, y: pt.y };
+  if (r.toDeviceId === deviceId) points[points.length - 1] = { x: pt.x, y: pt.y };
+  return { ...r, points };
 }
 
 function touch(p: Project): Project {
@@ -174,6 +197,10 @@ export const useProjectStore = create<ProjectState>((set, get) => {
           devices: p.devices.map((d) =>
             d.id === id ? { ...d, position: { x: pt.x, y: pt.y } } : d,
           ),
+          // Runs attached to the device follow it.
+          cableRuns: p.cableRuns.some((r) => r.fromDeviceId === id || r.toDeviceId === id)
+            ? p.cableRuns.map((r) => followDevice(r, id, pt))
+            : p.cableRuns,
         }),
         { history: !live },
       ),
@@ -181,7 +208,20 @@ export const useProjectStore = create<ProjectState>((set, get) => {
     removeDevice: (id) =>
       update((p) =>
         p.devices.some((d) => d.id === id)
-          ? { ...p, devices: p.devices.filter((d) => d.id !== id) }
+          ? {
+              ...p,
+              devices: p.devices.filter((d) => d.id !== id),
+              // Runs stay where they are, just no longer attached.
+              cableRuns: p.cableRuns.map((r) =>
+                r.fromDeviceId === id || r.toDeviceId === id
+                  ? {
+                      ...r,
+                      fromDeviceId: r.fromDeviceId === id ? null : r.fromDeviceId,
+                      toDeviceId: r.toDeviceId === id ? null : r.toDeviceId,
+                    }
+                  : r,
+              ),
+            }
           : p,
       ),
 
@@ -220,6 +260,60 @@ export const useProjectStore = create<ProjectState>((set, get) => {
           ? { ...p, markups: p.markups.filter((m) => m.id !== id) }
           : p,
       ),
+
+    addCableRun: (r) => update((p) => ({ ...p, cableRuns: [...p.cableRuns, r] })),
+
+    updateCableRun: (id, patch, live = false) =>
+      update(
+        (p) => {
+          const r = p.cableRuns.find((x) => x.id === id);
+          if (!r) return p;
+          const changed = (Object.keys(patch) as (keyof typeof patch)[]).some(
+            (k) => patch[k] !== r[k],
+          );
+          return changed
+            ? { ...p, cableRuns: p.cableRuns.map((x) => (x.id === id ? { ...x, ...patch } : x)) }
+            : p;
+        },
+        { history: !live },
+      ),
+
+    moveCableRunPoint: (id, index, pt, live = false) =>
+      update(
+        (p) => ({
+          ...p,
+          cableRuns: p.cableRuns.map((r) =>
+            r.id === id
+              ? { ...r, points: r.points.map((q, i) => (i === index ? { x: pt.x, y: pt.y } : q)) }
+              : r,
+          ),
+        }),
+        { history: !live },
+      ),
+
+    removeCableRun: (id) =>
+      update((p) =>
+        p.cableRuns.some((r) => r.id === id)
+          ? { ...p, cableRuns: p.cableRuns.filter((r) => r.id !== id) }
+          : p,
+      ),
+
+    addCableType: (t) => update((p) => ({ ...p, cableTypes: [...p.cableTypes, t] })),
+
+    updateCableType: (id, patch) =>
+      update((p) => ({
+        ...p,
+        cableTypes: p.cableTypes.map((t) => (t.id === id ? { ...t, ...patch } : t)),
+      })),
+
+    removeCableType: (id) => {
+      const p = get().project;
+      if (!p || p.cableRuns.some((r) => r.cableTypeId === id)) return false;
+      update((q) => ({ ...q, cableTypes: q.cableTypes.filter((t) => t.id !== id) }));
+      return true;
+    },
+
+    updateSettings: (patch) => update((p) => ({ ...p, settings: { ...p.settings, ...patch } })),
 
     checkpoint: () => {
       const { project, history } = get();

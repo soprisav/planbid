@@ -22,6 +22,8 @@ interface LibraryJson {
   symbols: {
     id: string;
     name: string;
+    /** Palette label when the name is too long to fit under an icon. */
+    short?: string;
     category: string;
     svg: string;
     tagPrefix: string;
@@ -51,6 +53,8 @@ export interface LoadedSymbol extends SymbolDef, ParsedSymbol {
   look: SymbolLook;
   /** "CODE – Meaning" suggestions for the technology attributes. */
   techOptions: string[];
+  /** Short palette label. */
+  shortName: string;
 }
 
 /** ANSI/J-STD-710 mounting abbreviations (Table 2), offered on every device. */
@@ -163,6 +167,7 @@ export function buildLibraries(
           defaultSystem: s.defaultSystem,
           defaultAttrs,
           techOptions: s.techOptions ?? [],
+          shortName: s.short ?? s.name,
           ...parsed,
         };
       });

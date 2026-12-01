@@ -8,7 +8,8 @@ import type { Point } from '../core/geometry';
 import type { View } from '../core/viewport';
 import type { Id, MarkupKind, SheetTag } from '../model/types';
 
-export type ToolId = 'select' | 'calibrate' | 'length' | 'polyline' | 'area' | 'symbol' | 'markup';
+export type ToolId =
+  'select' | 'calibrate' | 'length' | 'polyline' | 'area' | 'symbol' | 'markup' | 'cable';
 
 /** Tools that place points on the sheet. */
 export const DRAWING_TOOLS: readonly ToolId[] = [
@@ -17,6 +18,7 @@ export const DRAWING_TOOLS: readonly ToolId[] = [
   'polyline',
   'area',
   'markup',
+  'cable',
 ];
 
 /** Magnifier shown while dragging a point, so a finger or cursor doesn't hide it. */
@@ -75,6 +77,8 @@ interface UiState {
   stickySystem: string;
   /** Which sheet type the sheet list is filtered to. */
   sheetFilter: SheetTag | 'all';
+  /** The cable type the Cable tool draws (null = the project's first type). */
+  activeCableTypeId: Id | null;
   /** What the Markup tool draws. */
   markupKind: MarkupKind;
   markupDefaults: MarkupDefaults;
@@ -98,6 +102,8 @@ interface UiState {
   pickMarkupKind: (kind: MarkupKind) => void;
   setMarkupDefaults: (patch: Partial<MarkupDefaults>) => void;
   setTextEdit: (t: TextEdit | null) => void;
+  /** Pick a cable type and switch to the Cable tool. */
+  pickCableType: (id: Id) => void;
   requestFit: () => void;
   reset: () => void;
 }
@@ -124,6 +130,7 @@ const initial = {
     fontSize: 12,
   } as MarkupDefaults,
   textEdit: null as TextEdit | null,
+  activeCableTypeId: null as Id | null,
 };
 
 export const useUiStore = create<UiState>((set) => ({
@@ -143,6 +150,7 @@ export const useUiStore = create<UiState>((set) => ({
   pickMarkupKind: (markupKind) => set({ markupKind, tool: 'markup', draft: [] }),
   setMarkupDefaults: (patch) => set((s) => ({ markupDefaults: { ...s.markupDefaults, ...patch } })),
   setTextEdit: (textEdit) => set({ textEdit }),
+  pickCableType: (activeCableTypeId) => set({ activeCableTypeId, tool: 'cable', draft: [] }),
   requestFit: () => set((s) => ({ fitRequest: s.fitRequest + 1 })),
   reset: () => set(initial),
 }));

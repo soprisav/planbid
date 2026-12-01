@@ -22,7 +22,7 @@ export type { Point, Rect, SheetTag };
 export type Id = string;
 export type Trade = 'av' | 'electrical' | 'custom';
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export interface Project {
   schemaVersion: typeof SCHEMA_VERSION;
@@ -129,7 +129,10 @@ export interface Device {
 export interface CableType {
   id: Id;
   name: string; // "Cat6 Plenum"
+  /** Start of each run's label: "D" → D-001, D-002… */
+  labelPrefix: string;
   color: string;
+  /** Dash pattern in screen pixels (e.g. [6, 3]); none = solid. */
   dash?: number[];
   productRef: ProductRef | null;
 }
@@ -137,12 +140,14 @@ export interface CableType {
 export interface CableRun {
   id: Id;
   sheetId: Id;
+  /** What's written on the cable: "D-001". */
+  label: string;
   points: Point[];
   cableTypeId: Id;
   /** Parallel cables pulled along this path (e.g. 2× Cat6). */
   quantity: number;
   slackPercent: number;
-  /** Fixed footage added per run: drops, service loops. */
+  /** Fixed footage added per cable: drops, service loops. */
   endAllowanceFt: number;
   fromDeviceId: Id | null;
   toDeviceId: Id | null;

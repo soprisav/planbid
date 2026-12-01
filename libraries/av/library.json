@@ -13,12 +13,13 @@
     "Security": "#f7a1c4",
     "Environmental": "#8fe3f0",
     "Control": "#d3a8ff",
-    "Furnishings": "#e3c19a"
+    "Window treatments": "#e3c19a"
   },
   "symbols": [
     {
       "id": "av.ceiling-speaker",
       "name": "Ceiling speaker",
+      "short": "Ceiling spkr",
       "category": "Audio / Video",
       "svg": "loudspeaker.svg",
       "tagPrefix": "SPK",
@@ -41,6 +42,7 @@
     {
       "id": "av.inwall-speaker",
       "name": "In-wall speaker",
+      "short": "In-wall spkr",
       "category": "Audio / Video",
       "svg": "loudspeaker.svg",
       "tagPrefix": "SPKW",
@@ -63,6 +65,7 @@
     {
       "id": "av.outdoor-speaker",
       "name": "Outdoor speaker",
+      "short": "Outdoor spkr",
       "category": "Audio / Video",
       "svg": "loudspeaker.svg",
       "tagPrefix": "SPKO",
@@ -85,6 +88,7 @@
     {
       "id": "av.subwoofer",
       "name": "Subwoofer",
+      "short": "Sub",
       "category": "Audio / Video",
       "svg": "loudspeaker.svg",
       "tagPrefix": "SUB",
@@ -107,6 +111,7 @@
     {
       "id": "av.lcr-speaker",
       "name": "LCR / soundbar",
+      "short": "LCR / bar",
       "category": "Audio / Video",
       "svg": "loudspeaker.svg",
       "tagPrefix": "SB",
@@ -129,6 +134,7 @@
     {
       "id": "av.display",
       "name": "Display / TV",
+      "short": "TV",
       "category": "Audio / Video",
       "svg": "display.svg",
       "tagPrefix": "TV",
@@ -157,6 +163,7 @@
     {
       "id": "av.screen",
       "name": "Projection screen",
+      "short": "Screen",
       "category": "Audio / Video",
       "svg": "screen.svg",
       "tagPrefix": "SCRN",
@@ -192,6 +199,7 @@
     {
       "id": "av.av-junction-box",
       "name": "AV junction box",
+      "short": "AV J-box",
       "category": "Audio / Video",
       "svg": "junction-box.svg",
       "tagPrefix": "JB",
@@ -209,8 +217,39 @@
       ]
     },
     {
+      "id": "av.masking-screen",
+      "name": "Masking screen",
+      "short": "Masking",
+      "category": "Audio / Video",
+      "svg": "masking-screen.svg",
+      "tagPrefix": "MASK",
+      "defaultLaborHours": 2,
+      "defaultSystem": "Video",
+      "techOptions": ["CV – Curved", "M – Motorized", "VH – Variable height", "VW – Variable width"]
+    },
+    {
+      "id": "av.lift",
+      "name": "TV lift / mount",
+      "short": "TV lift",
+      "category": "Audio / Video",
+      "svg": "lift.svg",
+      "tagPrefix": "LIFT",
+      "defaultLaborHours": 2,
+      "defaultSystem": "Video",
+      "techOptions": [
+        "A – Articulating",
+        "M – Motorized",
+        "DN – Down",
+        "F – Fixed",
+        "UP – Up",
+        "UB – Under bed",
+        "TT – Tilt"
+      ]
+    },
+    {
       "id": "av.network-drop",
       "name": "Data port",
+      "short": "Data",
       "category": "Communications",
       "svg": "data-port.svg",
       "tagPrefix": "DATA",
@@ -221,6 +260,7 @@
     {
       "id": "av.phone-port",
       "name": "Phone port",
+      "short": "Phone",
       "category": "Communications",
       "svg": "phone-port.svg",
       "tagPrefix": "TEL",
@@ -231,6 +271,7 @@
     {
       "id": "av.phone-data-port",
       "name": "Phone and data port",
+      "short": "Phone + data",
       "category": "Communications",
       "svg": "phone-data-port.svg",
       "tagPrefix": "PD",
@@ -241,6 +282,7 @@
     {
       "id": "av.hdmi-location",
       "name": "AV port (HDMI / HDBaseT)",
+      "short": "HDMI port",
       "category": "Communications",
       "svg": "misc-port.svg",
       "tagPrefix": "AVP",
@@ -262,6 +304,7 @@
     {
       "id": "av.wap",
       "name": "Wireless access point",
+      "short": "WAP",
       "category": "Communications",
       "svg": "access-point.svg",
       "tagPrefix": "WAP",
@@ -283,6 +326,7 @@
     {
       "id": "av.server",
       "name": "Server / processor",
+      "short": "Server",
       "category": "Communications",
       "svg": "server.svg",
       "tagPrefix": "SVR",
@@ -310,6 +354,7 @@
     {
       "id": "av.dish",
       "name": "Satellite dish",
+      "short": "Dish",
       "category": "Communications",
       "svg": "dish.svg",
       "tagPrefix": "SAT",
@@ -329,12 +374,32 @@
     {
       "id": "av.intercom",
       "name": "Intercom station",
+      "short": "Intercom",
       "category": "Communications",
       "svg": "intercom.svg",
       "tagPrefix": "IC",
       "defaultLaborHours": 1,
       "defaultSystem": "Intercom",
       "techOptions": ["D – Door phone", "M – Master", "S – Substation"]
+    },
+    {
+      "id": "av.equipment-rack",
+      "name": "Equipment rack / head end",
+      "short": "Rack",
+      "category": "Communications",
+      "svg": "rack.svg",
+      "tagPrefix": "RK",
+      "defaultLaborHours": 8,
+      "defaultSystem": "Network",
+      "techOptions": [
+        "A – Audio",
+        "AV – Audio video",
+        "C – Control",
+        "D – Data",
+        "M – Main",
+        "SEC – Secondary",
+        "VID – Video"
+      ]
     },
     {
       "id": "av.touch-panel",
@@ -365,6 +430,7 @@
     {
       "id": "av.touch-pad",
       "name": "Tablet / touch pad",
+      "short": "Tablet",
       "category": "Control",
       "svg": "touch-pad.svg",
       "tagPrefix": "TPAD",
@@ -375,6 +441,7 @@
     {
       "id": "av.button",
       "name": "Button / doorbell",
+      "short": "Button",
       "category": "Control",
       "svg": "button.svg",
       "tagPrefix": "BTN",
@@ -392,6 +459,7 @@
     {
       "id": "av.control-sensor",
       "name": "Control sensor",
+      "short": "Sensor",
       "category": "Control",
       "svg": "control-sensor.svg",
       "tagPrefix": "CTS",
@@ -410,6 +478,7 @@
     {
       "id": "av.control-port",
       "name": "Control port (gate, irrigation…)",
+      "short": "Ctrl port",
       "category": "Control",
       "svg": "control-port.svg",
       "tagPrefix": "CTRL",
@@ -441,6 +510,7 @@
     {
       "id": "av.security-keypad",
       "name": "Alarm keypad",
+      "short": "Alarm KP",
       "category": "Security",
       "svg": "security-keypad.svg",
       "tagPrefix": "AKP",
@@ -451,6 +521,7 @@
     {
       "id": "av.contact-switch",
       "name": "Door / window contact",
+      "short": "Contact",
       "category": "Security",
       "svg": "contact-switch.svg",
       "tagPrefix": "DC",
@@ -461,6 +532,7 @@
     {
       "id": "av.detector",
       "name": "Motion detector",
+      "short": "Motion",
       "category": "Security",
       "svg": "detector.svg",
       "tagPrefix": "MD",
@@ -474,6 +546,7 @@
     {
       "id": "av.glass-break",
       "name": "Glass break sensor",
+      "short": "Glass break",
       "category": "Security",
       "svg": "glass-break.svg",
       "tagPrefix": "GB",
@@ -494,6 +567,7 @@
     {
       "id": "av.alarm-panel",
       "name": "Alarm control panel",
+      "short": "Alarm panel",
       "category": "Security",
       "svg": "control-panel.svg",
       "tagPrefix": "ACP",
@@ -527,6 +601,7 @@
     {
       "id": "av.temperature-sensor",
       "name": "Temperature sensor",
+      "short": "Temp sensor",
       "category": "Environmental",
       "svg": "temperature-sensor.svg",
       "tagPrefix": "TS",
@@ -543,6 +618,7 @@
     {
       "id": "av.environmental-sensor",
       "name": "Environmental sensor (flood, rain…)",
+      "short": "Env. sensor",
       "category": "Environmental",
       "svg": "environmental-sensor.svg",
       "tagPrefix": "ES",
@@ -558,27 +634,10 @@
       ]
     },
     {
-      "id": "av.equipment-rack",
-      "name": "Equipment rack / head end",
-      "category": "Furnishings",
-      "svg": "rack.svg",
-      "tagPrefix": "RK",
-      "defaultLaborHours": 8,
-      "defaultSystem": "Network",
-      "techOptions": [
-        "A – Audio",
-        "AV – Audio video",
-        "C – Control",
-        "D – Data",
-        "M – Main",
-        "SEC – Secondary",
-        "VID – Video"
-      ]
-    },
-    {
       "id": "av.shade-blackout",
       "name": "Motorized shade – blackout",
-      "category": "Furnishings",
+      "short": "Blackout",
+      "category": "Window treatments",
       "svg": "shade.svg",
       "tagPrefix": "SHB",
       "defaultLaborHours": 1.5,
@@ -592,7 +651,8 @@
     {
       "id": "av.shade-solar",
       "name": "Motorized shade – solar",
-      "category": "Furnishings",
+      "short": "Solar shade",
+      "category": "Window treatments",
       "svg": "shade.svg",
       "tagPrefix": "SHS",
       "defaultLaborHours": 1.5,
@@ -606,7 +666,8 @@
     {
       "id": "av.curtain",
       "name": "Motorized curtain",
-      "category": "Furnishings",
+      "short": "Curtain",
+      "category": "Window treatments",
       "svg": "curtain.svg",
       "tagPrefix": "CURT",
       "defaultLaborHours": 2,
@@ -620,34 +681,6 @@
         "LDRW – Left draw",
         "M – Motorized",
         "RDRW – Right draw"
-      ]
-    },
-    {
-      "id": "av.masking-screen",
-      "name": "Masking screen",
-      "category": "Furnishings",
-      "svg": "masking-screen.svg",
-      "tagPrefix": "MASK",
-      "defaultLaborHours": 2,
-      "defaultSystem": "Video",
-      "techOptions": ["CV – Curved", "M – Motorized", "VH – Variable height", "VW – Variable width"]
-    },
-    {
-      "id": "av.lift",
-      "name": "TV lift / mount",
-      "category": "Furnishings",
-      "svg": "lift.svg",
-      "tagPrefix": "LIFT",
-      "defaultLaborHours": 2,
-      "defaultSystem": "Video",
-      "techOptions": [
-        "A – Articulating",
-        "M – Motorized",
-        "DN – Down",
-        "F – Fixed",
-        "UP – Up",
-        "UB – Under bed",
-        "TT – Tilt"
       ]
     }
   ]

@@ -143,7 +143,12 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
       One Markup tool (M; K/T/H jump to cloud/text/highlight) with its own panel. Two clicks
       per shape, one click + type for text. Select, drag to move, drag dots to reshape,
       double-click text to edit. Weights and text sizes are points on paper.
-- [ ] **M6** Cable runs: types, slack %, end allowances, device snapping
+- [x] **M6** Cable runs: Cable tool (W) draws a run click by click; clicks on a device snap to
+      it and a device click ends the run; attached ends follow their device. Project cable
+      types (name, label prefix, color, dash; 8 generic defaults), labels D-001/S-001 per
+      prefix, quantity, slack %, per-run allowance (defaults 10% + 10 ft). Footage is derived
+      (`core/cable.ts`): (path × (1 + slack) + allowance) × qty. Cable totals panel. Schema v4.
+      Toolbar: Length/Polyline/Area grouped under Measure.
 - [ ] **M7** Legend/count panel per sheet and project, room/system filters, CSV export
 - [ ] **M8** Flattened PDF export (vector)
 - [ ] **M9** Polish: shortcuts, Pencil, 1000+ device performance, CONTRIBUTING, symbol guide

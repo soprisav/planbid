@@ -6,6 +6,7 @@
  * version. Projects from a *newer* PlanBid are refused rather than guessed at.
  */
 
+import { defaultCableTypes } from './factories';
 import { SCHEMA_VERSION, type Project } from './types';
 
 export class ProjectFormatError extends Error {}
@@ -38,6 +39,23 @@ const STEPS: Record<number, (p: Raw) => Raw> = {
       attrs: { ...EMPTY, ...(V3_ATTRS[d.symbolId as string] ?? {}) },
     })),
   }),
+  // v3 → v4: cable runs (M6). Types get label prefixes, runs get labels; a
+  // project with no cable types gets the generic starter set, and the default
+  // end allowance (never editable before) becomes 10 ft.
+  3: (p) => {
+    const settings = { ...(p.settings as Raw) };
+    if (!settings.defaultEndAllowanceFt) settings.defaultEndAllowanceFt = 10;
+    const types = (p.cableTypes as Raw[] | undefined) ?? [];
+    return {
+      ...p,
+      schemaVersion: 4,
+      settings,
+      cableTypes: types.length
+        ? types.map((t) => ({ labelPrefix: 'C', ...t }))
+        : defaultCableTypes(),
+      cableRuns: ((p.cableRuns as Raw[] | undefined) ?? []).map((r) => ({ label: '', ...r })),
+    };
+  },
 };
 
 const EMPTY = { mount: '', tech: '', ref: '', tech2: '' };

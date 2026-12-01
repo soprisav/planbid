@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CalibrateDialog } from '../panels/CalibrateDialog';
+import { CablePanel, CableTotals } from '../panels/CablePanel';
 import { DeviceCounts } from '../panels/DeviceCounts';
 import { DevicePanel } from '../panels/DevicePanel';
 import { MarkupPanel } from '../panels/MarkupPanel';
@@ -91,8 +92,10 @@ export function App() {
           <aside className="side-panel">
             <DevicePanel />
             <MarkupPanel />
+            <CablePanel />
             <SymbolPalette />
             <DeviceCounts />
+            <CableTotals />
             <ScalePanel />
             <MeasurementsPanel />
           </aside>
@@ -173,6 +176,7 @@ function useKeyboardShortcuts() {
         l: 'length',
         p: 'polyline',
         a: 'area',
+        w: 'cable',
       };
       const toolKey = tools[e.key.toLowerCase()];
       if (toolKey) {
@@ -198,6 +202,7 @@ function useKeyboardShortcuts() {
             store.removeMeasurement(ui.selectedId);
             store.removeDevice(ui.selectedId);
             store.removeMarkup(ui.selectedId);
+            store.removeCableRun(ui.selectedId);
             ui.select(null);
           }
           break;

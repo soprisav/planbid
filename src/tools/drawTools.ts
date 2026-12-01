@@ -8,11 +8,13 @@
  */
 
 import { distance, snapAngle, type Point } from '../core/geometry';
-import { createMeasurement } from '../model/factories';
+import { attachments, nextCableLabel } from '../model/cable';
+import { createCableRun, createMeasurement } from '../model/factories';
 import type { MeasurementKind } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore, type ToolId } from '../store/uiStore';
 import { markupHint } from './markupTool';
+import { pickDevice } from './symbolTool';
 
 /** Below this many points apart, a click is treated as an accidental double-click. */
 const MIN_SEGMENT_POINTS = 0.5;
@@ -24,6 +26,7 @@ const KIND_FOR_TOOL: Partial<Record<ToolId, MeasurementKind>> = {
 };
 
 export const MIN_POINTS: Partial<Record<ToolId, number>> = {
+  cable: 2,
   calibrate: 2,
   length: 2,
   polyline: 2,
@@ -31,7 +34,7 @@ export const MIN_POINTS: Partial<Record<ToolId, number>> = {
 };
 
 export function isMultiPointTool(tool: ToolId): boolean {
-  return tool === 'polyline' || tool === 'area';
+  return tool === 'polyline' || tool === 'area' || tool === 'cable';
 }
 
 /** Snap `p` against `anchor` when Shift is held. */
@@ -57,6 +60,21 @@ export function handleToolClick(raw: Point, shift: boolean, closeTolerance: numb
 
   const draft = ui.draft;
   const last = draft[draft.length - 1];
+  // Cable runs snap to devices: a click on a device lands exactly on it, and a
+  // click on a device after the first point finishes the run there.
+  if (tool === 'cable') {
+    const project = useProjectStore.getState().project;
+    const device = pickDevice(
+      (project?.devices ?? []).filter((d) => d.sheetId === sheetId),
+      raw,
+      closeTolerance / 1.5,
+    );
+    const p = device ? { ...device.position } : constrain(last, raw, shift);
+    if (last && distance(last, p) < MIN_SEGMENT_POINTS) return;
+    ui.setDraft([...draft, p]);
+    if (device && draft.length >= 1) finishDraft();
+    return;
+  }
   const p = constrain(last, raw, shift);
   if (last && distance(last, p) < MIN_SEGMENT_POINTS) return;
 
@@ -86,6 +104,7 @@ export function handleToolClick(raw: Point, shift: boolean, closeTolerance: numb
 /** Finish a polyline/area. Returns false if there aren't enough points yet. */
 export function finishDraft(): boolean {
   const ui = useUiStore.getState();
+  if (ui.tool === 'cable') return finishCable();
   const kind = KIND_FOR_TOOL[ui.tool];
   const min = MIN_POINTS[ui.tool] ?? Infinity;
   if (!ui.activeSheetId || !kind || !isMultiPointTool(ui.tool) || ui.draft.length < min) {
@@ -94,6 +113,36 @@ export function finishDraft(): boolean {
   const points = ui.draft;
   ui.setDraft([]);
   commit(ui.activeSheetId, kind, points);
+  return true;
+}
+
+/** The cable type the Cable tool is drawing with. */
+export function activeCableType() {
+  const project = useProjectStore.getState().project;
+  const id = useUiStore.getState().activeCableTypeId;
+  return project?.cableTypes.find((t) => t.id === id) ?? project?.cableTypes[0] ?? null;
+}
+
+function finishCable(): boolean {
+  const ui = useUiStore.getState();
+  const project = useProjectStore.getState().project;
+  const type = activeCableType();
+  if (!project || !type || !ui.activeSheetId || ui.draft.length < 2) return false;
+  const points = ui.draft;
+  ui.setDraft([]);
+  const run = createCableRun(
+    ui.activeSheetId,
+    type,
+    points,
+    nextCableLabel(type, project.cableRuns),
+    project.settings,
+    {
+      ...attachments(points, project.devices, ui.activeSheetId),
+      room: ui.stickyRoom.trim() || null,
+    },
+  );
+  useProjectStore.getState().addCableRun(run);
+  useUiStore.getState().select(run.id);
   return true;
 }
 
@@ -133,6 +182,13 @@ export function toolHint(tool: ToolId, draftLength: number, touch: boolean): str
         : draftLength < 3
           ? `${click} the next corner${shift}`
           : `${click} the next corner, or the first corner to close${touch ? '' : ' · Enter to finish'}`;
+    case 'cable': {
+      const type = activeCableType();
+      if (!type) return 'Add a cable type in the panel on the right';
+      return draftLength === 0
+        ? `${click} a device or the start of the ${type.name} run`
+        : `${click} each turn${shift} · ${click.toLowerCase()} a device to end there · ${touch ? 'Finish' : 'Enter'} to end anywhere`;
+    }
     case 'markup':
       return markupHint(useUiStore.getState().markupKind, draftLength, touch);
     case 'symbol':

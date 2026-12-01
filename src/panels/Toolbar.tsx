@@ -6,30 +6,48 @@ import { useUiStore, type ToolId } from '../store/uiStore';
 import { useSaveStatus } from '../persistence/autosave';
 import { zoomActiveBy } from '../viewer/viewActions';
 
-const TOOLS: { id: ToolId; label: string; key: string; title: string }[] = [
+const MEASURE_TOOLS: ToolId[] = ['length', 'polyline', 'area'];
+
+/** Toolbar buttons. `tools` lists every tool a button stands for (the first is its default). */
+const TOOLS: { id: string; tools: ToolId[]; label: string; key: string; title: string }[] = [
   {
     id: 'select',
+    tools: ['select'],
     label: 'Select',
     key: 'V',
-    title: 'Select and edit measurements, devices and markups; drag to pan',
+    title: 'Select and edit measurements, devices, cables and markups; drag to pan',
   },
   {
     id: 'calibrate',
+    tools: ['calibrate'],
     label: 'Calibrate',
     key: 'C',
     title: 'Set the sheet scale from a known dimension',
   },
-  { id: 'length', label: 'Length', key: 'L', title: 'Measure a straight length' },
-  { id: 'polyline', label: 'Polyline', key: 'P', title: 'Measure a run with turns' },
-  { id: 'area', label: 'Area', key: 'A', title: 'Measure an area (square feet)' },
+  {
+    id: 'measure',
+    tools: MEASURE_TOOLS,
+    label: 'Measure',
+    key: 'L',
+    title: 'Length (L), polyline (P) or area (A): pick in the panel',
+  },
   {
     id: 'symbol',
+    tools: ['symbol'],
     label: 'Symbols',
     key: 'S',
     title: 'Place device symbols (pick one in the panel)',
   },
   {
+    id: 'cable',
+    tools: ['cable'],
+    label: 'Cable',
+    key: 'W',
+    title: 'Draw cable runs (pick the cable type in the panel)',
+  },
+  {
     id: 'markup',
+    tools: ['markup'],
     label: 'Markup',
     key: 'M',
     title: 'Clouds, arrows, lines, boxes, text and highlights (pick one in the panel)',
@@ -97,17 +115,20 @@ export function Toolbar({ onOpen }: { onOpen: (file: File) => void }) {
       {projectName && (
         <>
           <div className="toolbar-group" role="group" aria-label="Tools">
-            {TOOLS.map((t) => (
-              <button
-                key={t.id}
-                className={tool === t.id ? 'active' : ''}
-                aria-pressed={tool === t.id}
-                onClick={() => setTool(t.id)}
-                title={`${t.title} (${t.key})`}
-              >
-                {t.label} <kbd>{t.key}</kbd>
-              </button>
-            ))}
+            {TOOLS.map((t) => {
+              const active = t.tools.includes(tool);
+              return (
+                <button
+                  key={t.id}
+                  className={active ? 'active' : ''}
+                  aria-pressed={active}
+                  onClick={() => !active && setTool(t.tools[0])}
+                  title={`${t.title} (${t.key})`}
+                >
+                  {t.label} <kbd>{t.key}</kbd>
+                </button>
+              );
+            })}
           </div>
           <div className="toolbar-group" role="group" aria-label="History">
             <button onClick={undo} disabled={!canUndo} title={`Undo (${MOD}Z)`} aria-label="Undo">

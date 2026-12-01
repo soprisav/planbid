@@ -21,7 +21,8 @@ library in this folder at build time; no code changes are needed to add one.
    | Field               | Meaning                                            |
    | ------------------- | -------------------------------------------------- |
    | `id`                | Unique, `<library>.<name>`                         |
-   | `name`              | Shown in the palette                               |
+   | `name`              | Full name (tooltips, panels, counts)               |
+   | `short`             | Optional palette label if `name` is long (≤12 ch.) |
    | `category`          | Groups symbols in the palette                      |
    | `svg`               | File name in this folder                           |
    | `tagPrefix`         | Auto-numbered tags, e.g. `SPK` → SPK-01, SPK-02    |

@@ -58,6 +58,7 @@ export function SymbolPalette() {
                     onClick={() => pickSymbol(s.id)}
                   >
                     <SymbolIcon symbol={s} />
+                    <span className="symbol-label">{s.shortName}</span>
                   </button>
                 );
               })}

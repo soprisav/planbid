@@ -13,7 +13,10 @@ export function MeasurementsPanel() {
   const remove = useProjectStore((s) => s.removeMeasurement);
   const selectedId = useUiStore((s) => s.selectedId);
   const select = useUiStore((s) => s.select);
+  const tool = useUiStore((s) => s.tool);
+  const setTool = useUiStore((s) => s.setTool);
   if (!sheet) return null;
+  const measuring = tool === 'length' || tool === 'polyline' || tool === 'area';
 
   const rows = (all ?? [])
     .filter((m) => m.sheetId === sheet.id)
@@ -38,6 +41,28 @@ export function MeasurementsPanel() {
   return (
     <section className="panel">
       <div className="panel-title">Measurements ({rows.length})</div>
+      {measuring && (
+        <div className="segmented" role="radiogroup" aria-label="Measure">
+          {(
+            [
+              ['length', 'Length', 'L'],
+              ['polyline', 'Polyline', 'P'],
+              ['area', 'Area', 'A'],
+            ] as const
+          ).map(([id, label, key]) => (
+            <button
+              key={id}
+              role="radio"
+              aria-checked={tool === id}
+              className={tool === id ? 'active' : ''}
+              onClick={() => setTool(id)}
+              title={`${label} (${key})`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       {rows.length === 0 ? (
         <p className="panel-note">
           Pick Length (L), Polyline (P) or Area (A) and click on the sheet.
