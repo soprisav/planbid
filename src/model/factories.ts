@@ -60,9 +60,9 @@ export function defaultCableTypes(): CableType[] {
     productRef: null,
   });
   return [
-    t('Cat6', 'D', '#1971c2'),
-    t('Cat6 plenum', 'D', '#1971c2', [8, 4]),
-    t('16/4 speaker', 'S', '#e8590c'),
+    t('Cat6', 'D', '#364fc7'),
+    t('Cat6 plenum', 'D', '#364fc7', [8, 4]),
+    t('16/4 speaker', 'S', '#d6336c'),
     t('14/4 speaker', 'S', '#c92a2a'),
     t('RG6 coax', 'V', '#2f9e44'),
     t('HDMI / HDBaseT', 'V', '#0c8599', [8, 4]),

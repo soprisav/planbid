@@ -6,7 +6,7 @@
   "license": "MIT",
   "trade": "electrical",
   "style": "line",
-  "color": "#c2410c",
+  "color": "#a51d2d",
   "symbols": [
     {
       "id": "electrical.duplex-receptacle",

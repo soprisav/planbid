@@ -7,6 +7,7 @@ import { Circle, Group, Path, Rect, Text } from 'react-konva';
 import type { Device } from '../model/types';
 import { getSymbol, TILE_INK, type LoadedSymbol } from '../symbols/library';
 import { TILE } from '../symbols/tile';
+import { COLORS } from './colors';
 
 /** Tag text size on paper, in points. */
 const TAG_SIZE = 6;
@@ -80,7 +81,7 @@ function DeviceShape({
             width={size + pad * 2}
             height={size + pad * 2}
             cornerRadius={size * TILE.corner + pad}
-            stroke="#e8590c"
+            stroke={COLORS.selected}
             strokeWidth={2}
             strokeScaleEnabled={false}
             dash={[6 / zoom, 4 / zoom]}
@@ -88,7 +89,7 @@ function DeviceShape({
         ) : (
           <Circle
             radius={size * 0.72}
-            stroke="#e8590c"
+            stroke={COLORS.selected}
             strokeWidth={2}
             strokeScaleEnabled={false}
             dash={[6 / zoom, 4 / zoom]}

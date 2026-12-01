@@ -6,8 +6,9 @@
   --border-strong: #8d96a3;
   --text: #1d232b;
   --muted: #667080;
-  --accent: #0b6bcb;
-  --accent-soft: #e6f0fb;
+  /* Burnt orange (UT Austin #BF5700): the PlanBid brand color. */
+  --accent: #bf5700;
+  --accent-soft: #fbeee4;
   --danger: #c92a2a;
   --viewer-bg: #8a919c;
   --radius: 6px;
@@ -992,7 +993,7 @@ button.danger {
   z-index: 5;
   margin: 0;
   padding: 0 2px;
-  border: 1.5px dashed #e8590c;
+  border: 1.5px dashed #1c7ed6;
   border-radius: 2px;
   background: rgb(255 255 255 / 0.9);
   font-family: Helvetica, Arial, sans-serif;
@@ -1288,7 +1289,7 @@ button.danger {
 }
 
 /* Toolbar on tablets: tighter spacing, fixed-width project name, no − / + (pinch and scroll zoom) */
-@media (max-width: 1240px) {
+@media (max-width: 1440px) {
   .toolbar {
     gap: 6px;
   }
@@ -1342,13 +1343,13 @@ button.danger {
   font-size: 13px;
 }
 
-@media (max-width: 1240px) {
+@media (max-width: 1440px) {
   .viewer-zoom {
     display: flex;
   }
 }
 
-@media (max-width: 1240px) {
+@media (max-width: 1440px) {
   /* Keep the hint clear of the floating zoom control */
   .viewer-hint {
     left: 12px;
@@ -1469,4 +1470,14 @@ button.danger {
 
 .project-name:hover .pencil {
   opacity: 1;
+}
+
+/* Keep the desktop toolbar on one row: name capped, slightly tighter spacing. */
+@media (min-width: 1441px) {
+  .toolbar {
+    gap: 8px;
+  }
+  .project-name {
+    max-width: 200px;
+  }
 }

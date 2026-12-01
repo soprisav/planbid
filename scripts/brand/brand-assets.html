@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>PlanBid brand assets (burnt orange)</title>
+  <!--
+  Regenerates the brand images (link-preview card, square logo, LinkedIn banner).
+  1. node scripts/brand/save-png-server.mjs samples/brand
+  2. npm run dev, then open http://localhost:5173/scripts/brand/brand-assets.html
+  PNGs land in samples/brand/. Copy social-card.png to public/ for the app.
+-->
+  <style>
+    body {
+      margin: 16px;
+      background: #e9ebee;
+      font: 13px system-ui;
+      color: #1d232b;
+    }
+    canvas {
+      display: block;
+      margin: 6px 0 18px;
+      box-shadow: 0 1px 6px rgb(0 0 0 / 0.2);
+      max-width: 100%;
+    }
+  </style>
+  <div id="out"></div>
+  <script>
+    const ORANGE = '#bf5700',
+      CHARCOAL = '#22272e';
+    const P = new Path2D('M8 24V8h9a5 5 0 0 1 0 10h-9');
+    const FONT = '-apple-system, "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif';
+
+    function logo(ctx, x, y, size, { tile = ORANGE, ink = '#fff', dot = '#fff' } = {}) {
+      const s = size / 32;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(s, s);
+      ctx.fillStyle = tile;
+      ctx.beginPath();
+      ctx.roundRect(0, 0, 32, 32, 6);
+      ctx.fill();
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 3;
+      ctx.lineJoin = 'round';
+      ctx.stroke(P);
+      ctx.fillStyle = dot;
+      ctx.beginPath();
+      ctx.arc(23, 23, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    function blueprint(ctx, w, h, step) {
+      ctx.fillStyle = CHARCOAL;
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 1;
+      for (let x = 0.5; x < w; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      for (let y = 0.5; y < h; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+    }
+    function make(name, w, h, draw) {
+      const label = document.createElement('div');
+      label.textContent = `${name} (${w}×${h})`;
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      document.getElementById('out').append(label, c);
+      draw(c.getContext('2d'), w, h);
+      c.toBlob(
+        (b) =>
+          fetch(`http://127.0.0.1:5199/?name=${name}`, { method: 'POST', body: b })
+            .then((r) => r.text())
+            .then((t) => (label.textContent += ` → ${t}`))
+            .catch((e) => (label.textContent += ` → not saved (${e.message})`)),
+        'image/png',
+      );
+    }
+
+    // 1) Link-preview card for app.planbid.io and planbid.io (1200 × 630)
+    make('social-card.png', 1200, 630, (ctx, w, h) => {
+      blueprint(ctx, w, h, 30);
+      logo(ctx, 90, 110, 160);
+      ctx.fillStyle = '#fff';
+      ctx.font = `700 104px ${FONT}`;
+      ctx.textBaseline = 'middle';
+      ctx.fillText('PlanBid', 300, 196);
+      ctx.font = `500 40px ${FONT}`;
+      ctx.fillText('Free, open-source plan markup and takeoff', 90, 386);
+      ctx.fillText('for AV and electrical contractors', 90, 444);
+      ctx.font = `500 27px ${FONT}`;
+      ctx.fillStyle = 'rgba(255,255,255,0.78)';
+      const parts = ['Runs in your browser', '  ·  ', 'Your files stay on your device', '  ·  '];
+      let x = 90;
+      for (const t of parts) {
+        ctx.fillText(t, x, 550);
+        x += ctx.measureText(t).width;
+      }
+      ctx.fillStyle = '#ff8a3d';
+      ctx.font = `600 27px ${FONT}`;
+      ctx.fillText('planbid.io', x, 550);
+    });
+
+    // 2) Square logo (LinkedIn page logo, WordPress site icon), 512 × 512
+    make('planbid-logo-512.png', 512, 512, (ctx) => logo(ctx, 0, 0, 512));
+
+    // 3) LinkedIn page banner, 1128 × 191 (the page logo covers the bottom-left)
+    make('planbid-banner-1128x191.png', 1128, 191, (ctx, w, h) => {
+      blueprint(ctx, w, h, 22);
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fff';
+      ctx.font = `700 34px ${FONT}`;
+      ctx.fillText('Plan markup and takeoff for AV and electrical', 360, 78);
+      ctx.font = `500 19px ${FONT}`;
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      const t = 'Free · Open source · Runs in your browser · ';
+      ctx.fillText(t, 360, 120);
+      ctx.fillStyle = '#ff8a3d';
+      ctx.font = `600 19px ${FONT}`;
+      ctx.fillText('planbid.io', 360 + ctx.measureText(t).width, 120);
+    });
+  </script>
+</html>
