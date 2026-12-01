@@ -160,6 +160,14 @@ export function Toolbar({ onOpen }: { onOpen: (file: File) => void }) {
             >
               <UndoIcon flip />
             </button>
+            <button
+              className="icon-tool shortcuts-button"
+              onClick={() => useUiStore.getState().setShortcutsOpen(true)}
+              title="Keyboard shortcuts (?)"
+              aria-label="Keyboard shortcuts"
+            >
+              ?
+            </button>
           </div>
           <div className="toolbar-group zoom-group" role="group" aria-label="Zoom">
             <button

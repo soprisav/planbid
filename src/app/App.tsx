@@ -13,11 +13,13 @@ import { useProjectStore } from '../store/projectStore';
 import { useActiveSheet } from '../store/selectors';
 import { useUiStore, type ToolId } from '../store/uiStore';
 import { finishDraft, undoDraftPoint } from '../tools/drawTools';
+import { duplicateSelection, nudgeSelection } from '../tools/editSelection';
 import { Viewer } from '../viewer/Viewer';
-import { zoomActiveBy } from '../viewer/viewActions';
+import { panActiveBy, zoomActiveBy } from '../viewer/viewActions';
 import { ProjectFormatError } from '../model/migrations';
 import type { MarkupKind } from '../model/types';
 import { StartScreen } from '../panels/StartScreen';
+import { ShortcutsDialog } from '../panels/ShortcutsDialog';
 import { TakeoffView } from '../panels/TakeoffView';
 import { useSaveStatus } from '../persistence/autosave';
 import { openFile, openSavedProject, UserError } from './projects';
@@ -138,6 +140,7 @@ export function App() {
       {loading && <div className="loading-overlay">{loading}</div>}
       <CalibrateDialog />
       <TakeoffView />
+      <ShortcutsDialog />
     </div>
   );
 }
@@ -158,7 +161,13 @@ function useKeyboardShortcuts() {
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e) || e.altKey) return;
       const ui = useUiStore.getState();
-      if (ui.pendingCalibration || ui.takeoffOpen) return;
+      if (ui.pendingCalibration || ui.takeoffOpen || ui.shortcutsOpen) return;
+      // ?: the shortcut cheat sheet (works on the start screen too).
+      if (e.key === '?' || (e.key === '/' && e.shiftKey)) {
+        ui.setShortcutsOpen(true);
+        e.preventDefault();
+        return;
+      }
       const store = useProjectStore.getState();
       const project = store.project;
       if (!project) return;
@@ -166,6 +175,12 @@ function useKeyboardShortcuts() {
       // Undo / redo: Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z, Ctrl+Y.
       if (e.metaKey || e.ctrlKey) {
         const key = e.key.toLowerCase();
+        // Cmd/Ctrl+D: duplicate (and never the browser's "bookmark this page").
+        if (key === 'd') {
+          e.preventDefault();
+          duplicateSelection();
+          return;
+        }
         if (key === 'z' || key === 'y') {
           e.preventDefault();
           // While drawing, undo removes the last placed point first.
@@ -250,6 +265,22 @@ function useKeyboardShortcuts() {
         case '0':
           ui.requestFit();
           break;
+        case 'ArrowLeft':
+        case 'ArrowRight':
+        case 'ArrowUp':
+        case 'ArrowDown': {
+          // Nudge the selection; with nothing movable selected, pan instead.
+          if (nudgeSelection(e.key, e.shiftKey)) break;
+          const step = e.shiftKey ? 320 : 80;
+          const dir = {
+            ArrowLeft: [1, 0],
+            ArrowRight: [-1, 0],
+            ArrowUp: [0, 1],
+            ArrowDown: [0, -1],
+          }[e.key]!;
+          panActiveBy(dir[0] * step, dir[1] * step);
+          break;
+        }
         case 'PageDown':
         case 'PageUp': {
           const i = project.sheets.findIndex((s) => s.id === ui.activeSheetId);

@@ -106,6 +106,9 @@ interface UiState {
   pickCableType: (id: Id) => void;
   /** The Takeoff (reports, legend, CSV) window. */
   takeoffOpen: boolean;
+  /** The keyboard shortcut cheat sheet (press ?). */
+  shortcutsOpen: boolean;
+  setShortcutsOpen: (open: boolean) => void;
   /** Sheet list folded to a thin rail (starts folded on narrow screens). */
   sheetsCollapsed: boolean;
   setSheetsCollapsed: (collapsed: boolean) => void;
@@ -141,6 +144,7 @@ const initial = {
   textEdit: null as TextEdit | null,
   activeCableTypeId: null as Id | null,
   takeoffOpen: false,
+  shortcutsOpen: false,
   sheetsCollapsed:
     typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 900px)').matches,
   panelCollapsed: false,
@@ -165,6 +169,7 @@ export const useUiStore = create<UiState>((set) => ({
   setTextEdit: (textEdit) => set({ textEdit }),
   pickCableType: (activeCableTypeId) => set({ activeCableTypeId, tool: 'cable', draft: [] }),
   setTakeoffOpen: (takeoffOpen) => set({ takeoffOpen }),
+  setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
   setSheetsCollapsed: (sheetsCollapsed) => set({ sheetsCollapsed }),
   setPanelCollapsed: (panelCollapsed) => set({ panelCollapsed }),
   requestFit: () => set((s) => ({ fitRequest: s.fitRequest + 1 })),

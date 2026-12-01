@@ -171,6 +171,11 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
         60 fps (was 14/12); 3,000 devices pan 60, zoom ~42. Keep new overlay props stable
         (no per-render arrays/objects) or the memo breaks. Re-measure with a build made with
         `VITE_PERF_HOOK=1` (exposes `window.__planbid` stores for scripts).
+  - [x] Shortcuts: `?` (or the toolbar ? button) opens a cheat sheet built from
+        `app/shortcuts.ts` (keep it in step with `useKeyboardShortcuts` in App.tsx). Arrow keys
+        nudge the selected device/markup 1 px (Shift 10 px) as one undo step per burst, or pan
+        with nothing selected. Cmd/Ctrl+D duplicates a device (next tag, two widths right) or
+        markup (`model/duplicate.ts`, `tools/editSelection.ts`).
 
 v2+: catalog/price list import, symbol→product mapping, labor rules → BOM, D-Tools-friendly
 export, custom symbol uploads, shareable library packs, optional privacy-respecting sync.
