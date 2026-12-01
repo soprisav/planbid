@@ -3,6 +3,7 @@
  * symbols), so they grow and shrink with the drawing as you zoom.
  */
 
+import { memo } from 'react';
 import { Circle, Group, Path, Rect, Text } from 'react-konva';
 import type { Device } from '../model/types';
 import { getSymbol, TILE_INK, type LoadedSymbol } from '../symbols/library';
@@ -11,7 +12,11 @@ import { COLORS } from './colors';
 
 // Keep in step with src/export/drawList.ts, which draws the same thing into PDFs.
 
-export function DeviceShapes({
+/**
+ * Memoized: panning changes only the view, so the device list isn't rebuilt
+ * (with 1,000+ devices that rebuild was most of each frame).
+ */
+export const DeviceShapes = memo(function DeviceShapes({
   devices,
   zoom,
   selectedId,
@@ -33,7 +38,8 @@ export function DeviceShapes({
             key={d.id}
             d={d}
             sym={sym}
-            zoom={zoom}
+            // Zoom only changes the selection outline, so other devices skip re-rendering.
+            zoom={d.id === selectedId ? zoom : 1}
             selected={d.id === selectedId}
             showTag={showTags}
             showAttrs={showAttrs}
@@ -42,9 +48,9 @@ export function DeviceShapes({
       })}
     </>
   );
-}
+});
 
-function DeviceShape({
+const DeviceShape = memo(function DeviceShape({
   d,
   sym,
   zoom,
@@ -154,7 +160,7 @@ function DeviceShape({
       )}
     </Group>
   );
-}
+});
 
 /** A device whose symbol library isn't installed: show a placeholder, keep the data. */
 function MissingSymbol({ d }: { d: Device }) {

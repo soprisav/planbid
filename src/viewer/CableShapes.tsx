@@ -4,13 +4,14 @@
  * labels stay a constant size on screen so runs read at any zoom.
  */
 
+import { memo } from 'react';
 import { Circle, Label, Line, Tag, Text } from 'react-konva';
 import { polylineMidpoint, type Point } from '../core/geometry';
 import { runLabel } from '../model/cable';
 import type { CableRun, CableType, SheetScale } from '../model/types';
 import { COLORS } from './colors';
 
-export function CableShapes({
+export const CableShapes = memo(function CableShapes({
   runs,
   types,
   scale,
@@ -41,7 +42,7 @@ export function CableShapes({
       })}
     </>
   );
-}
+});
 
 export function CableLine({
   points,

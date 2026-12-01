@@ -4,11 +4,12 @@
  * labels stay a constant size on screen.
  */
 
+import { memo, useMemo } from 'react';
 import { Circle, Group, Label, Layer, Line, Stage, Tag, Text } from 'react-konva';
 import { polygonCentroid, polylineMidpoint, type Point } from '../core/geometry';
 import type { Size, View } from '../core/viewport';
 import { measurementValue } from '../model/measure';
-import type { MeasurementKind, Sheet } from '../model/types';
+import type { Measurement, MeasurementKind, Sheet } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore } from '../store/uiStore';
 import { constrainPoint } from '../tools/drawTools';
@@ -53,7 +54,12 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
   const selectedId = useUiStore((s) => s.selectedId);
   const pending = useUiStore((s) => s.pendingCalibration);
 
-  const onSheet = (measurements ?? []).filter((m) => m.sheetId === sheet.id);
+  // Stable per-sheet lists: they only change when the project does, so the
+  // memoized shape layers below skip re-rendering while you pan.
+  const onSheet = useOnSheet(measurements, sheet.id);
+  const markupsOnSheet = useOnSheet(markups, sheet.id);
+  const runsOnSheet = useOnSheet(cableRuns, sheet.id);
+  const devicesOnSheet = useOnSheet(devices, sheet.id);
   const k = 1 / view.zoom; // converts screen pixels to sheet points
   const value = (kind: MeasurementKind, points: Point[]) =>
     measurementValue({ id: '', sheetId: sheet.id, kind, points }, sheet.scale, denominator).text;
@@ -113,37 +119,26 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
       <Layer>
         <Group x={view.x} y={view.y} scaleX={view.zoom} scaleY={view.zoom}>
           <MarkupShapes
-            markups={(markups ?? []).filter((m) => m.sheetId === sheet.id)}
+            markups={markupsOnSheet}
             zoom={view.zoom}
             selectedId={selectedId}
             hiddenId={editingTextId}
           />
-          {onSheet.map((m) => {
-            const selected = m.id === selectedId;
-            return (
-              <Shape
-                key={m.id}
-                points={m.points}
-                closed={m.kind === 'area'}
-                k={k}
-                color={selected ? COLORS.selected : COLORS.measure}
-                text={value(m.kind, m.points)}
-                handles={selected ? 'large' : 'small'}
-              />
-            );
-          })}
+          <MeasurementShapes
+            measurements={onSheet}
+            sheet={sheet}
+            denominator={denominator}
+            zoom={view.zoom}
+            selectedId={selectedId}
+          />
           <CableShapes
-            runs={(cableRuns ?? []).filter((r) => r.sheetId === sheet.id)}
+            runs={runsOnSheet}
             types={cableTypes ?? []}
             scale={sheet.scale}
             zoom={view.zoom}
             selectedId={selectedId}
           />
-          <DeviceShapes
-            devices={(devices ?? []).filter((d) => d.sheetId === sheet.id)}
-            zoom={view.zoom}
-            selectedId={selectedId}
-          />
+          <DeviceShapes devices={devicesOnSheet} zoom={view.zoom} selectedId={selectedId} />
           {pending && pending.sheetId === sheet.id && (
             <Shape
               points={[pending.a, pending.b]}
@@ -160,6 +155,43 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
     </Stage>
   );
 }
+
+function useOnSheet<T extends { sheetId: string }>(all: readonly T[] | undefined, sheetId: string) {
+  return useMemo(() => (all ?? []).filter((x) => x.sheetId === sheetId), [all, sheetId]);
+}
+
+const MeasurementShapes = memo(function MeasurementShapes({
+  measurements,
+  sheet,
+  denominator,
+  zoom,
+  selectedId,
+}: {
+  measurements: readonly Measurement[];
+  sheet: Sheet;
+  denominator: number;
+  zoom: number;
+  selectedId: string | null;
+}) {
+  return (
+    <>
+      {measurements.map((m) => {
+        const selected = m.id === selectedId;
+        return (
+          <Shape
+            key={m.id}
+            points={m.points}
+            closed={m.kind === 'area'}
+            k={1 / zoom}
+            color={selected ? COLORS.selected : COLORS.measure}
+            text={measurementValue(m, sheet.scale, denominator).text}
+            handles={selected ? 'large' : 'small'}
+          />
+        );
+      })}
+    </>
+  );
+});
 
 function Shape({
   points,

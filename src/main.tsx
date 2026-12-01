@@ -6,6 +6,17 @@ import './styles.css';
 
 startAutosave();
 
+// Development only (or a build with VITE_PERF_HOOK=1; never the deployed app): lets test scripts reach the stores,
+// e.g. to load a 1,000-device sheet and time panning.
+if (import.meta.env.DEV || import.meta.env.VITE_PERF_HOOK) {
+  void Promise.all([import('./store/projectStore'), import('./store/uiStore')]).then(([p, u]) => {
+    (window as unknown as Record<string, unknown>).__planbid = {
+      project: p.useProjectStore,
+      ui: u.useUiStore,
+    };
+  });
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

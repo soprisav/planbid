@@ -4,13 +4,14 @@
  * as drawn). Only the selection dots stay a constant size on screen.
  */
 
+import { memo } from 'react';
 import { Arrow, Circle, Line, Path, Rect, Text } from 'react-konva';
 import { cloudArcSize, cloudPath, TEXT_LINE_HEIGHT } from '../core/shapes';
 import { markupHandles, textMarkupBounds } from '../model/markup';
 import type { Markup } from '../model/types';
 import { COLORS } from './colors';
 
-export function MarkupShapes({
+export const MarkupShapes = memo(function MarkupShapes({
   markups,
   zoom,
   selectedId,
@@ -31,7 +32,7 @@ export function MarkupShapes({
       )}
     </>
   );
-}
+});
 
 export function MarkupShape({
   m,
