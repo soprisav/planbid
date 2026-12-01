@@ -107,7 +107,7 @@ export function CableLine({
           <Tag
             fill="white"
             stroke={color}
-            strokeWidth={1}
+            strokeWidth={1.5}
             cornerRadius={3}
             pointerDirection="down"
             pointerWidth={7}
@@ -117,7 +117,8 @@ export function CableLine({
             text={text}
             fontSize={11}
             fontStyle="bold"
-            fill={color}
+            // Dark text: some cable colors (yellow, light orange) are too faint for small text.
+            fill="#1d232b"
             padding={3}
             fontFamily="system-ui, sans-serif"
           />

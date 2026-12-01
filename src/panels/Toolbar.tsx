@@ -77,12 +77,17 @@ export function Toolbar({ onOpen }: { onOpen: (file: File) => void }) {
           onClick={() => void closeProject()}
           title="Back to your projects"
         >
+          <img className="brand-mark" src="/favicon.svg" alt="" width="24" height="24" />
           PlanBid
         </button>
       ) : (
-        <div className="brand">PlanBid</div>
+        <div className="brand">
+          <img className="brand-mark" src="/favicon.svg" alt="" width="24" height="24" />
+          PlanBid
+        </div>
       )}
       <button
+        className={projectName ? 'open-in-project' : ''}
         onClick={() => fileInput.current?.click()}
         title="Open a PDF plan set or a .planbid project file"
       >
@@ -156,12 +161,16 @@ export function Toolbar({ onOpen }: { onOpen: (file: File) => void }) {
               <UndoIcon flip />
             </button>
           </div>
-          <div className="toolbar-group" role="group" aria-label="Zoom">
-            <button onClick={() => zoomActiveBy(1 / 1.25)} title="Zoom out (-)">
+          <div className="toolbar-group zoom-group" role="group" aria-label="Zoom">
+            <button
+              className="zoom-step"
+              onClick={() => zoomActiveBy(1 / 1.25)}
+              title="Zoom out (-)"
+            >
               −
             </button>
             <span className="zoom-readout">{zoom ? `${Math.round(zoomPercent(zoom))}%` : '—'}</span>
-            <button onClick={() => zoomActiveBy(1.25)} title="Zoom in (+)">
+            <button className="zoom-step" onClick={() => zoomActiveBy(1.25)} title="Zoom in (+)">
               +
             </button>
             <button onClick={requestFit} title="Fit sheet to window (0)">
@@ -216,8 +225,13 @@ function SaveIndicator() {
   }
   const text = state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved' : '';
   return (
-    <span className="save-status" aria-live="polite" title="Saved in this browser">
-      {text}
+    <span
+      className={`save-status ${state}`}
+      aria-live="polite"
+      title={state === 'saved' ? 'All changes saved in this browser' : 'Saving…'}
+    >
+      <span className="save-dot" aria-hidden="true" />
+      <span className="save-text">{text}</span>
     </span>
   );
 }

@@ -58,6 +58,8 @@ import { COLORS } from './colors';
 import { OverlayLayer } from './OverlayLayer';
 import { PdfLayer } from './PdfLayer';
 import { TextEditor } from './TextEditor';
+import { zoomActiveBy } from './viewActions';
+import { zoomPercent } from '../core/viewport';
 
 type Gesture =
   | {
@@ -679,6 +681,56 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
         </div>
       )}
       {busy && <div className="viewer-busy">Rendering…</div>}
+      <ZoomPill />
+      {!sheet.scale && tool !== 'calibrate' && <ScaleBanner />}
+    </div>
+  );
+}
+
+/**
+ * Zoom controls floating in the corner of the drawing. Shown on tablets
+ * (where the toolbar has no room for them) via CSS; desktop uses the toolbar.
+ */
+function ZoomPill() {
+  const zoom = useUiStore((s) => (s.activeSheetId ? s.views[s.activeSheetId]?.zoom : undefined));
+  const requestFit = useUiStore((s) => s.requestFit);
+  return (
+    <div
+      className="viewer-zoom"
+      onPointerDown={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+    >
+      <button onClick={() => zoomActiveBy(1 / 1.25)} aria-label="Zoom out" title="Zoom out">
+        −
+      </button>
+      <span className="zoom-readout">{zoom ? `${Math.round(zoomPercent(zoom))}%` : '—'}</span>
+      <button onClick={() => zoomActiveBy(1.25)} aria-label="Zoom in" title="Zoom in">
+        +
+      </button>
+      <button onClick={requestFit} title="Fit sheet to window">
+        Fit
+      </button>
+    </div>
+  );
+}
+
+/** First step on any sheet: set the scale. Shown until it's set. */
+function ScaleBanner() {
+  const setTool = useUiStore((s) => s.setTool);
+  return (
+    <div
+      className="scale-banner"
+      role="status"
+      onPointerDown={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+    >
+      <span>
+        <strong>Set this sheet's scale first.</strong> Lengths and cable footage need it.
+      </span>
+      <button className="primary" onClick={() => setTool('calibrate')}>
+        Calibrate
+      </button>
+      <span className="panel-note">or pick a preset in the Scale panel</span>
     </div>
   );
 }

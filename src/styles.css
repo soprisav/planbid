@@ -2,6 +2,8 @@
   --bg: #f4f5f7;
   --panel: #ffffff;
   --border: #dcdfe4;
+  /* Form fields need a 3:1 outline to be found at a glance (WCAG 1.4.11). */
+  --border-strong: #8d96a3;
   --text: #1d232b;
   --muted: #667080;
   --accent: #0b6bcb;
@@ -127,11 +129,13 @@ kbd {
   display: flex;
   align-items: center;
   gap: 10px;
-  height: var(--toolbar-h);
-  padding: 0 12px;
+  min-height: var(--toolbar-h);
+  padding: 7px 12px;
   border-bottom: 1px solid var(--border);
   background: var(--panel);
-  overflow-x: auto;
+  /* On narrow screens (iPad portrait) wrap to a second row rather than hide buttons. */
+  flex-wrap: wrap;
+  row-gap: 6px;
 }
 
 .brand {
@@ -1244,4 +1248,148 @@ button.danger {
 
 .takeoff .segmented button {
   white-space: nowrap;
+}
+
+/* First polish: visible field outlines and a consistent keyboard focus ring */
+.field input,
+.field textarea,
+.field select,
+.sticky-fields input,
+.project-name-input {
+  border-color: var(--border-strong);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Save status: a quiet dot, with the word when there's room */
+.save-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.save-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.save-status.saved .save-dot {
+  background: #2f9e44;
+}
+
+.save-status.saving .save-dot {
+  background: #f59f00;
+}
+
+/* Toolbar on tablets: tighter spacing, fixed-width project name, no − / + (pinch and scroll zoom) */
+@media (max-width: 1240px) {
+  .toolbar {
+    gap: 6px;
+  }
+  .toolbar-group + .toolbar-group {
+    margin-left: 6px;
+  }
+  .toolbar-group button:not(.icon-tool) {
+    padding: 4px 8px;
+  }
+  .project-name {
+    max-width: 130px;
+  }
+  /* "PlanBid" already leads back to the project list, where files are opened. */
+  .open-in-project {
+    display: none;
+  }
+  .save-text,
+  .zoom-group {
+    display: none;
+  }
+}
+
+/* Floating zoom (tablets) */
+.viewer-zoom {
+  display: none;
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.95);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.25);
+}
+
+.viewer-zoom button {
+  min-height: 36px;
+  min-width: 36px;
+  justify-content: center;
+  border-color: transparent;
+  font-size: 18px;
+}
+
+.viewer-zoom button:last-child {
+  font-size: 14px;
+}
+
+.viewer-zoom .zoom-readout {
+  min-width: 44px;
+  font-size: 13px;
+}
+
+@media (max-width: 1240px) {
+  .viewer-zoom {
+    display: flex;
+  }
+}
+
+@media (max-width: 1240px) {
+  /* Keep the hint clear of the floating zoom control */
+  .viewer-hint {
+    left: 12px;
+    transform: none;
+    max-width: calc(100% - 230px);
+    white-space: normal;
+  }
+}
+
+/* Brand mark */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-mark {
+  display: block;
+  border-radius: 5px;
+}
+
+.brand-button {
+  border-color: transparent;
+  padding-left: 4px;
+}
+
+/* "Set the scale" banner at the top of an unscaled sheet */
+.scale-banner {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  max-width: calc(100% - 24px);
+  padding: 8px 10px 8px 14px;
+  border-radius: 10px;
+  background: #fff8e6;
+  border: 1px solid #f0c36d;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.15);
+  font-size: 13px;
 }
