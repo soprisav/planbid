@@ -24,6 +24,7 @@ import { openFile, openSavedProject, UserError } from './projects';
 
 export function App() {
   const hasProject = useProjectStore((s) => s.project !== null);
+  const sheetsCollapsed = useUiStore((s) => s.sheetsCollapsed);
   const sheet = useActiveSheet();
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -87,7 +88,7 @@ export function App() {
         </div>
       )}
       {hasProject ? (
-        <main className="workspace">
+        <main className={`workspace ${sheetsCollapsed ? 'sheets-collapsed' : ''}`}>
           <SheetNavigator />
           <div className="viewer-wrap">{sheet && <Viewer key={sheet.id} sheet={sheet} />}</div>
           <aside className="side-panel">
@@ -95,9 +96,9 @@ export function App() {
             <MarkupPanel />
             <CablePanel />
             <SymbolPalette />
+            <ScalePanel />
             <DeviceCounts />
             <CableTotals />
-            <ScalePanel />
             <MeasurementsPanel />
           </aside>
         </main>

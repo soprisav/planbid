@@ -106,6 +106,9 @@ interface UiState {
   pickCableType: (id: Id) => void;
   /** The Takeoff (reports, legend, CSV) window. */
   takeoffOpen: boolean;
+  /** Sheet list folded to a thin rail (starts folded on narrow screens). */
+  sheetsCollapsed: boolean;
+  setSheetsCollapsed: (collapsed: boolean) => void;
   setTakeoffOpen: (open: boolean) => void;
   requestFit: () => void;
   reset: () => void;
@@ -135,6 +138,8 @@ const initial = {
   textEdit: null as TextEdit | null,
   activeCableTypeId: null as Id | null,
   takeoffOpen: false,
+  sheetsCollapsed:
+    typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 900px)').matches,
 };
 
 export const useUiStore = create<UiState>((set) => ({
@@ -156,6 +161,7 @@ export const useUiStore = create<UiState>((set) => ({
   setTextEdit: (textEdit) => set({ textEdit }),
   pickCableType: (activeCableTypeId) => set({ activeCableTypeId, tool: 'cable', draft: [] }),
   setTakeoffOpen: (takeoffOpen) => set({ takeoffOpen }),
+  setSheetsCollapsed: (sheetsCollapsed) => set({ sheetsCollapsed }),
   requestFit: () => set((s) => ({ fitRequest: s.fitRequest + 1 })),
-  reset: () => set(initial),
+  reset: () => set((s) => ({ ...initial, sheetsCollapsed: s.sheetsCollapsed })),
 }));

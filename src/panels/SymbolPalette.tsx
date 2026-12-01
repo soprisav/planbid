@@ -19,7 +19,8 @@ export function SymbolPalette() {
   const devices = useProjectStore((s) => s.project?.devices ?? NO_DEVICES);
 
   const library = LIBRARIES.find((l) => l.trade === trade) ?? LIBRARIES[0];
-  if (!library) return null;
+  // Only while placing symbols; other tools get the room for their own panels.
+  if (!library || tool !== 'symbol') return null;
   const categories = [...new Set(library.symbols.map((s) => s.category))];
   const rooms = [...new Set(devices.map((d) => d.room).filter(Boolean))] as string[];
   const systems = [...new Set(devices.map((d) => d.system).filter(Boolean))] as string[];

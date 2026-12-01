@@ -51,6 +51,8 @@ export function SheetNavigator() {
   const filter = useUiStore((s) => s.sheetFilter);
   const setFilter = useUiStore((s) => s.setSheetFilter);
   const { done, total } = useRecognition();
+  const collapsed = useUiStore((s) => s.sheetsCollapsed);
+  const setCollapsed = useUiStore((s) => s.setSheetsCollapsed);
 
   const counts = new Map<SheetTag, number>();
   for (const s of sheets) for (const t of s.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
@@ -58,10 +60,40 @@ export function SheetNavigator() {
   const active = filter !== 'all' && counts.has(filter) ? filter : 'all';
   const shown = active === 'all' ? sheets : sheets.filter((s) => s.tags.includes(active));
 
+  if (collapsed) {
+    const current = sheets.find((s) => s.id === activeId);
+    return (
+      <nav className="sheet-nav sheet-rail" aria-label="Sheets">
+        <button
+          className="rail-toggle"
+          onClick={() => setCollapsed(false)}
+          title="Show the sheet list"
+          aria-label="Show the sheet list"
+          aria-expanded="false"
+        >
+          <Chevron dir="right" />
+        </button>
+        {current && <div className="rail-sheet">{current.name}</div>}
+        <div className="rail-count">{sheets.length}</div>
+      </nav>
+    );
+  }
+
   return (
     <nav className="sheet-nav" aria-label="Sheets">
-      <div className="panel-title">
-        Sheets ({active === 'all' ? sheets.length : `${shown.length} of ${sheets.length}`})
+      <div className="sheet-nav-header">
+        <div className="panel-title">
+          Sheets ({active === 'all' ? sheets.length : `${shown.length} of ${sheets.length}`})
+        </div>
+        <button
+          className="rail-toggle"
+          onClick={() => setCollapsed(true)}
+          title="Hide the sheet list (more room for the drawing)"
+          aria-label="Hide the sheet list"
+          aria-expanded="true"
+        >
+          <Chevron dir="left" />
+        </button>
       </div>
       {total > 0 && done < total && (
         <div className="sheet-progress" aria-live="polite">
@@ -224,5 +256,23 @@ function Thumbnail({ sheet }: { sheet: Sheet }) {
     <div ref={ref} className="thumb" style={{ aspectRatio: String(aspect) }}>
       {url && <img src={url} alt="" draggable={false} />}
     </div>
+  );
+}
+
+function Chevron({ dir }: { dir: 'left' | 'right' }) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={dir === 'left' ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6'} />
+    </svg>
   );
 }

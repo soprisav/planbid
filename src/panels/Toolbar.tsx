@@ -190,7 +190,22 @@ function ProjectName({ name }: { name: string }) {
   if (editing === null) {
     return (
       <button className="project-name" onClick={() => setEditing(name)} title="Rename project">
-        {name}
+        <span className="project-name-text">{name}</span>
+        <svg
+          className="pencil"
+          width="13"
+          height="13"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M4 20h4L19 9l-4-4L4 16v4z" />
+          <path d="M13.5 6.5l4 4" />
+        </svg>
       </button>
     );
   }
