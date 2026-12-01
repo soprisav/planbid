@@ -27,6 +27,37 @@ const STEPS: Record<number, (p: Raw) => Raw> = {
       analyzed: false,
     })),
   }),
+  // v2 → v3: ANSI/J-STD-710 text attributes on devices. Quick picks that used
+  // to be separate drawings (ceiling vs in-wall speaker…) now share one standard
+  // symbol and differ by their letters, so existing devices get those letters.
+  2: (p) => ({
+    ...p,
+    schemaVersion: 3,
+    devices: ((p.devices as Raw[] | undefined) ?? []).map((d) => ({
+      ...d,
+      attrs: { ...EMPTY, ...(V3_ATTRS[d.symbolId as string] ?? {}) },
+    })),
+  }),
+};
+
+const EMPTY = { mount: '', tech: '', ref: '', tech2: '' };
+/** Letters each pre-v3 symbol now carries (matches the library.json files). */
+const V3_ATTRS: Record<string, Partial<typeof EMPTY>> = {
+  'av.ceiling-speaker': { mount: 'C' },
+  'av.inwall-speaker': { mount: 'W' },
+  'av.subwoofer': { tech: 'S' },
+  'av.hdmi-location': { tech: 'AV' },
+  'av.shade-blackout': { tech: 'M', tech2: 'BO' },
+  'av.shade-solar': { tech: 'M', tech2: 'SOL' },
+  'electrical.gfci-receptacle': { tech: 'GFCI' },
+  'electrical.wp-receptacle': { tech: 'WP' },
+  'electrical.usb-receptacle': { tech: 'USB' },
+  'electrical.floor-receptacle': { mount: 'FL' },
+  'electrical.240v-receptacle': { tech: '240V' },
+  'electrical.switch-3way': { tech: '3W' },
+  'electrical.switch-4way': { tech: '4W' },
+  'electrical.dimmer': { tech: 'DMR' },
+  'electrical.occupancy-switch': { tech: 'OY' },
 };
 
 export function migrateProject(input: unknown): Project {

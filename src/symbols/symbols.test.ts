@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseSymbolSvg, SymbolSvgError } from '../core/svgShapes';
-import { LIBRARIES, TILE_DEFAULT_FILL, getSymbol } from './library';
+import { buildLibraries, LIBRARIES, TILE_DEFAULT_FILL, getSymbol } from './library';
 import { nextTag } from './tags';
 
 const wrap = (body: string) =>
@@ -117,5 +117,41 @@ describe('symbol looks', () => {
   it('gives every AV category its own color', () => {
     const av = LIBRARIES.find((l) => l.id === 'av')!;
     for (const s of av.symbols) expect(s.look.fill, s.category).not.toBe(TILE_DEFAULT_FILL);
+  });
+});
+
+describe('ANSI/J-STD-710 quick picks', () => {
+  it('share one standard symbol and differ by their letters', () => {
+    const ceiling = getSymbol('av.ceiling-speaker')!;
+    const wall = getSymbol('av.inwall-speaker')!;
+    const sub = getSymbol('av.subwoofer')!;
+    expect(ceiling.svg).toBe(wall.svg);
+    expect(ceiling.svg).toBe(sub.svg);
+    expect(ceiling.defaultAttrs).toEqual({ mount: 'C', tech: '', ref: '', tech2: '' });
+    expect(wall.defaultAttrs.mount).toBe('W');
+    expect(sub.defaultAttrs.tech).toBe('S');
+    expect(getSymbol('electrical.gfci-receptacle')!.defaultAttrs.tech).toBe('GFCI');
+  });
+  it('draw at the standard 1/4" square size by default', () => {
+    expect(getSymbol('av.display')!.paperSize).toBe(18);
+  });
+  it('rejects bad attribute data in a library', () => {
+    const lib = (attrs: unknown) => ({
+      '/libraries/x/library.json': {
+        id: 'x',
+        name: 'X',
+        version: '1',
+        author: '',
+        license: 'MIT',
+        trade: 'av' as const,
+        symbols: [{ id: 'x.a', name: 'A', category: 'C', svg: 'a.svg', tagPrefix: 'A', attrs }],
+      },
+    });
+    const svgs = { '/libraries/x/a.svg': wrap('<circle cx="12" cy="12" r="5"/>') };
+    expect(() => buildLibraries(lib({ size: 'C' }) as never, svgs)).toThrow(/attrs/);
+    expect(() => buildLibraries(lib({ mount: 'way too long text' }) as never, svgs)).toThrow();
+    expect(
+      buildLibraries(lib({ mount: 'W48' }) as never, svgs)[0].symbols[0].defaultAttrs.mount,
+    ).toBe('W48');
   });
 });

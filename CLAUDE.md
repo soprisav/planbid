@@ -137,6 +137,8 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
       select / drag / rotate (R) / delete, properties panel, auto tags (SPK-01…), sticky room and
       system for new devices, per-sheet and project counts. AV symbols are drawn as colored
       tiles (fill per category, set in library.json); electrical keeps standard line symbols.
+      Reworked to ANSI/J-STD-710 (schema v3): standard shapes and categories, device attributes
+      (M/T/X/T2), quick picks that share a symbol (AV 42, electrical 23).
 - [x] **M4** Markup: cloud, arrow, line, box, text, highlight; color, line weight, text size.
       One Markup tool (M; K/T/H jump to cloud/text/highlight) with its own panel. Two clicks
       per shape, one click + type for text. Select, drag to move, drag dots to reshape,
@@ -148,6 +150,17 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
 
 v2+: catalog/price list import, symbol→product mapping, labor rules → BOM, D-Tools-friendly
 export, custom symbol uploads, shareable library packs, optional privacy-respecting sync.
+
+## Symbol standards
+
+- **ANSI/J-STD-710** (AV and control drawing symbols) is the reference for every symbol: its 8
+  categories, shapes, 1/4" square size, 1 pt lines, and the four text attributes (M mount
+  top-left, T tech top-right, X schedule ref bottom-left, T2 bottom-right). Variations are
+  letters on a shared symbol, not new drawings. Electrical follows its US section and NECA 100;
+  security can draw on SIA AG-01; cable labels (M6) should follow ANSI/TIA-606.
+- The standard is copyrighted. A copy may sit in `samples/` (gitignored). Follow it, draw our own
+  SVGs, never commit its figures or text.
+- A drawing that uses attributes needs a legend defining them (M7).
 
 ## Lessons from real plan sets
 

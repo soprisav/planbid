@@ -4,7 +4,7 @@
  */
 
 import { parseSymbolSvg, type ParsedSymbol } from '../core/svgShapes';
-import type { SymbolDef, Trade } from '../model/types';
+import type { DeviceAttrs, SymbolDef, Trade } from '../model/types';
 
 interface LibraryJson {
   id: string;
@@ -28,6 +28,10 @@ interface LibraryJson {
     paperSize?: number;
     defaultLaborHours?: number | null;
     defaultSystem?: string;
+    /** Letters a new device starts with, e.g. { "mount": "C" } for a ceiling speaker. */
+    attrs?: Partial<DeviceAttrs>;
+    /** Suggested technology letters (from the standard), e.g. ["S – Subwoofer"]. */
+    techOptions?: string[];
   }[];
 }
 
@@ -45,7 +49,30 @@ export interface SymbolLook {
 export interface LoadedSymbol extends SymbolDef, ParsedSymbol {
   libraryId: string;
   look: SymbolLook;
+  /** "CODE – Meaning" suggestions for the technology attributes. */
+  techOptions: string[];
 }
+
+/** ANSI/J-STD-710 mounting abbreviations (Table 2), offered on every device. */
+export const MOUNT_OPTIONS = [
+  'C – Ceiling',
+  'D – Desk / table',
+  'F – Flush',
+  'FL – Floor',
+  'G – Ground',
+  'H – Hidden',
+  'M – Mullion',
+  'O – Outdoor',
+  'P – Pedestal',
+  'RK – Rack',
+  'R – Roof',
+  'REC – Recessed',
+  'S – Surface',
+  'W – Wall',
+];
+
+const ATTR_KEYS = ['mount', 'tech', 'ref', 'tech2'] as const;
+const ATTR_TEXT = /^[A-Z0-9/'".-]{0,8}$/;
 
 /** Dark ink for icons on colored tiles, and the tile outline. */
 export const TILE_INK = '#212529';
@@ -77,8 +104,8 @@ export interface LoadedLibrary {
   symbols: LoadedSymbol[];
 }
 
-/** Default drawn size: 16 pt ≈ 0.22" on paper, a typical plan symbol. */
-export const DEFAULT_PAPER_SIZE = 16;
+/** Default drawn size: 18 pt = 1/4" on paper, the ANSI/J-STD-710 square symbol. */
+export const DEFAULT_PAPER_SIZE = 18;
 
 const jsonFiles = import.meta.glob<LibraryJson>('/libraries/*/library.json', {
   eager: true,
@@ -109,6 +136,15 @@ export function buildLibraries(
         } catch (e) {
           throw new Error(`${lib.id}/${s.svg}: ${(e as Error).message}`);
         }
+        const defaultAttrs: DeviceAttrs = { mount: '', tech: '', ref: '', tech2: '' };
+        for (const [k, v] of Object.entries(s.attrs ?? {})) {
+          if (!(ATTR_KEYS as readonly string[]).includes(k) || typeof v !== 'string') {
+            throw new Error(`"${s.id}": attrs may only set mount, tech, ref, tech2`);
+          }
+          if (!ATTR_TEXT.test(v))
+            throw new Error(`"${s.id}": attribute "${v}" should be short capitals`);
+          defaultAttrs[k as keyof DeviceAttrs] = v;
+        }
         if (!/^[A-Z0-9]{1,6}$/.test(s.tagPrefix)) {
           throw new Error(`"${s.id}": tagPrefix should be 1–6 capital letters/digits`);
         }
@@ -125,6 +161,8 @@ export function buildLibraries(
           defaultLaborHours: s.defaultLaborHours ?? null,
           defaultProduct: null,
           defaultSystem: s.defaultSystem,
+          defaultAttrs,
+          techOptions: s.techOptions ?? [],
           ...parsed,
         };
       });

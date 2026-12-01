@@ -1,7 +1,7 @@
 {
   "id": "electrical",
   "name": "Electrical",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "author": "PlanBid contributors",
   "license": "MIT",
   "trade": "electrical",
@@ -12,64 +12,121 @@
       "id": "electrical.duplex-receptacle",
       "name": "Duplex receptacle",
       "category": "Power",
-      "svg": "duplex-receptacle.svg",
+      "svg": "receptacle-duplex.svg",
       "tagPrefix": "REC",
       "defaultLaborHours": 0.5,
-      "defaultSystem": "Power"
+      "defaultSystem": "Power",
+      "techOptions": [
+        "AFCI – Arc fault",
+        "GFCI – Ground fault",
+        "IG – Isolated ground",
+        "S – Switched",
+        "WP – Weatherproof",
+        "USB – USB charging"
+      ]
     },
     {
       "id": "electrical.quad-receptacle",
       "name": "Quad receptacle",
       "category": "Power",
-      "svg": "quad-receptacle.svg",
+      "svg": "receptacle-quad.svg",
       "tagPrefix": "QREC",
       "defaultLaborHours": 0.75,
-      "defaultSystem": "Power"
+      "defaultSystem": "Power",
+      "techOptions": ["S – Switched", "WP – Weatherproof"]
     },
     {
       "id": "electrical.gfci-receptacle",
       "name": "GFCI receptacle",
       "category": "Power",
-      "svg": "gfci-receptacle.svg",
+      "svg": "receptacle-duplex.svg",
       "tagPrefix": "GFI",
       "defaultLaborHours": 0.6,
-      "defaultSystem": "Power"
+      "defaultSystem": "Power",
+      "attrs": {
+        "tech": "GFCI"
+      },
+      "techOptions": [
+        "AFCI – Arc fault",
+        "GFCI – Ground fault",
+        "IG – Isolated ground",
+        "S – Switched",
+        "WP – Weatherproof",
+        "USB – USB charging"
+      ]
     },
     {
       "id": "electrical.wp-receptacle",
-      "name": "Weatherproof receptacle (WP)",
+      "name": "Weatherproof receptacle",
       "category": "Power",
-      "svg": "wp-receptacle.svg",
+      "svg": "receptacle-duplex.svg",
       "tagPrefix": "WP",
       "defaultLaborHours": 0.75,
-      "defaultSystem": "Power"
+      "defaultSystem": "Power",
+      "attrs": {
+        "tech": "WP"
+      },
+      "techOptions": [
+        "AFCI – Arc fault",
+        "GFCI – Ground fault",
+        "IG – Isolated ground",
+        "S – Switched",
+        "WP – Weatherproof",
+        "USB – USB charging"
+      ]
     },
     {
       "id": "electrical.usb-receptacle",
       "name": "USB receptacle",
       "category": "Power",
-      "svg": "usb-receptacle.svg",
+      "svg": "receptacle-duplex.svg",
       "tagPrefix": "USB",
       "defaultLaborHours": 0.5,
-      "defaultSystem": "Power"
+      "defaultSystem": "Power",
+      "attrs": {
+        "tech": "USB"
+      },
+      "techOptions": [
+        "AFCI – Arc fault",
+        "GFCI – Ground fault",
+        "IG – Isolated ground",
+        "S – Switched",
+        "WP – Weatherproof",
+        "USB – USB charging"
+      ]
     },
     {
       "id": "electrical.floor-receptacle",
       "name": "Floor receptacle",
       "category": "Power",
-      "svg": "floor-receptacle.svg",
+      "svg": "receptacle-duplex.svg",
       "tagPrefix": "FREC",
       "defaultLaborHours": 1.5,
-      "defaultSystem": "Power"
+      "defaultSystem": "Power",
+      "attrs": {
+        "mount": "FL"
+      },
+      "techOptions": [
+        "AFCI – Arc fault",
+        "GFCI – Ground fault",
+        "IG – Isolated ground",
+        "S – Switched",
+        "WP – Weatherproof",
+        "USB – USB charging"
+      ]
     },
     {
       "id": "electrical.240v-receptacle",
       "name": "240V receptacle (dryer / range)",
       "category": "Power",
-      "svg": "240v-receptacle.svg",
+      "svg": "receptacle-special.svg",
       "tagPrefix": "R240",
       "defaultLaborHours": 1,
-      "defaultSystem": "Power"
+      "defaultSystem": "Power",
+      "attrs": {
+        "tech": "240V"
+      },
+      "techOptions": ["S – Switched", "WP – Weatherproof"]
     },
     {
       "id": "electrical.junction-box",
@@ -96,43 +153,110 @@
       "svg": "switch.svg",
       "tagPrefix": "SW",
       "defaultLaborHours": 0.4,
-      "defaultSystem": "Lighting"
+      "defaultSystem": "Lighting",
+      "techOptions": [
+        "1P – Single pole",
+        "2P – Double pole",
+        "3W – Three way",
+        "4W – Four way",
+        "DMR – Dimmer",
+        "3DMR – 3-way dimmer",
+        "K – Key operated",
+        "T – Timer",
+        "OY – Occupancy"
+      ]
     },
     {
       "id": "electrical.switch-3way",
       "name": "3-way switch",
       "category": "Lighting",
-      "svg": "switch-3way.svg",
+      "svg": "switch.svg",
       "tagPrefix": "SW3",
       "defaultLaborHours": 0.5,
-      "defaultSystem": "Lighting"
+      "defaultSystem": "Lighting",
+      "attrs": {
+        "tech": "3W"
+      },
+      "techOptions": [
+        "1P – Single pole",
+        "2P – Double pole",
+        "3W – Three way",
+        "4W – Four way",
+        "DMR – Dimmer",
+        "3DMR – 3-way dimmer",
+        "K – Key operated",
+        "T – Timer",
+        "OY – Occupancy"
+      ]
     },
     {
       "id": "electrical.switch-4way",
       "name": "4-way switch",
       "category": "Lighting",
-      "svg": "switch-4way.svg",
+      "svg": "switch.svg",
       "tagPrefix": "SW4",
       "defaultLaborHours": 0.6,
-      "defaultSystem": "Lighting"
+      "defaultSystem": "Lighting",
+      "attrs": {
+        "tech": "4W"
+      },
+      "techOptions": [
+        "1P – Single pole",
+        "2P – Double pole",
+        "3W – Three way",
+        "4W – Four way",
+        "DMR – Dimmer",
+        "3DMR – 3-way dimmer",
+        "K – Key operated",
+        "T – Timer",
+        "OY – Occupancy"
+      ]
     },
     {
       "id": "electrical.dimmer",
       "name": "Dimmer",
       "category": "Lighting",
-      "svg": "dimmer.svg",
+      "svg": "switch.svg",
       "tagPrefix": "DIM",
       "defaultLaborHours": 0.5,
-      "defaultSystem": "Lighting"
+      "defaultSystem": "Lighting",
+      "attrs": {
+        "tech": "DMR"
+      },
+      "techOptions": [
+        "1P – Single pole",
+        "2P – Double pole",
+        "3W – Three way",
+        "4W – Four way",
+        "DMR – Dimmer",
+        "3DMR – 3-way dimmer",
+        "K – Key operated",
+        "T – Timer",
+        "OY – Occupancy"
+      ]
     },
     {
       "id": "electrical.occupancy-switch",
       "name": "Occupancy sensor switch",
       "category": "Lighting",
-      "svg": "occupancy-switch.svg",
+      "svg": "switch.svg",
       "tagPrefix": "OS",
       "defaultLaborHours": 0.6,
-      "defaultSystem": "Lighting"
+      "defaultSystem": "Lighting",
+      "attrs": {
+        "tech": "OY"
+      },
+      "techOptions": [
+        "1P – Single pole",
+        "2P – Double pole",
+        "3W – Three way",
+        "4W – Four way",
+        "DMR – Dimmer",
+        "3DMR – 3-way dimmer",
+        "K – Key operated",
+        "T – Timer",
+        "OY – Occupancy"
+      ]
     },
     {
       "id": "electrical.ceiling-light",
@@ -215,5 +339,6 @@
       "defaultLaborHours": 0.5,
       "defaultSystem": "Life safety"
     }
-  ]
+  ],
+  "standard": "ANSI/J-STD-710 (US electrical) and NECA 100"
 }

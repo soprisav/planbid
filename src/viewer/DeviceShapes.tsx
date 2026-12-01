@@ -9,7 +9,12 @@ import { getSymbol, TILE_INK, type LoadedSymbol } from '../symbols/library';
 import { TILE } from '../symbols/tile';
 
 /** Tag text size on paper, in points. */
-const TAG_SIZE = 5;
+const TAG_SIZE = 6;
+/**
+ * Attribute letters (M, T, X, T2) on paper, in points. ANSI/J-STD-710 asks for
+ * text at least 3/32" tall, which is about 9 pt.
+ */
+export const ATTR_SIZE = 9;
 
 export function DeviceShapes({
   devices,
@@ -20,7 +25,9 @@ export function DeviceShapes({
   zoom: number;
   selectedId: string | null;
 }) {
-  const showTags = TAG_SIZE * zoom >= 7; // hide tags when they'd be unreadably small
+  // Hide text when it would be unreadably small on screen.
+  const showTags = TAG_SIZE * zoom >= 7;
+  const showAttrs = ATTR_SIZE * zoom >= 6;
   return (
     <>
       {devices.map((d) => {
@@ -34,6 +41,7 @@ export function DeviceShapes({
             zoom={zoom}
             selected={d.id === selectedId}
             showTag={showTags}
+            showAttrs={showAttrs}
           />
         );
       })}
@@ -47,12 +55,14 @@ function DeviceShape({
   zoom,
   selected,
   showTag,
+  showAttrs,
 }: {
   d: Device;
   sym: LoadedSymbol;
   zoom: number;
   selected: boolean;
   showTag: boolean;
+  showAttrs: boolean;
 }) {
   const [vx, vy, vw, vh] = sym.viewBox;
   const size = sym.paperSize;
@@ -133,10 +143,11 @@ function DeviceShape({
           ),
         )}
       </Group>
+      {showAttrs && <Attrs attrs={d.attrs} half={size / 2} color={tile ? TILE_INK : color} />}
       {showTag && d.tag && (
         <Text
           x={-size * 2}
-          y={size * 0.58}
+          y={size * 0.5 + (showAttrs && (d.attrs.ref || d.attrs.tech2) ? ATTR_SIZE * 0.9 : 1.5)}
           width={size * 4}
           align="center"
           text={d.quantity > 1 ? `${d.tag} ×${d.quantity}` : d.tag}
@@ -157,5 +168,35 @@ function MissingSymbol({ d }: { d: Device }) {
       <Circle radius={8} stroke="#868e96" strokeWidth={1} dash={[2, 2]} />
       <Text x={-8} y={-3} width={16} align="center" text="?" fontSize={7} fill="#868e96" />
     </Group>
+  );
+}
+
+/**
+ * The four ANSI/J-STD-710 attribute positions around a symbol: mount top-left,
+ * technology top-right, schedule reference bottom-left, secondary technology
+ * bottom-right. They never rotate with the symbol, so they stay readable.
+ */
+function Attrs({ attrs, half, color }: { attrs: Device['attrs']; half: number; color: string }) {
+  const w = ATTR_SIZE * 4; // room for a few characters
+  const gap = 0.8;
+  const common = {
+    fontSize: ATTR_SIZE,
+    fontFamily: 'Helvetica, Arial, sans-serif',
+    fill: color,
+    width: w,
+  };
+  const top = -half - ATTR_SIZE * 0.55;
+  const bottom = half - ATTR_SIZE * 0.4;
+  return (
+    <>
+      {attrs.mount && (
+        <Text {...common} text={attrs.mount} x={-half - gap - w} y={top} align="right" />
+      )}
+      {attrs.tech && <Text {...common} text={attrs.tech} x={half + gap} y={top} />}
+      {attrs.ref && (
+        <Text {...common} text={attrs.ref} x={-half - gap - w} y={bottom} align="right" />
+      )}
+      {attrs.tech2 && <Text {...common} text={attrs.tech2} x={half + gap} y={bottom} />}
+    </>
   );
 }

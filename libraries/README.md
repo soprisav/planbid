@@ -1,5 +1,10 @@
 # Symbol libraries
 
+**Symbols follow ANSI/J-STD-710** (Audio, Video and Control Architectural Drawing Symbols, CTA /
+CEDIA / AVIXA): its categories, symbol shapes and text attributes. Electrical follows its US
+electrical section and NECA 100. The standard is copyrighted: draw your own SVGs that follow its
+conventions, and never copy its figures or text into this repository.
+
 Each folder is one library: a `library.json` plus one SVG per symbol. PlanBid loads every
 library in this folder at build time; no code changes are needed to add one.
 
@@ -22,7 +27,20 @@ library in this folder at build time; no code changes are needed to add one.
    | `tagPrefix`         | Auto-numbered tags, e.g. `SPK` → SPK-01, SPK-02    |
    | `defaultLaborHours` | Optional, used for labor estimates later           |
    | `defaultSystem`     | Optional, pre-fills the device's system            |
-   | `paperSize`         | Optional drawn size in points (default 16 ≈ 0.22") |
+   | `paperSize`         | Optional drawn size in points (default 18 = 1/4")  |
+   | `attrs`             | Optional starting letters, e.g. `{ "mount": "C" }` |
+   | `techOptions`       | Optional suggested codes, e.g. `["S – Subwoofer"]` |
+
+## Quick picks and attributes
+
+J-STD-710 shows variations with up to four short text **attributes** around one symbol, not with
+different drawings: **M** mounting (top-left), **T** technology (top-right), **X** schedule
+reference (bottom-left), **T2** secondary technology (bottom-right). A ceiling speaker is the
+loudspeaker symbol with M = `C`; a subwoofer is the same symbol with T = `S`.
+
+So several palette entries ("quick picks") can share one SVG and differ only in `attrs`. Users can
+change the letters on each device. Use the standard's abbreviations (its Annex A and C) in
+`techOptions`; anything else must be explained in the drawing's legend.
 
 4. Run `npm test`. A test checks every library for missing files, duplicate ids and
    unsupported SVG features.

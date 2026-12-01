@@ -2,6 +2,7 @@
 
 import {
   SCHEMA_VERSION,
+  type DeviceAttrs,
   type Device,
   type SymbolDef,
   type Id,
@@ -93,6 +94,7 @@ export function createDevice(
     position: { x: position.x, y: position.y },
     rotation: 0,
     tag,
+    attrs: { ...symbol.defaultAttrs },
     room: opts.room ?? null,
     system: opts.system ?? symbol.defaultSystem ?? null,
     productRef: symbol.defaultProduct,
@@ -104,3 +106,5 @@ export function createDevice(
     custom: {},
   };
 }
+
+export const EMPTY_ATTRS: DeviceAttrs = { mount: '', tech: '', ref: '', tech2: '' };

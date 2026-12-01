@@ -22,7 +22,7 @@ export type { Point, Rect, SheetTag };
 export type Id = string;
 export type Trade = 'av' | 'electrical' | 'custom';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export interface Project {
   schemaVersion: typeof SCHEMA_VERSION;
@@ -90,6 +90,22 @@ export interface ProductRef {
   sku: string;
 }
 
+/**
+ * ANSI/J-STD-710 text attributes: short abbreviations drawn around a symbol
+ * (e.g. "C" = ceiling-mounted loudspeaker). Empty string = not shown.
+ * Positions: mount top-left, tech top-right, ref bottom-left, tech2 bottom-right.
+ */
+export interface DeviceAttrs {
+  /** M: mounting type, e.g. C (ceiling), W (wall), W48 (wall, 48" AFF). */
+  mount: string;
+  /** T: primary technology, e.g. S (subwoofer), GFCI. */
+  tech: string;
+  /** X: legend or schedule reference. */
+  ref: string;
+  /** T2: secondary technology, e.g. P (powered). */
+  tech2: string;
+}
+
 export interface Device {
   id: Id;
   symbolId: string; // "av.ceiling-speaker"
@@ -98,6 +114,7 @@ export interface Device {
   position: Point;
   rotation: number; // degrees
   tag: string; // "SPK-01"
+  attrs: DeviceAttrs;
   room: string | null;
   system: string | null; // "Audio – Zone 3"
   productRef: ProductRef | null;
@@ -189,4 +206,6 @@ export interface SymbolDef {
   defaultLaborHours: number | null;
   defaultProduct: ProductRef | null;
   defaultSystem?: string;
+  /** Attributes a newly placed device starts with (the quick pick's letters). */
+  defaultAttrs: DeviceAttrs;
 }

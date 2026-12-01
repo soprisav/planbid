@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import type { Device } from '../model/types';
+import type { Device, DeviceAttrs } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore } from '../store/uiStore';
-import { getSymbol } from '../symbols/library';
+import { getSymbol, MOUNT_OPTIONS } from '../symbols/library';
 import { SymbolIcon } from './SymbolIcon';
 
 /** Properties of the selected device. Edits save when you leave a field (one undo step each). */
@@ -22,7 +22,8 @@ export function DevicePanel() {
       key={device.id}
       device={device}
       symbolName={symbol?.name ?? device.symbolId}
-      icon={symbol ? <SymbolIcon symbol={symbol} size={32} /> : null}
+      icon={symbol ? <SymbolIcon symbol={symbol} size={36} attrs={device.attrs} /> : null}
+      techOptions={symbol?.techOptions ?? []}
       defaultLabor={symbol?.defaultLaborHours ?? null}
       rooms={rooms}
       systems={systems}
@@ -37,10 +38,12 @@ function DeviceForm({
   defaultLabor,
   rooms,
   systems,
+  techOptions,
 }: {
   device: Device;
   symbolName: string;
   icon: React.ReactNode;
+  techOptions: string[];
   defaultLabor: number | null;
   rooms: string[];
   systems: string[];
@@ -64,6 +67,11 @@ function DeviceForm({
         label="Tag"
         value={device.tag}
         onCommit={(v) => set({ tag: v.trim() || device.tag })}
+      />
+      <AttrFields
+        attrs={device.attrs}
+        techOptions={techOptions}
+        onCommit={(patch) => set({ attrs: { ...device.attrs, ...patch } })}
       />
       <Field
         label="Room"
@@ -155,6 +163,7 @@ function Field({
   placeholder,
   list,
   multiline,
+  title,
 }: {
   label: string;
   value: string;
@@ -163,6 +172,7 @@ function Field({
   placeholder?: string;
   list?: string;
   multiline?: boolean;
+  title?: string;
 }) {
   const [draft, setDraft] = useState(value);
   const [lastValue, setLastValue] = useState(value);
@@ -182,7 +192,7 @@ function Field({
     onBlur: commit,
   };
   return (
-    <label className="field">
+    <label className="field" title={title}>
       {label}
       {multiline ? (
         <textarea rows={2} {...common} />
@@ -203,5 +213,77 @@ function Field({
         />
       )}
     </label>
+  );
+}
+
+/** Turn "C – Ceiling" (a suggestion) or " c " (typed) into the stored code "C". */
+function attrCode(v: string): string {
+  return v
+    .split(/\s+[–-]\s+/)[0]
+    .trim()
+    .toUpperCase()
+    .slice(0, 8);
+}
+
+/**
+ * The four ANSI/J-STD-710 letters drawn around the symbol. Suggestions come
+ * from the standard; anything short can be typed (define it in the legend).
+ */
+function AttrFields({
+  attrs,
+  techOptions,
+  onCommit,
+}: {
+  attrs: DeviceAttrs;
+  techOptions: string[];
+  onCommit: (patch: Partial<DeviceAttrs>) => void;
+}) {
+  const field = (key: keyof DeviceAttrs, label: string, list?: string, title?: string) => (
+    <Field
+      label={label}
+      value={attrs[key]}
+      list={list}
+      placeholder="—"
+      title={title}
+      onCommit={(v) => onCommit({ [key]: attrCode(v) })}
+    />
+  );
+  return (
+    <fieldset className="attr-fields">
+      <legend>Symbol letters (ANSI/J-STD-710)</legend>
+      <div className="field-row">
+        {field(
+          'mount',
+          'Mount (M)',
+          'attr-mount-options',
+          'Top-left: how it is mounted, e.g. C = ceiling, W = wall',
+        )}
+        {field(
+          'tech',
+          'Tech (T)',
+          'attr-tech-options',
+          'Top-right: what it is, e.g. S = subwoofer',
+        )}
+      </div>
+      <div className="field-row">
+        {field('ref', 'Schedule (X)', undefined, 'Bottom-left: reference to a legend or schedule')}
+        {field(
+          'tech2',
+          'Tech 2 (T2)',
+          'attr-tech-options',
+          'Bottom-right: more detail, e.g. P = powered',
+        )}
+      </div>
+      <datalist id="attr-mount-options">
+        {MOUNT_OPTIONS.map((o) => (
+          <option key={o} value={o} />
+        ))}
+      </datalist>
+      <datalist id="attr-tech-options">
+        {techOptions.map((o) => (
+          <option key={o} value={o} />
+        ))}
+      </datalist>
+    </fieldset>
   );
 }

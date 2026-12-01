@@ -104,6 +104,27 @@ describe('migrateProject', () => {
       analyzed: false,
     });
   });
+  it('upgrades a v2 project: devices get the ANSI letters their quick pick now carries', () => {
+    const dev = (id: string, symbolId: string) => ({ id, symbolId, tag: id });
+    const v2 = {
+      ...createProject('old'),
+      schemaVersion: 2,
+      devices: [
+        dev('a', 'av.ceiling-speaker'),
+        dev('b', 'av.subwoofer'),
+        dev('c', 'av.display'),
+        dev('d', 'electrical.dimmer'),
+      ],
+    };
+    const p = migrateProject(v2);
+    expect(p.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(p.devices.map((d) => d.attrs)).toEqual([
+      { mount: 'C', tech: '', ref: '', tech2: '' },
+      { mount: '', tech: 'S', ref: '', tech2: '' },
+      { mount: '', tech: '', ref: '', tech2: '' },
+      { mount: '', tech: 'DMR', ref: '', tech2: '' },
+    ]);
+  });
   it('fills in missing collections', () => {
     const p = createProject('x') as unknown as Record<string, unknown>;
     delete p.markups;

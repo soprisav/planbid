@@ -88,6 +88,7 @@ describe('devices', () => {
     position: { x: 10, y: 10 },
     rotation: 0,
     tag: 'SPK-01',
+    attrs: { mount: 'C', tech: '', ref: '', tech2: '' },
     room: null,
     system: 'Audio',
     productRef: null,

@@ -1,82 +1,340 @@
 {
   "id": "av",
   "name": "AV",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "author": "PlanBid contributors",
   "license": "MIT",
   "trade": "av",
+  "standard": "ANSI/J-STD-710",
   "style": "tile",
   "categoryColors": {
-    "Audio": "#ffc04d",
-    "Video": "#66d9e8",
-    "Control": "#b197fc",
-    "Network": "#8ce99a",
-    "Security": "#faa2c1",
-    "Shades": "#e6c79c"
+    "Audio / Video": "#ffb84d",
+    "Communications": "#7ee2a8",
+    "Security": "#f7a1c4",
+    "Environmental": "#8fe3f0",
+    "Control": "#d3a8ff",
+    "Furnishings": "#e3c19a"
   },
   "symbols": [
     {
       "id": "av.ceiling-speaker",
       "name": "Ceiling speaker",
-      "category": "Audio",
-      "svg": "ceiling-speaker.svg",
+      "category": "Audio / Video",
+      "svg": "loudspeaker.svg",
       "tagPrefix": "SPK",
       "defaultLaborHours": 0.75,
-      "defaultSystem": "Audio"
+      "defaultSystem": "Audio",
+      "attrs": {
+        "mount": "C"
+      },
+      "techOptions": [
+        "HF – High frequency",
+        "LAR – Line array",
+        "LCR – LCR bar",
+        "LR – LR bar",
+        "M – Monitor",
+        "P – Powered",
+        "S – Subwoofer",
+        "ST – Stereo"
+      ]
     },
     {
       "id": "av.inwall-speaker",
       "name": "In-wall speaker",
-      "category": "Audio",
-      "svg": "inwall-speaker.svg",
+      "category": "Audio / Video",
+      "svg": "loudspeaker.svg",
       "tagPrefix": "SPKW",
       "defaultLaborHours": 0.75,
-      "defaultSystem": "Audio"
+      "defaultSystem": "Audio",
+      "attrs": {
+        "mount": "W"
+      },
+      "techOptions": [
+        "HF – High frequency",
+        "LAR – Line array",
+        "LCR – LCR bar",
+        "LR – LR bar",
+        "M – Monitor",
+        "P – Powered",
+        "S – Subwoofer",
+        "ST – Stereo"
+      ]
+    },
+    {
+      "id": "av.outdoor-speaker",
+      "name": "Outdoor speaker",
+      "category": "Audio / Video",
+      "svg": "loudspeaker.svg",
+      "tagPrefix": "SPKO",
+      "defaultLaborHours": 1,
+      "defaultSystem": "Audio",
+      "attrs": {
+        "mount": "O"
+      },
+      "techOptions": [
+        "HF – High frequency",
+        "LAR – Line array",
+        "LCR – LCR bar",
+        "LR – LR bar",
+        "M – Monitor",
+        "P – Powered",
+        "S – Subwoofer",
+        "ST – Stereo"
+      ]
     },
     {
       "id": "av.subwoofer",
       "name": "Subwoofer",
-      "category": "Audio",
-      "svg": "subwoofer.svg",
+      "category": "Audio / Video",
+      "svg": "loudspeaker.svg",
       "tagPrefix": "SUB",
       "defaultLaborHours": 1,
-      "defaultSystem": "Audio"
+      "defaultSystem": "Audio",
+      "attrs": {
+        "tech": "S"
+      },
+      "techOptions": [
+        "HF – High frequency",
+        "LAR – Line array",
+        "LCR – LCR bar",
+        "LR – LR bar",
+        "M – Monitor",
+        "P – Powered",
+        "S – Subwoofer",
+        "ST – Stereo"
+      ]
+    },
+    {
+      "id": "av.lcr-speaker",
+      "name": "LCR / soundbar",
+      "category": "Audio / Video",
+      "svg": "loudspeaker.svg",
+      "tagPrefix": "SB",
+      "defaultLaborHours": 1,
+      "defaultSystem": "Audio",
+      "attrs": {
+        "tech": "LCR"
+      },
+      "techOptions": [
+        "HF – High frequency",
+        "LAR – Line array",
+        "LCR – LCR bar",
+        "LR – LR bar",
+        "M – Monitor",
+        "P – Powered",
+        "S – Subwoofer",
+        "ST – Stereo"
+      ]
     },
     {
       "id": "av.display",
       "name": "Display / TV",
-      "category": "Video",
+      "category": "Audio / Video",
       "svg": "display.svg",
       "tagPrefix": "TV",
       "defaultLaborHours": 2,
-      "defaultSystem": "Video"
+      "defaultSystem": "Video",
+      "attrs": {
+        "tech": "TV"
+      },
+      "techOptions": [
+        "M – Mirror TV",
+        "TV – Television",
+        "VM – Video monitor",
+        "WP – Weatherproof TV"
+      ]
     },
     {
       "id": "av.projector",
       "name": "Projector",
-      "category": "Video",
+      "category": "Audio / Video",
       "svg": "projector.svg",
       "tagPrefix": "PJ",
       "defaultLaborHours": 3,
-      "defaultSystem": "Video"
+      "defaultSystem": "Video",
+      "techOptions": ["LCD", "DLP", "LED", "LCOS"]
     },
     {
       "id": "av.screen",
       "name": "Projection screen",
-      "category": "Video",
+      "category": "Audio / Video",
       "svg": "screen.svg",
-      "tagPrefix": "SCR",
+      "tagPrefix": "SCRN",
       "defaultLaborHours": 2,
-      "defaultSystem": "Video"
+      "defaultSystem": "Video",
+      "techOptions": [
+        "F – Fixed",
+        "M – Motorized",
+        "R – Rear",
+        "PD – Pull-down",
+        "PU – Pull-up",
+        "MLB – Mobile"
+      ]
+    },
+    {
+      "id": "av.microphone",
+      "name": "Microphone",
+      "category": "Audio / Video",
+      "svg": "microphone.svg",
+      "tagPrefix": "MIC",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Audio",
+      "techOptions": [
+        "B – Boundary",
+        "CLP – Clip",
+        "GNK – Gooseneck",
+        "HH – Handheld",
+        "SGN – Shotgun",
+        "ST – Stereo",
+        "WLS – Wireless"
+      ]
+    },
+    {
+      "id": "av.av-junction-box",
+      "name": "AV junction box",
+      "category": "Audio / Video",
+      "svg": "junction-box.svg",
+      "tagPrefix": "JB",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Video",
+      "attrs": {
+        "tech": "AV"
+      },
+      "techOptions": [
+        "AV – Audio video",
+        "CT – Control",
+        "D – Data",
+        "J – Junction box",
+        "WP – Weatherproof"
+      ]
+    },
+    {
+      "id": "av.network-drop",
+      "name": "Data port",
+      "category": "Communications",
+      "svg": "data-port.svg",
+      "tagPrefix": "DATA",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Network",
+      "techOptions": ["IP – RJ45", "F – Fiber optic"]
+    },
+    {
+      "id": "av.phone-port",
+      "name": "Phone port",
+      "category": "Communications",
+      "svg": "phone-port.svg",
+      "tagPrefix": "TEL",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Network",
+      "techOptions": ["P – Phone", "FX – Fax"]
+    },
+    {
+      "id": "av.phone-data-port",
+      "name": "Phone and data port",
+      "category": "Communications",
+      "svg": "phone-data-port.svg",
+      "tagPrefix": "PD",
+      "defaultLaborHours": 0.6,
+      "defaultSystem": "Network",
+      "techOptions": ["D – Data", "F – Fiber optic", "P – Phone", "FX – Fax"]
     },
     {
       "id": "av.hdmi-location",
-      "name": "HDMI / HDBaseT location",
-      "category": "Video",
-      "svg": "hdmi-location.svg",
-      "tagPrefix": "HDMI",
+      "name": "AV port (HDMI / HDBaseT)",
+      "category": "Communications",
+      "svg": "misc-port.svg",
+      "tagPrefix": "AVP",
       "defaultLaborHours": 0.75,
-      "defaultSystem": "Video"
+      "defaultSystem": "Video",
+      "attrs": {
+        "tech": "AV"
+      },
+      "techOptions": [
+        "A – Audio",
+        "AV – Audio video",
+        "CT – Control",
+        "D – Data",
+        "M – Microphone",
+        "RF – Radio frequency",
+        "V – Video"
+      ]
+    },
+    {
+      "id": "av.wap",
+      "name": "Wireless access point",
+      "category": "Communications",
+      "svg": "access-point.svg",
+      "tagPrefix": "WAP",
+      "defaultLaborHours": 0.75,
+      "defaultSystem": "Network",
+      "attrs": {
+        "tech": "WAP"
+      },
+      "techOptions": [
+        "CR – Cellular repeater",
+        "PR – Phone repeater",
+        "WAP – Wireless access point",
+        "WP – Wireless processor repeater",
+        "RX – Receiver",
+        "TR – Transceiver",
+        "TX – Transmitter"
+      ]
+    },
+    {
+      "id": "av.server",
+      "name": "Server / processor",
+      "category": "Communications",
+      "svg": "server.svg",
+      "tagPrefix": "SVR",
+      "defaultLaborHours": 1,
+      "defaultSystem": "Network",
+      "techOptions": [
+        "AS – Audio server",
+        "AVS – Audio video server",
+        "CPU – Central processing unit",
+        "DAT – Data",
+        "SVR – Server",
+        "VS – Video server"
+      ]
+    },
+    {
+      "id": "av.antenna",
+      "name": "Antenna",
+      "category": "Communications",
+      "svg": "antenna.svg",
+      "tagPrefix": "ANT",
+      "defaultLaborHours": 1.5,
+      "defaultSystem": "Video",
+      "techOptions": ["AM", "C – Cellular repeater", "FM", "P – Phone system", "U – UHF", "V – VHF"]
+    },
+    {
+      "id": "av.dish",
+      "name": "Satellite dish",
+      "category": "Communications",
+      "svg": "dish.svg",
+      "tagPrefix": "SAT",
+      "defaultLaborHours": 2,
+      "defaultSystem": "Video",
+      "attrs": {
+        "tech": "S"
+      },
+      "techOptions": [
+        "MW – Microwave",
+        "S – Satellite",
+        "RX – Receive",
+        "TR – Transceive",
+        "TX – Transmit"
+      ]
+    },
+    {
+      "id": "av.intercom",
+      "name": "Intercom station",
+      "category": "Communications",
+      "svg": "intercom.svg",
+      "tagPrefix": "IC",
+      "defaultLaborHours": 1,
+      "defaultSystem": "Intercom",
+      "techOptions": ["D – Door phone", "M – Master", "S – Substation"]
     },
     {
       "id": "av.touch-panel",
@@ -85,7 +343,8 @@
       "svg": "touch-panel.svg",
       "tagPrefix": "TP",
       "defaultLaborHours": 1,
-      "defaultSystem": "Control"
+      "defaultSystem": "Control",
+      "techOptions": ["FT – Flip top", "TT – Tilt", "WLS – Wireless"]
     },
     {
       "id": "av.keypad",
@@ -94,52 +353,77 @@
       "svg": "keypad.svg",
       "tagPrefix": "KP",
       "defaultLaborHours": 0.5,
-      "defaultSystem": "Control"
+      "defaultSystem": "Control",
+      "techOptions": [
+        "FCN – Function",
+        "M – Master",
+        "NUM – Numeric",
+        "R – Remote",
+        "WLS – Wireless"
+      ]
     },
     {
-      "id": "av.shade-blackout",
-      "name": "Motorized shade – blackout",
-      "category": "Shades",
-      "svg": "shade-blackout.svg",
-      "tagPrefix": "SHB",
-      "defaultLaborHours": 1.5,
-      "defaultSystem": "Shades"
-    },
-    {
-      "id": "av.shade-solar",
-      "name": "Motorized shade – solar",
-      "category": "Shades",
-      "svg": "shade-solar.svg",
-      "tagPrefix": "SHS",
-      "defaultLaborHours": 1.5,
-      "defaultSystem": "Shades"
-    },
-    {
-      "id": "av.wap",
-      "name": "Wireless access point",
-      "category": "Network",
-      "svg": "wap.svg",
-      "tagPrefix": "WAP",
-      "defaultLaborHours": 0.75,
-      "defaultSystem": "Network"
-    },
-    {
-      "id": "av.network-drop",
-      "name": "Network drop",
-      "category": "Network",
-      "svg": "network-drop.svg",
-      "tagPrefix": "DATA",
+      "id": "av.touch-pad",
+      "name": "Tablet / touch pad",
+      "category": "Control",
+      "svg": "touch-pad.svg",
+      "tagPrefix": "TPAD",
       "defaultLaborHours": 0.5,
-      "defaultSystem": "Network"
+      "defaultSystem": "Control",
+      "techOptions": ["F – Fixed", "MBL – Mobile", "TB – Tablet", "WLS – Wireless"]
     },
     {
-      "id": "av.equipment-rack",
-      "name": "Equipment rack",
-      "category": "Network",
-      "svg": "equipment-rack.svg",
-      "tagPrefix": "RACK",
-      "defaultLaborHours": 8,
-      "defaultSystem": "Infrastructure"
+      "id": "av.button",
+      "name": "Button / doorbell",
+      "category": "Control",
+      "svg": "button.svg",
+      "tagPrefix": "BTN",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Control",
+      "techOptions": [
+        "BL – Bell",
+        "C – Chime",
+        "DB – Door bell",
+        "P – Panic",
+        "R – Door release",
+        "X – Request for exit"
+      ]
+    },
+    {
+      "id": "av.control-sensor",
+      "name": "Control sensor",
+      "category": "Control",
+      "svg": "control-sensor.svg",
+      "tagPrefix": "CTS",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Control",
+      "techOptions": [
+        "CT – Current transformer",
+        "FS – Flood",
+        "IR – Infrared",
+        "L – Light",
+        "MS – Motion",
+        "OY – Occupancy",
+        "PX – Proximity"
+      ]
+    },
+    {
+      "id": "av.control-port",
+      "name": "Control port (gate, irrigation…)",
+      "category": "Control",
+      "svg": "control-port.svg",
+      "tagPrefix": "CTRL",
+      "defaultLaborHours": 0.75,
+      "defaultSystem": "Control",
+      "techOptions": [
+        "BLW – Blower",
+        "DR – Door release",
+        "FTN – Fountain",
+        "G – Gate",
+        "IRR – Irrigation",
+        "OHD – Overhead door",
+        "SM – Snow melt"
+      ]
     },
     {
       "id": "av.camera",
@@ -147,8 +431,224 @@
       "category": "Security",
       "svg": "camera.svg",
       "tagPrefix": "CAM",
+      "defaultLaborHours": 1.5,
+      "defaultSystem": "Security",
+      "attrs": {
+        "tech": "IP"
+      },
+      "techOptions": ["IP – IP camera", "I – Infrared", "PT – Pan/tilt", "PTZ – Pan/tilt/zoom"]
+    },
+    {
+      "id": "av.security-keypad",
+      "name": "Alarm keypad",
+      "category": "Security",
+      "svg": "security-keypad.svg",
+      "tagPrefix": "AKP",
+      "defaultLaborHours": 0.75,
+      "defaultSystem": "Security",
+      "techOptions": ["WLS – Wireless"]
+    },
+    {
+      "id": "av.contact-switch",
+      "name": "Door / window contact",
+      "category": "Security",
+      "svg": "contact-switch.svg",
+      "tagPrefix": "DC",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Security",
+      "techOptions": ["A – Alarm", "FA – Fire alarm", "BK – Break", "RC – Remote control"]
+    },
+    {
+      "id": "av.detector",
+      "name": "Motion detector",
+      "category": "Security",
+      "svg": "detector.svg",
+      "tagPrefix": "MD",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Security",
+      "attrs": {
+        "tech": "I"
+      },
+      "techOptions": ["I – Passive infrared", "MW – Microwave", "360 – 360°"]
+    },
+    {
+      "id": "av.glass-break",
+      "name": "Glass break sensor",
+      "category": "Security",
+      "svg": "glass-break.svg",
+      "tagPrefix": "GB",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Security",
+      "techOptions": ["A – Audio", "SHK – Shock"]
+    },
+    {
+      "id": "av.card-reader",
+      "name": "Card reader",
+      "category": "Security",
+      "svg": "card-reader.svg",
+      "tagPrefix": "CR",
       "defaultLaborHours": 1,
-      "defaultSystem": "Security"
+      "defaultSystem": "Security",
+      "techOptions": ["BC – Bar code", "M – Magnetic strip", "PX – Proximity", "SC – Smart card"]
+    },
+    {
+      "id": "av.alarm-panel",
+      "name": "Alarm control panel",
+      "category": "Security",
+      "svg": "control-panel.svg",
+      "tagPrefix": "ACP",
+      "defaultLaborHours": 3,
+      "defaultSystem": "Security",
+      "attrs": {
+        "tech": "B"
+      },
+      "techOptions": ["B – Burglar alarm", "D – Door", "FA – Fire alarm", "P – Perimeter"]
+    },
+    {
+      "id": "av.thermostat",
+      "name": "Thermostat",
+      "category": "Environmental",
+      "svg": "thermostat.svg",
+      "tagPrefix": "TSTAT",
+      "defaultLaborHours": 0.75,
+      "defaultSystem": "HVAC",
+      "techOptions": ["WIFI – Wireless network", "WLS – Wireless", "ZB – ZigBee", "ZW – Z-Wave"]
+    },
+    {
+      "id": "av.humidistat",
+      "name": "Humidistat",
+      "category": "Environmental",
+      "svg": "humidistat.svg",
+      "tagPrefix": "HSTAT",
+      "defaultLaborHours": 0.75,
+      "defaultSystem": "HVAC",
+      "techOptions": ["WIFI – Wireless network", "WLS – Wireless", "ZB – ZigBee", "ZW – Z-Wave"]
+    },
+    {
+      "id": "av.temperature-sensor",
+      "name": "Temperature sensor",
+      "category": "Environmental",
+      "svg": "temperature-sensor.svg",
+      "tagPrefix": "TS",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "HVAC",
+      "techOptions": [
+        "WIFI – Wireless network",
+        "WLS – Wireless",
+        "ZB – ZigBee",
+        "ZW – Z-Wave",
+        "O – Outdoor"
+      ]
+    },
+    {
+      "id": "av.environmental-sensor",
+      "name": "Environmental sensor (flood, rain…)",
+      "category": "Environmental",
+      "svg": "environmental-sensor.svg",
+      "tagPrefix": "ES",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "HVAC",
+      "techOptions": [
+        "FS – Flood",
+        "MS – Motion",
+        "OY – Occupancy",
+        "OT – Over temperature",
+        "RS – Rain",
+        "UT – Under temperature"
+      ]
+    },
+    {
+      "id": "av.equipment-rack",
+      "name": "Equipment rack / head end",
+      "category": "Furnishings",
+      "svg": "rack.svg",
+      "tagPrefix": "RK",
+      "defaultLaborHours": 8,
+      "defaultSystem": "Network",
+      "techOptions": [
+        "A – Audio",
+        "AV – Audio video",
+        "C – Control",
+        "D – Data",
+        "M – Main",
+        "SEC – Secondary",
+        "VID – Video"
+      ]
+    },
+    {
+      "id": "av.shade-blackout",
+      "name": "Motorized shade – blackout",
+      "category": "Furnishings",
+      "svg": "shade.svg",
+      "tagPrefix": "SHB",
+      "defaultLaborHours": 1.5,
+      "defaultSystem": "Shades",
+      "attrs": {
+        "tech": "M",
+        "tech2": "BO"
+      },
+      "techOptions": ["M – Motorized", "SKLT – Skylight", "BO – Blackout", "SOL – Solar"]
+    },
+    {
+      "id": "av.shade-solar",
+      "name": "Motorized shade – solar",
+      "category": "Furnishings",
+      "svg": "shade.svg",
+      "tagPrefix": "SHS",
+      "defaultLaborHours": 1.5,
+      "defaultSystem": "Shades",
+      "attrs": {
+        "tech": "M",
+        "tech2": "SOL"
+      },
+      "techOptions": ["M – Motorized", "SKLT – Skylight", "BO – Blackout", "SOL – Solar"]
+    },
+    {
+      "id": "av.curtain",
+      "name": "Motorized curtain",
+      "category": "Furnishings",
+      "svg": "curtain.svg",
+      "tagPrefix": "CURT",
+      "defaultLaborHours": 2,
+      "defaultSystem": "Shades",
+      "attrs": {
+        "tech": "M"
+      },
+      "techOptions": [
+        "C – Center draw",
+        "CV – Curved",
+        "LDRW – Left draw",
+        "M – Motorized",
+        "RDRW – Right draw"
+      ]
+    },
+    {
+      "id": "av.masking-screen",
+      "name": "Masking screen",
+      "category": "Furnishings",
+      "svg": "masking-screen.svg",
+      "tagPrefix": "MASK",
+      "defaultLaborHours": 2,
+      "defaultSystem": "Video",
+      "techOptions": ["CV – Curved", "M – Motorized", "VH – Variable height", "VW – Variable width"]
+    },
+    {
+      "id": "av.lift",
+      "name": "TV lift / mount",
+      "category": "Furnishings",
+      "svg": "lift.svg",
+      "tagPrefix": "LIFT",
+      "defaultLaborHours": 2,
+      "defaultSystem": "Video",
+      "techOptions": [
+        "A – Articulating",
+        "M – Motorized",
+        "DN – Down",
+        "F – Fixed",
+        "UP – Up",
+        "UB – Under bed",
+        "TT – Tilt"
+      ]
     }
   ]
 }
