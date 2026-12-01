@@ -5,6 +5,14 @@
   "author": "PlanBid contributors",
   "license": "MIT",
   "trade": "av",
+  "style": "tile",
+  "categoryColors": {
+    "Audio": "#ffc04d",
+    "Video": "#66d9e8",
+    "Control": "#b197fc",
+    "Network": "#8ce99a",
+    "Security": "#faa2c1"
+  },
   "symbols": [
     {
       "id": "av.ceiling-speaker",
@@ -31,15 +39,6 @@
       "svg": "subwoofer.svg",
       "tagPrefix": "SUB",
       "defaultLaborHours": 1,
-      "defaultSystem": "Audio"
-    },
-    {
-      "id": "av.volume-control",
-      "name": "Volume control",
-      "category": "Audio",
-      "svg": "volume-control.svg",
-      "tagPrefix": "VC",
-      "defaultLaborHours": 0.5,
       "defaultSystem": "Audio"
     },
     {

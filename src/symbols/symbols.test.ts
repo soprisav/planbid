@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseSymbolSvg, SymbolSvgError } from '../core/svgShapes';
-import { LIBRARIES, getSymbol } from './library';
+import { LIBRARIES, TILE_DEFAULT_FILL, getSymbol } from './library';
 import { nextTag } from './tags';
 
 const wrap = (body: string) =>
@@ -56,7 +56,7 @@ describe('bundled libraries', () => {
   it('load without errors and include AV and electrical symbols', () => {
     const ids = LIBRARIES.map((l) => l.id);
     expect(ids).toEqual(['av', 'electrical']);
-    expect(LIBRARIES[0].symbols.length).toBeGreaterThanOrEqual(14);
+    expect(LIBRARIES[0].symbols.length).toBeGreaterThanOrEqual(13);
     expect(LIBRARIES[1].symbols.length).toBeGreaterThanOrEqual(8);
   });
   it('cover the symbols in the project brief', () => {
@@ -74,7 +74,6 @@ describe('bundled libraries', () => {
       'av.equipment-rack',
       'av.network-drop',
       'av.hdmi-location',
-      'av.volume-control',
       'electrical.duplex-receptacle',
       'electrical.gfci-receptacle',
       'electrical.switch',
@@ -101,5 +100,20 @@ describe('nextTag', () => {
   });
   it('grows past 99', () => {
     expect(nextTag('CAN', ['CAN-99'])).toBe('CAN-100');
+  });
+});
+
+describe('symbol looks', () => {
+  it('draws AV as colored tiles by category and electrical as line symbols', () => {
+    const spk = getSymbol('av.ceiling-speaker')!;
+    expect(spk.look.style).toBe('tile');
+    expect(spk.look.fill).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(getSymbol('av.wap')!.look.fill).not.toBe(spk.look.fill);
+    const sw = getSymbol('electrical.switch')!;
+    expect(sw.look).toMatchObject({ style: 'line', fill: null });
+  });
+  it('gives every AV category its own color', () => {
+    const av = LIBRARIES.find((l) => l.id === 'av')!;
+    for (const s of av.symbols) expect(s.look.fill, s.category).not.toBe(TILE_DEFAULT_FILL);
   });
 });

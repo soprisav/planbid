@@ -13,6 +13,12 @@ interface LibraryJson {
   author: string;
   license: string;
   trade: Trade;
+  /** "tile": colored rounded squares (AV). "line": traditional line symbols (default). */
+  style?: SymbolStyle;
+  /** Tile fill per category, e.g. { "Audio": "#ffc04d" }. */
+  categoryColors?: Record<string, string>;
+  /** Line color for "line" libraries. */
+  color?: string;
   symbols: {
     id: string;
     name: string;
@@ -25,8 +31,43 @@ interface LibraryJson {
   }[];
 }
 
+export type SymbolStyle = 'tile' | 'line';
+
+/** How a symbol is drawn: its style and colors. */
+export interface SymbolLook {
+  style: SymbolStyle;
+  /** Tile fill; null for line symbols. */
+  fill: string | null;
+  /** Color of the icon itself. */
+  ink: string;
+}
+
 export interface LoadedSymbol extends SymbolDef, ParsedSymbol {
   libraryId: string;
+  look: SymbolLook;
+}
+
+/** Dark ink for icons on colored tiles, and the tile outline. */
+export const TILE_INK = '#212529';
+/** Tile fill for a category with no color set. */
+export const TILE_DEFAULT_FILL = '#dee2e6';
+const LINE_DEFAULT_COLOR = '#495057';
+const HEX = /^#[0-9a-f]{6}$/i;
+
+function lookFor(lib: LibraryJson, category: string): SymbolLook {
+  const style = lib.style ?? 'line';
+  if (style !== 'tile' && style !== 'line') {
+    throw new Error(`${lib.id}: style should be "tile" or "line"`);
+  }
+  for (const [name, c] of Object.entries(lib.categoryColors ?? {})) {
+    if (!HEX.test(c)) throw new Error(`${lib.id}: color for "${name}" should look like #ffc04d`);
+  }
+  if (lib.color !== undefined && !HEX.test(lib.color)) {
+    throw new Error(`${lib.id}: color should look like #d9480f`);
+  }
+  return style === 'tile'
+    ? { style, fill: lib.categoryColors?.[category] ?? TILE_DEFAULT_FILL, ink: TILE_INK }
+    : { style, fill: null, ink: lib.color ?? LINE_DEFAULT_COLOR };
 }
 
 export interface LoadedLibrary {
@@ -74,6 +115,7 @@ export function buildLibraries(
         return {
           id: s.id,
           libraryId: lib.id,
+          look: lookFor(lib, s.category),
           name: s.name,
           category: s.category,
           trade: lib.trade,

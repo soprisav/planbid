@@ -27,4 +27,18 @@ library in this folder at build time; no code changes are needed to add one.
 4. Run `npm test`. A test checks every library for missing files, duplicate ids and
    unsupported SVG features.
 
+## How a library looks
+
+Set at the top of `library.json`:
+
+| Field            | Meaning                                                                     |
+| ---------------- | --------------------------------------------------------------------------- |
+| `style`          | `"tile"`: each symbol sits on a colored rounded square, icon drawn dark.    |
+|                  | `"line"` (default): plain line symbols, like standard electrical symbols.   |
+| `categoryColors` | Tile fill per category, e.g. `{ "Audio": "#ffc04d" }`. Missing → light gray |
+| `color`          | Line color for `"line"` libraries                                           |
+
+Tile icons are drawn at about three quarters of the tile, so keep them simple and bold:
+one recognizable object, no fine detail. Check them at plan size (about 18 px on screen).
+
 Please draw original symbols. Don't copy icons from other software or manufacturers.

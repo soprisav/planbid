@@ -3,10 +3,10 @@
  * symbols), so they grow and shrink with the drawing as you zoom.
  */
 
-import { Circle, Group, Path, Text } from 'react-konva';
+import { Circle, Group, Path, Rect, Text } from 'react-konva';
 import type { Device } from '../model/types';
-import { getSymbol, type LoadedSymbol } from '../symbols/library';
-import { tradeColor } from './colors';
+import { getSymbol, TILE_INK, type LoadedSymbol } from '../symbols/library';
+import { TILE } from '../symbols/tile';
 
 /** Tag text size on paper, in points. */
 const TAG_SIZE = 5;
@@ -55,21 +55,50 @@ function DeviceShape({
   showTag: boolean;
 }) {
   const [vx, vy, vw, vh] = sym.viewBox;
-  const s = sym.paperSize / Math.max(vw, vh);
-  const color = tradeColor(d.trade);
+  const size = sym.paperSize;
+  const tile = sym.look.style === 'tile';
+  const s = (size * (tile ? TILE.icon : 1)) / Math.max(vw, vh);
+  const color = sym.look.ink;
+  const pad = size * 0.18;
   return (
     <Group x={d.position.x} y={d.position.y}>
-      {selected && (
-        <Circle
-          radius={sym.paperSize * 0.72}
-          stroke="#e8590c"
-          strokeWidth={2}
-          strokeScaleEnabled={false}
-          dash={[6 / zoom, 4 / zoom]}
+      {selected &&
+        (tile ? (
+          <Rect
+            x={-size / 2 - pad}
+            y={-size / 2 - pad}
+            width={size + pad * 2}
+            height={size + pad * 2}
+            cornerRadius={size * TILE.corner + pad}
+            stroke="#e8590c"
+            strokeWidth={2}
+            strokeScaleEnabled={false}
+            dash={[6 / zoom, 4 / zoom]}
+          />
+        ) : (
+          <Circle
+            radius={size * 0.72}
+            stroke="#e8590c"
+            strokeWidth={2}
+            strokeScaleEnabled={false}
+            dash={[6 / zoom, 4 / zoom]}
+          />
+        ))}
+      {tile ? (
+        <Rect
+          x={-size / 2}
+          y={-size / 2}
+          width={size}
+          height={size}
+          cornerRadius={size * TILE.corner}
+          fill={sym.look.fill ?? undefined}
+          stroke={TILE_INK}
+          strokeWidth={size * TILE.outline}
         />
+      ) : (
+        // White backing so the symbol reads on top of busy linework.
+        <Circle radius={size * 0.5} fill="white" opacity={0.85} />
       )}
-      {/* White backing so the symbol reads on top of busy linework. */}
-      <Circle radius={sym.paperSize * 0.5} fill="white" opacity={0.85} />
       <Group
         rotation={d.rotation}
         scaleX={s}
@@ -106,15 +135,15 @@ function DeviceShape({
       </Group>
       {showTag && d.tag && (
         <Text
-          x={-sym.paperSize * 2}
-          y={sym.paperSize * 0.55}
-          width={sym.paperSize * 4}
+          x={-size * 2}
+          y={size * 0.58}
+          width={size * 4}
           align="center"
           text={d.quantity > 1 ? `${d.tag} ×${d.quantity}` : d.tag}
           fontSize={TAG_SIZE}
           fontStyle="bold"
           fontFamily="system-ui, sans-serif"
-          fill={color}
+          fill={tile ? TILE_INK : color}
         />
       )}
     </Group>

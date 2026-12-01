@@ -5,6 +5,8 @@
   "author": "PlanBid contributors",
   "license": "MIT",
   "trade": "electrical",
+  "style": "line",
+  "color": "#d9480f",
   "symbols": [
     {
       "id": "electrical.duplex-receptacle",
