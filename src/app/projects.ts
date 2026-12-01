@@ -37,6 +37,11 @@ const documentBytes = new Map<string, Uint8Array>();
 
 export { listProjects };
 
+/** The original bytes of an open document (for PDF export). */
+export function getDocumentBytes(id: string): Uint8Array | undefined {
+  return documentBytes.get(id);
+}
+
 /** Open any supported file: a PDF starts a new project, a .planbid restores one. */
 export async function openFile(file: File): Promise<void> {
   const bytes = new Uint8Array(await file.arrayBuffer());

@@ -1,0 +1,314 @@
+import { describe, expect, it } from 'vitest';
+import { createProject } from '../model/factories';
+import type { Device, Markup, Project, Sheet } from '../model/types';
+import { getSymbol } from '../symbols/library';
+import { ATTR_SIZE } from '../symbols/tile';
+import {
+  cornerNoteOps,
+  deviceOps,
+  markupOps,
+  sheetHasMarkup,
+  sheetOps,
+  symbolOps,
+  type DrawOp,
+  type MeasureText,
+} from './drawList';
+import { hasLegendContent, legendPages, wrapText, LEGEND_PAGE } from './legendPage';
+
+const measure: MeasureText = (t, size) => t.length * size * 0.5;
+
+const texts = (ops: DrawOp[]) => ops.flatMap((o) => (o.kind === 'text' ? [o.text] : []));
+const paths = (ops: DrawOp[]) => ops.filter((o) => o.kind === 'path');
+
+function sheet(): Sheet {
+  return {
+    id: 's1',
+    documentId: 'd1',
+    pageIndex: 0,
+    name: 'T-101',
+    autoNamed: true,
+    number: null,
+    title: null,
+    tags: [],
+    analyzed: true,
+    width: 2592,
+    height: 1728,
+    scale: { realInchesPerPoint: 48 / 72, source: 'preset', label: '1/4" = 1\'-0"' },
+  };
+}
+
+function device(over: Partial<Device> = {}): Device {
+  return {
+    id: 'dev1',
+    symbolId: 'av.ceiling-speaker',
+    trade: 'av',
+    sheetId: 's1',
+    position: { x: 100, y: 200 },
+    rotation: 0,
+    tag: 'SPK-01',
+    attrs: { mount: 'C', tech: '', ref: '', tech2: '' },
+    room: null,
+    system: null,
+    productRef: null,
+    manufacturer: null,
+    model: null,
+    quantity: 1,
+    laborHours: null,
+    notes: '',
+    custom: {},
+    ...over,
+  };
+}
+
+function project(): Project {
+  const p = createProject('Demo');
+  p.sheets = [sheet(), { ...sheet(), id: 's2', name: 'T-102' }];
+  return p;
+}
+
+describe('markupOps', () => {
+  const style = { stroke: '#e03131', strokeWidth: 2, opacity: 1 };
+  it('draws an arrow as a shaft and a filled head with its tip on the end point', () => {
+    const m: Markup = {
+      id: 'm',
+      sheetId: 's1',
+      kind: 'arrow',
+      style,
+      points: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+      ],
+    };
+    const [shaft, head] = markupOps(m);
+    expect(shaft.kind === 'path' && shaft.stroke?.width).toBe(2);
+    if (head.kind !== 'path') throw new Error('expected path');
+    expect(head.fill).toBe('#e03131');
+    expect(head.segs[0]).toEqual({ op: 'M', to: { x: 100, y: 0 } });
+  });
+
+  it('splits text into lines going down the page', () => {
+    const m: Markup = {
+      id: 'm',
+      sheetId: 's1',
+      kind: 'text',
+      style,
+      position: { x: 10, y: 10 },
+      text: 'One\nTwo',
+      fontSize: 10,
+    };
+    const ops = markupOps(m);
+    expect(texts(ops)).toEqual(['One', 'Two']);
+    const [a, b] = ops as Extract<DrawOp, { kind: 'text' }>[];
+    expect(b.at.y - a.at.y).toBeCloseTo(12);
+    expect(a.at.y).toBeGreaterThan(10);
+    expect(a.at.y).toBeLessThan(20);
+  });
+
+  it('draws highlights see-through with multiply', () => {
+    const m: Markup = {
+      id: 'm',
+      sheetId: 's1',
+      kind: 'highlight',
+      style: { stroke: '#ffd43b', strokeWidth: 0, fill: '#ffd43b', opacity: 0.35 },
+      rect: { x: 0, y: 0, w: 10, h: 10 },
+    };
+    const [op] = markupOps(m);
+    expect(op).toMatchObject({ kind: 'path', fill: '#ffd43b', opacity: 0.35, multiply: true });
+  });
+
+  it('draws clouds as curves', () => {
+    const m: Markup = {
+      id: 'm',
+      sheetId: 's1',
+      kind: 'cloud',
+      style,
+      rect: { x: 0, y: 0, w: 100, h: 50 },
+    };
+    const [op] = markupOps(m);
+    if (op.kind !== 'path') throw new Error('expected path');
+    expect(op.segs.some((s) => s.op === 'C')).toBe(true);
+  });
+});
+
+describe('symbols and devices', () => {
+  const sym = getSymbol('av.ceiling-speaker')!;
+
+  it('draws a tile the symbol size, centered on the device', () => {
+    const [tile] = symbolOps(sym, { x: 100, y: 200 });
+    if (tile.kind !== 'path') throw new Error('expected path');
+    const xs = tile.segs.flatMap((s) => (s.op === 'Z' ? [] : [s.to.x]));
+    expect(Math.min(...xs)).toBeCloseTo(100 - sym.paperSize / 2);
+    expect(Math.max(...xs)).toBeCloseTo(100 + sym.paperSize / 2);
+  });
+
+  it('keeps the icon inside the tile, rotated or not', () => {
+    for (const rotation of [0, 37, 90]) {
+      const ops = symbolOps(sym, { x: 0, y: 0 }, rotation).slice(1);
+      for (const op of paths(ops)) {
+        if (op.kind !== 'path') continue;
+        for (const s of op.segs) {
+          if (s.op === 'Z') continue;
+          expect(Math.hypot(s.to.x, s.to.y)).toBeLessThanOrEqual(sym.paperSize * 0.75);
+        }
+      }
+    }
+  });
+
+  it('writes the tag and letters around the device', () => {
+    const ops = deviceOps(device({ quantity: 2 }), sym);
+    expect(texts(ops)).toEqual(['C', 'SPK-01 ×2']);
+    const mount = ops.find((o) => o.kind === 'text' && o.text === 'C');
+    expect(mount).toMatchObject({ align: 'right', size: ATTR_SIZE });
+  });
+
+  it('shows a placeholder when the symbol library is missing', () => {
+    expect(texts(deviceOps(device(), undefined))).toEqual(['?']);
+  });
+});
+
+describe('sheetOps', () => {
+  it('draws only what is on the sheet, devices last (on top)', () => {
+    const p = project();
+    p.devices = [device(), device({ id: 'dev2', sheetId: 's2', tag: 'SPK-02' })];
+    p.measurements = [
+      {
+        id: 'me',
+        sheetId: 's1',
+        kind: 'length',
+        points: [
+          { x: 0, y: 0 },
+          { x: 72, y: 0 },
+        ],
+      },
+    ];
+    const ops = sheetOps(p, p.sheets[0], getSymbol, measure);
+    const t = texts(ops);
+    expect(t).toContain('4\'-0"');
+    expect(t).toContain('SPK-01');
+    expect(t).not.toContain('SPK-02');
+    expect(t.at(-1)).toBe('SPK-01');
+  });
+
+  it('labels cable runs with label and footage', () => {
+    const p = project();
+    p.cableRuns = [
+      {
+        id: 'r',
+        sheetId: 's1',
+        label: 'D-001',
+        points: [
+          { x: 0, y: 0 },
+          { x: 72, y: 0 },
+        ],
+        cableTypeId: p.cableTypes[0].id,
+        quantity: 1,
+        slackPercent: 0,
+        endAllowanceFt: 0,
+        fromDeviceId: null,
+        toDeviceId: null,
+        room: null,
+        system: null,
+        notes: '',
+      },
+    ];
+    const ops = sheetOps(p, p.sheets[0], getSymbol, measure);
+    expect(texts(ops)).toEqual(["D-001 · 4'"]);
+    const line = ops[0];
+    expect(line.kind === 'path' && line.stroke?.color).toBe(p.cableTypes[0].color);
+  });
+
+  it('knows which sheets have markup', () => {
+    const p = project();
+    p.devices = [device()];
+    expect(sheetHasMarkup(p, 's1')).toBe(true);
+    expect(sheetHasMarkup(p, 's2')).toBe(false);
+  });
+
+  it('puts the corner note inside the bottom-left of the sheet', () => {
+    const s = sheet();
+    const [box, label] = cornerNoteOps(s, 'Symbol legend: see last page', measure);
+    if (box.kind !== 'path' || label.kind !== 'text') throw new Error('bad ops');
+    for (const seg of box.segs) {
+      if (seg.op === 'Z') continue;
+      expect(seg.to.x).toBeGreaterThan(0);
+      expect(seg.to.x).toBeLessThan(s.width / 2);
+      expect(seg.to.y).toBeGreaterThan(s.height / 2);
+      expect(seg.to.y).toBeLessThan(s.height);
+    }
+  });
+});
+
+describe('legend pages', () => {
+  it('wraps text to a width and breaks words that are too long', () => {
+    expect(wrapText('aaa bbb ccc', 4 * 5, 10, false, measure)).toEqual(['aaa', 'bbb', 'ccc']);
+    expect(wrapText('aaa bbb', 7 * 5, 10, false, measure)).toEqual(['aaa bbb']);
+    expect(wrapText('abcdefgh', 3 * 5, 10, false, measure)).toEqual(['abc', 'def', 'gh']);
+  });
+
+  it('lists symbols, letters, counts and cables for the exported sheets only', () => {
+    const p = project();
+    p.devices = [
+      device(),
+      device({ id: 'x', symbolId: 'av.inwall-speaker', sheetId: 's2', tag: 'SPKW-01' }),
+    ];
+    const pages = legendPages({
+      project: p,
+      sheetIds: ['s1'],
+      lookup: (id) => {
+        const s = getSymbol(id);
+        return s ? { def: s, techOptions: s.techOptions } : undefined;
+      },
+      symbols: getSymbol,
+      measure,
+      dateText: 'Dec 1, 2026',
+    });
+    expect(pages).toHaveLength(1);
+    expect(pages[0]).toMatchObject(LEGEND_PAGE);
+    const t = texts(pages[0].ops);
+    expect(t).toContain('Demo');
+    expect(t).toContain('Ceiling speaker');
+    expect(t).not.toContain('In-wall speaker');
+    expect(t).toContain('Ceiling');
+    expect(t).toContain('Device counts');
+    expect(t).not.toContain('Cable footage');
+  });
+
+  it('flows long legends onto more pages, inside the margins', () => {
+    const p = project();
+    p.devices = Array.from({ length: 400 }, (_, i) =>
+      device({
+        id: `d${i}`,
+        tag: `SPK-${i}`,
+        attrs: { mount: `Q${i}`, tech: '', ref: '', tech2: '' },
+      }),
+    );
+    const pages = legendPages({
+      project: p,
+      sheetIds: ['s1'],
+      lookup: (id) => {
+        const s = getSymbol(id);
+        return s ? { def: s, techOptions: s.techOptions } : undefined;
+      },
+      symbols: getSymbol,
+      measure,
+      dateText: 'today',
+    });
+    expect(pages.length).toBeGreaterThan(1);
+    for (const page of pages) {
+      for (const op of page.ops) {
+        if (op.kind === 'text') {
+          expect(op.at.y).toBeLessThanOrEqual(LEGEND_PAGE.height - 30);
+          expect(op.at.y).toBeGreaterThan(30);
+        }
+      }
+    }
+  });
+
+  it('knows when there is nothing to put in a legend', () => {
+    const p = project();
+    expect(hasLegendContent(p, ['s1'])).toBe(false);
+    p.devices = [device()];
+    expect(hasLegendContent(p, ['s1'])).toBe(true);
+    expect(hasLegendContent(p, ['s2'])).toBe(false);
+  });
+});

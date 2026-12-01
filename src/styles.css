@@ -171,10 +171,21 @@ kbd {
 }
 
 .workspace {
+  /* Column widths; each side folds to a 40px rail on its own. */
+  --nav-w: 200px;
+  --side-w: 260px;
   flex: 1;
   display: grid;
-  grid-template-columns: 200px 1fr 260px;
+  grid-template-columns: var(--nav-w) 1fr var(--side-w);
   min-height: 0;
+}
+
+.workspace.sheets-collapsed {
+  --nav-w: 40px;
+}
+
+.workspace.panel-collapsed {
+  --side-w: 40px;
 }
 
 /* Sheet navigator */
@@ -509,7 +520,8 @@ kbd {
 /* Narrow screens (iPad portrait): hide thumbnails column to save room */
 @media (max-width: 900px) {
   .workspace {
-    grid-template-columns: 140px 1fr 220px;
+    --nav-w: 140px;
+    --side-w: 220px;
   }
 }
 
@@ -769,7 +781,7 @@ button.danger {
 /* The sheet list is busier now; give it a bit more room on wide screens. */
 @media (min-width: 1300px) {
   .workspace {
-    grid-template-columns: 230px 1fr 260px;
+    --nav-w: 230px;
   }
 }
 
@@ -1251,6 +1263,39 @@ button.danger {
   white-space: nowrap;
 }
 
+/* PDF export tab */
+.pdf-export {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 640px;
+}
+
+.pdf-export-choices {
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 8px 12px 10px;
+  margin: 0;
+}
+
+.pdf-export-choices legend {
+  padding: 0 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.radio-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px; /* finger-sized on iPad */
+  font-size: 14px;
+}
+
+.radio-row .muted {
+  color: var(--muted);
+}
+
 /* First polish: visible field outlines and a consistent keyboard focus ring */
 .field input,
 .field textarea,
@@ -1438,14 +1483,20 @@ button.danger {
   color: var(--muted);
 }
 
-.workspace.sheets-collapsed {
-  grid-template-columns: 40px 1fr 260px;
+/* Side panel: fold button on top, rail when folded */
+.side-panel-header {
+  display: flex;
+  justify-content: flex-start;
+  padding: 4px 6px 0;
 }
 
-@media (max-width: 900px) {
-  .workspace.sheets-collapsed {
-    grid-template-columns: 40px 1fr 220px;
-  }
+.side-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 4px;
+  overflow: hidden;
 }
 
 /* Project name: a pencil says "tap to rename" */

@@ -259,7 +259,7 @@ function Thumbnail({ sheet }: { sheet: Sheet }) {
   );
 }
 
-function Chevron({ dir }: { dir: 'left' | 'right' }) {
+export function Chevron({ dir }: { dir: 'left' | 'right' }) {
   return (
     <svg
       width="16"

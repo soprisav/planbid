@@ -11,3 +11,11 @@ export const TILE = {
   /** Outline width. */
   outline: 0.045,
 };
+
+/** Device tag text size on paper, in points ("SPK-01" under the symbol). */
+export const TAG_SIZE = 6;
+/**
+ * Attribute letters (M, T, X, T2) on paper, in points. ANSI/J-STD-710 asks for
+ * text at least 3/32" tall, which is about 9 pt.
+ */
+export const ATTR_SIZE = 9;

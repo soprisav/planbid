@@ -6,16 +6,10 @@
 import { Circle, Group, Path, Rect, Text } from 'react-konva';
 import type { Device } from '../model/types';
 import { getSymbol, TILE_INK, type LoadedSymbol } from '../symbols/library';
-import { TILE } from '../symbols/tile';
+import { ATTR_SIZE, TAG_SIZE, TILE } from '../symbols/tile';
 import { COLORS } from './colors';
 
-/** Tag text size on paper, in points. */
-const TAG_SIZE = 6;
-/**
- * Attribute letters (M, T, X, T2) on paper, in points. ANSI/J-STD-710 asks for
- * text at least 3/32" tall, which is about 9 pt.
- */
-export const ATTR_SIZE = 9;
+// Keep in step with src/export/drawList.ts, which draws the same thing into PDFs.
 
 export function DeviceShapes({
   devices,

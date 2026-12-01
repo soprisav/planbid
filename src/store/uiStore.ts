@@ -109,6 +109,9 @@ interface UiState {
   /** Sheet list folded to a thin rail (starts folded on narrow screens). */
   sheetsCollapsed: boolean;
   setSheetsCollapsed: (collapsed: boolean) => void;
+  /** Right-hand panel (tools, properties, totals) folded to a thin rail. */
+  panelCollapsed: boolean;
+  setPanelCollapsed: (collapsed: boolean) => void;
   setTakeoffOpen: (open: boolean) => void;
   requestFit: () => void;
   reset: () => void;
@@ -140,6 +143,7 @@ const initial = {
   takeoffOpen: false,
   sheetsCollapsed:
     typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 900px)').matches,
+  panelCollapsed: false,
 };
 
 export const useUiStore = create<UiState>((set) => ({
@@ -162,6 +166,12 @@ export const useUiStore = create<UiState>((set) => ({
   pickCableType: (activeCableTypeId) => set({ activeCableTypeId, tool: 'cable', draft: [] }),
   setTakeoffOpen: (takeoffOpen) => set({ takeoffOpen }),
   setSheetsCollapsed: (sheetsCollapsed) => set({ sheetsCollapsed }),
+  setPanelCollapsed: (panelCollapsed) => set({ panelCollapsed }),
   requestFit: () => set((s) => ({ fitRequest: s.fitRequest + 1 })),
-  reset: () => set((s) => ({ ...initial, sheetsCollapsed: s.sheetsCollapsed })),
+  reset: () =>
+    set((s) => ({
+      ...initial,
+      sheetsCollapsed: s.sheetsCollapsed,
+      panelCollapsed: s.panelCollapsed,
+    })),
 }));

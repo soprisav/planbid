@@ -26,6 +26,7 @@ import type { CableType, Trade } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore } from '../store/uiStore';
 import { getSymbol, LIBRARIES } from '../symbols/library';
+import { PdfExportPanel } from './PdfExportPanel';
 import { SymbolIcon } from './SymbolIcon';
 
 const lookup: SymbolLookup = (id) => {
@@ -33,7 +34,7 @@ const lookup: SymbolLookup = (id) => {
   return s ? { def: s, techOptions: s.techOptions } : undefined;
 };
 
-type Tab = 'devices' | 'cables' | 'legend';
+type Tab = 'devices' | 'cables' | 'legend' | 'pdf';
 
 export function TakeoffView() {
   const open = useUiStore((s) => s.takeoffOpen);
@@ -113,6 +114,8 @@ export function TakeoffView() {
         )}
       </>
     );
+  } else if (tab === 'pdf') {
+    body = <PdfExportPanel project={project} />;
   } else {
     const l = legend(devices, runs, project.cableTypes, lookup);
     body = (
@@ -214,58 +217,62 @@ export function TakeoffView() {
             Close
           </button>
         </header>
-        <div className="takeoff-filters">
-          <Select
-            label="Sheet"
-            value={filter.sheetId}
-            onChange={(v) => set({ sheetId: v })}
-            options={[
-              ['all', 'All sheets'],
-              ...(activeSheetId ? [[activeSheetId, 'This sheet'] as [string, string]] : []),
-              ...project.sheets
-                .filter((s) => s.id !== activeSheetId)
-                .map((s): [string, string] => [s.id, s.name]),
-            ]}
-          />
-          <Select
-            label="Room"
-            value={filter.room}
-            onChange={(v) => set({ room: v })}
-            options={[
-              ['all', 'All rooms'],
-              ...rooms.map((r): [string, string] => [r, r === NONE ? 'No room' : r]),
-            ]}
-          />
-          <Select
-            label="System"
-            value={filter.system}
-            onChange={(v) => set({ system: v })}
-            options={[
-              ['all', 'All systems'],
-              ...systems.map((s): [string, string] => [s, s === NONE ? 'No system' : s]),
-            ]}
-          />
-          <Select
-            label="Trade"
-            value={filter.trade}
-            onChange={(v) => set({ trade: v as Trade | 'all' })}
-            options={[
-              ['all', 'All trades'],
-              ...LIBRARIES.map((l): [string, string] => [l.trade, l.name]),
-            ]}
-          />
-          {filtered && (
-            <button className="link-button" onClick={() => setFilter(NO_FILTER)}>
-              Clear filters
-            </button>
-          )}
-        </div>
+        {/* The PDF has its own sheet choice; room/system filters don't apply to drawings. */}
+        {tab !== 'pdf' && (
+          <div className="takeoff-filters">
+            <Select
+              label="Sheet"
+              value={filter.sheetId}
+              onChange={(v) => set({ sheetId: v })}
+              options={[
+                ['all', 'All sheets'],
+                ...(activeSheetId ? [[activeSheetId, 'This sheet'] as [string, string]] : []),
+                ...project.sheets
+                  .filter((s) => s.id !== activeSheetId)
+                  .map((s): [string, string] => [s.id, s.name]),
+              ]}
+            />
+            <Select
+              label="Room"
+              value={filter.room}
+              onChange={(v) => set({ room: v })}
+              options={[
+                ['all', 'All rooms'],
+                ...rooms.map((r): [string, string] => [r, r === NONE ? 'No room' : r]),
+              ]}
+            />
+            <Select
+              label="System"
+              value={filter.system}
+              onChange={(v) => set({ system: v })}
+              options={[
+                ['all', 'All systems'],
+                ...systems.map((s): [string, string] => [s, s === NONE ? 'No system' : s]),
+              ]}
+            />
+            <Select
+              label="Trade"
+              value={filter.trade}
+              onChange={(v) => set({ trade: v as Trade | 'all' })}
+              options={[
+                ['all', 'All trades'],
+                ...LIBRARIES.map((l): [string, string] => [l.trade, l.name]),
+              ]}
+            />
+            {filtered && (
+              <button className="link-button" onClick={() => setFilter(NO_FILTER)}>
+                Clear filters
+              </button>
+            )}
+          </div>
+        )}
         <div className="segmented takeoff-tabs" role="tablist">
           {(
             [
               ['devices', `Devices (${devices.reduce((n, d) => n + d.quantity, 0)})`],
               ['cables', `Cables (${runs.length})`],
               ['legend', 'Legend'],
+              ['pdf', 'PDF'],
             ] as const
           ).map(([id, label]) => (
             <button

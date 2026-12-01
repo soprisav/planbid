@@ -34,7 +34,8 @@ Vite + React + TypeScript · PDF.js (`pdfjs-dist`) for rendering · Konva (`reac
 the markup layer · Zustand for state · Vitest for tests · oxlint for linting · Prettier for
 formatting.
 
-`idb` (IndexedDB) for local projects, `fflate` for `.planbid` zip files. Planned: `pdf-lib` for flattened PDF export (M8). Add a dependency only when its milestone starts.
+`idb` (IndexedDB) for local projects, `fflate` for `.planbid` zip files, `pdf-lib` for marked-up PDF
+export (loaded on demand, only when someone exports). Add a dependency only when its milestone starts.
 
 ## Commands
 
@@ -65,6 +66,8 @@ src/
   symbols/     Library loader (import.meta.glob over /libraries), auto tag numbering
   panels/      Toolbar, sheet navigator, side panels, dialogs
   persistence/ IndexedDB (db.ts), autosave, .planbid file format (planbidFile.ts)
+  export/      PDF export: drawList.ts (pure: what to draw, in sheet space), legendPage.ts (pure:
+               legend/summary layout), pdfExport.ts (pdf-lib: copies pages, paints the draw list)
   app/         App shell; projects.ts = open/import/export/close orchestration
 libraries/     Symbol libraries: library.json + SVGs. Data, not code (see libraries/README.md).
 scripts/       Build helpers
@@ -154,7 +157,14 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
       J-STD-710 legend (symbols used, every letter explained, non-standard codes flagged).
       Every table downloads as CSV (`core/csv.ts`, Excel-safe). Report logic in
       `model/report.ts`, shared by screen and CSV.
-- [ ] **M8** Flattened PDF export (vector)
+- [x] **M8** Marked-up PDF export (Takeoff → PDF tab): the original sheets with devices, cables,
+      measurements and markups drawn on as vectors, plus legend + device/cable summary page(s) at
+      the end (11×17 landscape) and a "see last page" note bottom-left on sheets with devices/cables.
+      Sheets: with markups (default), this sheet, the sheet-list filter, or all. Drawing is in sheet
+      space under cm = inverse of the PDF.js viewport transform, so /Rotate is handled; the screen
+      overlay and `export/drawList.ts` must stay in step. SVG paths/arcs → cubics in
+      `core/svgPath.ts`. Verified on the 85-page pricing set incl. /Rotate 270 sheets.
+      Also: the right side panel folds to a rail, like the sheet list.
 - [ ] **M9** Polish: shortcuts, Pencil, 1000+ device performance, CONTRIBUTING, symbol guide
 
 v2+: catalog/price list import, symbol→product mapping, labor rules → BOM, D-Tools-friendly

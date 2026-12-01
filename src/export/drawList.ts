@@ -1,0 +1,498 @@
+/**
+ * What to draw on an exported sheet, as plain data: paths and text in sheet
+ * space (PDF points, y down, as displayed). It mirrors the on-screen overlay
+ * (viewer/*Shapes.tsx) without selection handles. Things that stay a fixed
+ * size on screen (cable lines, measurement labels) get a fixed size on paper.
+ *
+ * Pure: no PDF library, no DOM. Text width comes in through `measure`, so the
+ * same layout code runs in tests and in the real export.
+ */
+
+import { polygonCentroid, polylineMidpoint, type Point } from '../core/geometry';
+import { cloudArcSize, cloudPath, TEXT_LINE_HEIGHT, type Rect } from '../core/shapes';
+import { parseSvgPath, transformPath, type Matrix, type PathSeg } from '../core/svgPath';
+import { runLabel } from '../model/cable';
+import { measurementValue } from '../model/measure';
+import type { Device, Markup, Measurement, Project, Sheet } from '../model/types';
+import type { LoadedSymbol } from '../symbols/library';
+import { ATTR_SIZE, TAG_SIZE, TILE } from '../symbols/tile';
+
+export interface StrokeStyle {
+  color: string;
+  width: number;
+  dash?: number[];
+  round?: boolean; // round caps and joins
+}
+
+export type DrawOp =
+  | {
+      kind: 'path';
+      segs: PathSeg[];
+      stroke?: StrokeStyle;
+      fill?: string;
+      opacity?: number;
+      /** Multiply like a highlighter, so linework underneath stays black. */
+      multiply?: boolean;
+    }
+  | {
+      kind: 'text';
+      text: string;
+      /** Anchor on the baseline: left end, middle or right end per `align`. */
+      at: Point;
+      size: number;
+      bold: boolean;
+      color: string;
+      align: 'left' | 'center' | 'right';
+      /** Degrees clockwise (as on screen). */
+      rotation?: number;
+      opacity?: number;
+    };
+
+/** Width of a single line of text on paper, in points. */
+export type MeasureText = (text: string, size: number, bold: boolean) => number;
+
+/** The symbol fields drawing needs. */
+export type DrawableSymbol = Pick<LoadedSymbol, 'viewBox' | 'shapes' | 'look' | 'paperSize'>;
+export type SymbolSource = (id: string) => DrawableSymbol | undefined;
+
+/** Paper sizes for things drawn a constant size on screen. */
+export const PAPER = {
+  measureLine: 1,
+  measureText: 7,
+  cableLine: 1.5,
+  cableText: 6,
+};
+
+const MEASURE_COLOR = '#bf5700'; // COLORS.measure
+const TILE_INK = '#212529';
+const LABEL_INK = '#1d232b';
+const MISSING = '#868e96';
+
+/**
+ * Where the alphabetic baseline sits below the top of a line box, as a
+ * multiple of the font size. Konva centers text in its line box; Helvetica's
+ * baseline is about 0.27 em below the middle of the em box.
+ */
+export function baselineOffset(lineHeight: number): number {
+  return lineHeight / 2 + 0.27;
+}
+
+// ---------- small path builders ----------
+
+export function rectSegs(r: Rect, corner = 0): PathSeg[] {
+  if (corner <= 0) return polySegs(rectPoints(r), true);
+  const c = Math.min(corner, r.w / 2, r.h / 2);
+  const { x, y, w, h } = r;
+  return parseSvgPath(
+    `M${x + c} ${y} H${x + w - c} A${c} ${c} 0 0 1 ${x + w} ${y + c} ` +
+      `V${y + h - c} A${c} ${c} 0 0 1 ${x + w - c} ${y + h} ` +
+      `H${x + c} A${c} ${c} 0 0 1 ${x} ${y + h - c} V${y + c} A${c} ${c} 0 0 1 ${x + c} ${y} Z`,
+  );
+}
+
+function rectPoints(r: Rect): Point[] {
+  return [
+    { x: r.x, y: r.y },
+    { x: r.x + r.w, y: r.y },
+    { x: r.x + r.w, y: r.y + r.h },
+    { x: r.x, y: r.y + r.h },
+  ];
+}
+
+export function polySegs(points: readonly Point[], closed: boolean): PathSeg[] {
+  const segs: PathSeg[] = points.map((p, i) => ({ op: i === 0 ? 'M' : 'L', to: { ...p } }));
+  if (closed) segs.push({ op: 'Z' });
+  return segs;
+}
+
+export function circleSegs(c: Point, r: number): PathSeg[] {
+  return parseSvgPath(
+    `M${c.x - r} ${c.y} A${r} ${r} 0 1 0 ${c.x + r} ${c.y} A${r} ${r} 0 1 0 ${c.x - r} ${c.y} Z`,
+  );
+}
+
+/**
+ * A text label in a white box with a colored border. With `pointer`, `at` is
+ * the tip of a small pointer below the box (like a callout on a line);
+ * otherwise the box is centered on `at`.
+ */
+export function labelOps(
+  at: Point,
+  text: string,
+  o: { size: number; textColor: string; border: string; pointer: boolean },
+  measure: MeasureText,
+): DrawOp[] {
+  const pad = o.size * 0.35;
+  const w = measure(text, o.size, true) + pad * 2;
+  const h = o.size * 1.05 + pad * 2;
+  const ph = o.pointer ? o.size * 0.5 : 0;
+  const top = o.pointer ? at.y - ph - h : at.y - h / 2;
+  const left = at.x - w / 2;
+  const box: Point[] = [
+    { x: left, y: top },
+    { x: left + w, y: top },
+    { x: left + w, y: top + h },
+  ];
+  if (o.pointer) {
+    box.push({ x: at.x + ph * 0.8, y: top + h }, at, { x: at.x - ph * 0.8, y: top + h });
+  }
+  box.push({ x: left, y: top + h });
+  return [
+    {
+      kind: 'path',
+      segs: polySegs(box, true),
+      fill: '#ffffff',
+      stroke: { color: o.border, width: o.size * 0.1, round: true },
+    },
+    {
+      kind: 'text',
+      text,
+      at: { x: at.x, y: top + pad + o.size * 0.8 },
+      size: o.size,
+      bold: true,
+      color: o.textColor,
+      align: 'center',
+    },
+  ];
+}
+
+// ---------- markups ----------
+
+export function markupOps(m: Markup): DrawOp[] {
+  const { stroke, strokeWidth, opacity } = m.style;
+  const line: StrokeStyle = { color: stroke, width: strokeWidth };
+  switch (m.kind) {
+    case 'line':
+      return [
+        {
+          kind: 'path',
+          segs: polySegs(m.points, false),
+          stroke: { ...line, round: true },
+          opacity,
+        },
+      ];
+    case 'arrow': {
+      const [a, b] = m.points;
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      if (len === 0) return [];
+      const ux = (b.x - a.x) / len;
+      const uy = (b.y - a.y) / len;
+      const head = 4 + strokeWidth * 3; // as MarkupShapes
+      const half = head * 0.4;
+      const base = { x: b.x - ux * head, y: b.y - uy * head };
+      // Stop the shaft inside the head so a thick round cap can't poke past the tip.
+      const shaftEnd = { x: b.x - ux * head * 0.5, y: b.y - uy * head * 0.5 };
+      return [
+        {
+          kind: 'path',
+          segs: polySegs([a, shaftEnd], false),
+          stroke: { ...line, round: true },
+          opacity,
+        },
+        {
+          kind: 'path',
+          segs: polySegs(
+            [
+              b,
+              { x: base.x - uy * half, y: base.y + ux * half },
+              { x: base.x + uy * half, y: base.y - ux * half },
+            ],
+            true,
+          ),
+          fill: stroke,
+          stroke: { ...line, round: true },
+          opacity,
+        },
+      ];
+    }
+    case 'rect':
+      return [{ kind: 'path', segs: rectSegs(m.rect), stroke: line, opacity }];
+    case 'cloud':
+      return [
+        {
+          kind: 'path',
+          segs: parseSvgPath(cloudPath(m.rect, cloudArcSize(strokeWidth))),
+          stroke: { ...line, round: true },
+          opacity,
+        },
+      ];
+    case 'highlight':
+      return [
+        {
+          kind: 'path',
+          segs: rectSegs(m.rect),
+          fill: m.style.fill ?? stroke,
+          opacity,
+          multiply: true,
+        },
+      ];
+    case 'text': {
+      const step = m.fontSize * TEXT_LINE_HEIGHT;
+      const first = m.fontSize * baselineOffset(TEXT_LINE_HEIGHT);
+      return m.text.split('\n').flatMap((t, i): DrawOp[] =>
+        t
+          ? [
+              {
+                kind: 'text',
+                text: t,
+                at: { x: m.position.x, y: m.position.y + first + i * step },
+                size: m.fontSize,
+                bold: false,
+                color: stroke,
+                align: 'left',
+                opacity,
+              },
+            ]
+          : [],
+      );
+    }
+  }
+}
+
+// ---------- measurements ----------
+
+export function measurementOps(
+  m: Measurement,
+  sheet: Sheet,
+  denominator: number,
+  measure: MeasureText,
+): DrawOp[] {
+  if (m.points.length < 2) return [];
+  const closed = m.kind === 'area' && m.points.length >= 3;
+  const ops: DrawOp[] = [];
+  if (closed) {
+    ops.push({ kind: 'path', segs: polySegs(m.points, true), fill: MEASURE_COLOR, opacity: 0.12 });
+  }
+  ops.push({
+    kind: 'path',
+    segs: polySegs(m.points, closed),
+    stroke: { color: MEASURE_COLOR, width: PAPER.measureLine, round: true },
+  });
+  const text = measurementValue(m, sheet.scale, denominator).text;
+  const at = closed ? polygonCentroid(m.points) : polylineMidpoint(m.points);
+  ops.push(
+    ...labelOps(
+      at,
+      text,
+      {
+        size: PAPER.measureText,
+        textColor: MEASURE_COLOR,
+        border: MEASURE_COLOR,
+        pointer: !closed,
+      },
+      measure,
+    ),
+  );
+  return ops;
+}
+
+// ---------- cable runs ----------
+
+/** On screen a cable is 2.5 px wide; dash lengths keep their proportion to the line. */
+const CABLE_DASH_SCALE = PAPER.cableLine / 2.5;
+
+export function cableOps(
+  points: readonly Point[],
+  color: string,
+  dash: number[] | undefined,
+  text: string,
+  measure: MeasureText,
+): DrawOp[] {
+  if (points.length < 2) return [];
+  return [
+    {
+      kind: 'path',
+      segs: polySegs(points, false),
+      stroke: {
+        color,
+        width: PAPER.cableLine,
+        dash: dash?.map((d) => d * CABLE_DASH_SCALE),
+        round: true,
+      },
+    },
+    ...labelOps(
+      polylineMidpoint(points),
+      text,
+      { size: PAPER.cableText, textColor: LABEL_INK, border: color, pointer: true },
+      measure,
+    ),
+  ];
+}
+
+// ---------- devices ----------
+
+/**
+ * A symbol drawn at `center` (tile or white backing, then the icon), the same
+ * way DeviceShapes draws it. `size` overrides the symbol's paper size.
+ */
+export function symbolOps(
+  sym: DrawableSymbol,
+  center: Point,
+  rotation = 0,
+  size = sym.paperSize,
+): DrawOp[] {
+  const [vx, vy, vw, vh] = sym.viewBox;
+  const tile = sym.look.style === 'tile';
+  const s = (size * (tile ? TILE.icon : 1)) / Math.max(vw, vh);
+  const ink = sym.look.ink;
+  const ops: DrawOp[] = [];
+  if (tile) {
+    ops.push({
+      kind: 'path',
+      segs: rectSegs(
+        { x: center.x - size / 2, y: center.y - size / 2, w: size, h: size },
+        size * TILE.corner,
+      ),
+      fill: sym.look.fill ?? undefined,
+      stroke: { color: TILE_INK, width: size * TILE.outline },
+    });
+  } else {
+    // White backing so the symbol reads on top of busy linework.
+    ops.push({ kind: 'path', segs: circleSegs(center, size / 2), fill: '#ffffff', opacity: 0.85 });
+  }
+  // Symbol space → sheet: move the viewBox center to the origin, scale, rotate, place.
+  const rad = (rotation * Math.PI) / 180;
+  const cos = Math.cos(rad) * s;
+  const sin = Math.sin(rad) * s;
+  const ox = vx + vw / 2;
+  const oy = vy + vh / 2;
+  const m: Matrix = [
+    cos,
+    sin,
+    -sin,
+    cos,
+    center.x - (cos * ox - sin * oy),
+    center.y - (sin * ox + cos * oy),
+  ];
+  for (const sh of sym.shapes) {
+    if (sh.kind === 'path') {
+      if (!sh.fill && !sh.stroke) continue;
+      ops.push({
+        kind: 'path',
+        segs: transformPath(parseSvgPath(sh.d), m),
+        fill: sh.fill ? ink : undefined,
+        stroke: sh.stroke ? { color: ink, width: sh.strokeWidth * s, round: true } : undefined,
+      });
+    } else {
+      ops.push({
+        kind: 'text',
+        text: sh.text,
+        at: { x: m[0] * sh.x + m[2] * sh.y + m[4], y: m[1] * sh.x + m[3] * sh.y + m[5] },
+        size: sh.fontSize * s,
+        bold: sh.bold,
+        color: ink,
+        align: 'center',
+        rotation,
+      });
+    }
+  }
+  return ops;
+}
+
+export function deviceOps(d: Device, sym: DrawableSymbol | undefined): DrawOp[] {
+  const p = d.position;
+  if (!sym) {
+    return [
+      {
+        kind: 'path',
+        segs: circleSegs(p, 8),
+        stroke: { color: MISSING, width: 1, dash: [2, 2] },
+      },
+      {
+        kind: 'text',
+        text: '?',
+        at: { x: p.x, y: p.y + 7 * 0.3 },
+        size: 7,
+        bold: false,
+        color: MISSING,
+        align: 'center',
+      },
+    ];
+  }
+  const ops = symbolOps(sym, p, d.rotation);
+  const tile = sym.look.style === 'tile';
+  const color = tile ? TILE_INK : sym.look.ink;
+  const half = sym.paperSize / 2;
+  const gap = 0.8;
+  const base = ATTR_SIZE * baselineOffset(1);
+  const top = p.y - half - ATTR_SIZE * 0.55 + base;
+  const bottom = p.y + half - ATTR_SIZE * 0.4 + base;
+  const attr = (text: string, x: number, y: number, align: 'left' | 'right') => {
+    if (text)
+      ops.push({ kind: 'text', text, at: { x, y }, size: ATTR_SIZE, bold: false, color, align });
+  };
+  // Letters never rotate with the symbol, so they stay readable.
+  attr(d.attrs.mount, p.x - half - gap, top, 'right');
+  attr(d.attrs.tech, p.x + half + gap, top, 'left');
+  attr(d.attrs.ref, p.x - half - gap, bottom, 'right');
+  attr(d.attrs.tech2, p.x + half + gap, bottom, 'left');
+  if (d.tag) {
+    const below = d.attrs.ref || d.attrs.tech2 ? ATTR_SIZE * 0.9 : 1.5;
+    ops.push({
+      kind: 'text',
+      text: d.quantity > 1 ? `${d.tag} ×${d.quantity}` : d.tag,
+      at: { x: p.x, y: p.y + half + below + TAG_SIZE * baselineOffset(1) },
+      size: TAG_SIZE,
+      bold: true,
+      color,
+      align: 'center',
+    });
+  }
+  return ops;
+}
+
+// ---------- a whole sheet ----------
+
+/** Everything on one sheet, in the overlay's drawing order. */
+export function sheetOps(
+  project: Project,
+  sheet: Sheet,
+  symbols: SymbolSource,
+  measure: MeasureText,
+): DrawOp[] {
+  const on = <T extends { sheetId: string }>(xs: readonly T[]) =>
+    xs.filter((x) => x.sheetId === sheet.id);
+  const ops: DrawOp[] = [];
+  for (const m of on(project.markups)) ops.push(...markupOps(m));
+  for (const m of on(project.measurements)) {
+    ops.push(...measurementOps(m, sheet, project.settings.lengthDenominator, measure));
+  }
+  for (const r of on(project.cableRuns)) {
+    const type = project.cableTypes.find((t) => t.id === r.cableTypeId);
+    ops.push(
+      ...cableOps(
+        r.points,
+        type?.color ?? '#495057',
+        type?.dash,
+        runLabel(r, sheet.scale),
+        measure,
+      ),
+    );
+  }
+  for (const d of on(project.devices)) ops.push(...deviceOps(d, symbols(d.symbolId)));
+  return ops;
+}
+
+/** Whether a sheet has anything drawn on it. */
+export function sheetHasMarkup(project: Project, sheetId: string): boolean {
+  const has = (xs: readonly { sheetId: string }[]) => xs.some((x) => x.sheetId === sheetId);
+  return (
+    has(project.devices) ||
+    has(project.cableRuns) ||
+    has(project.markups) ||
+    has(project.measurements)
+  );
+}
+
+/** A small boxed note in the sheet's bottom-left corner (away from the title block). */
+export function cornerNoteOps(sheet: Sheet, text: string, measure: MeasureText): DrawOp[] {
+  const size = 8;
+  const w = measure(text, size, true) + size * 0.7;
+  const inset = Math.min(24, sheet.width * 0.02, sheet.height * 0.02);
+  return labelOps(
+    { x: inset + w / 2, y: sheet.height - inset - size * 0.875 },
+    text,
+    { size, textColor: LABEL_INK, border: LABEL_INK, pointer: false },
+    measure,
+  );
+}
