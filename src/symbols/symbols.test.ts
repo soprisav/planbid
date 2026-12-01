@@ -57,7 +57,7 @@ describe('bundled libraries', () => {
     const ids = LIBRARIES.map((l) => l.id);
     expect(ids).toEqual(['av', 'electrical']);
     expect(LIBRARIES[0].symbols.length).toBeGreaterThanOrEqual(13);
-    expect(LIBRARIES[1].symbols.length).toBeGreaterThanOrEqual(8);
+    expect(LIBRARIES[1].symbols.length).toBeGreaterThanOrEqual(23);
   });
   it('cover the symbols in the project brief', () => {
     for (const id of [

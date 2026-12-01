@@ -18,12 +18,57 @@
       "defaultSystem": "Power"
     },
     {
+      "id": "electrical.quad-receptacle",
+      "name": "Quad receptacle",
+      "category": "Power",
+      "svg": "quad-receptacle.svg",
+      "tagPrefix": "QREC",
+      "defaultLaborHours": 0.75,
+      "defaultSystem": "Power"
+    },
+    {
       "id": "electrical.gfci-receptacle",
       "name": "GFCI receptacle",
       "category": "Power",
       "svg": "gfci-receptacle.svg",
       "tagPrefix": "GFI",
       "defaultLaborHours": 0.6,
+      "defaultSystem": "Power"
+    },
+    {
+      "id": "electrical.wp-receptacle",
+      "name": "Weatherproof receptacle (WP)",
+      "category": "Power",
+      "svg": "wp-receptacle.svg",
+      "tagPrefix": "WP",
+      "defaultLaborHours": 0.75,
+      "defaultSystem": "Power"
+    },
+    {
+      "id": "electrical.usb-receptacle",
+      "name": "USB receptacle",
+      "category": "Power",
+      "svg": "usb-receptacle.svg",
+      "tagPrefix": "USB",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Power"
+    },
+    {
+      "id": "electrical.floor-receptacle",
+      "name": "Floor receptacle",
+      "category": "Power",
+      "svg": "floor-receptacle.svg",
+      "tagPrefix": "FREC",
+      "defaultLaborHours": 1.5,
+      "defaultSystem": "Power"
+    },
+    {
+      "id": "electrical.240v-receptacle",
+      "name": "240V receptacle (dryer / range)",
+      "category": "Power",
+      "svg": "240v-receptacle.svg",
+      "tagPrefix": "R240",
+      "defaultLaborHours": 1,
       "defaultSystem": "Power"
     },
     {
@@ -54,12 +99,39 @@
       "defaultSystem": "Lighting"
     },
     {
+      "id": "electrical.switch-3way",
+      "name": "3-way switch",
+      "category": "Lighting",
+      "svg": "switch-3way.svg",
+      "tagPrefix": "SW3",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Lighting"
+    },
+    {
+      "id": "electrical.switch-4way",
+      "name": "4-way switch",
+      "category": "Lighting",
+      "svg": "switch-4way.svg",
+      "tagPrefix": "SW4",
+      "defaultLaborHours": 0.6,
+      "defaultSystem": "Lighting"
+    },
+    {
       "id": "electrical.dimmer",
       "name": "Dimmer",
       "category": "Lighting",
       "svg": "dimmer.svg",
       "tagPrefix": "DIM",
       "defaultLaborHours": 0.5,
+      "defaultSystem": "Lighting"
+    },
+    {
+      "id": "electrical.occupancy-switch",
+      "name": "Occupancy sensor switch",
+      "category": "Lighting",
+      "svg": "occupancy-switch.svg",
+      "tagPrefix": "OS",
+      "defaultLaborHours": 0.6,
       "defaultSystem": "Lighting"
     },
     {
@@ -79,6 +151,69 @@
       "tagPrefix": "CAN",
       "defaultLaborHours": 0.75,
       "defaultSystem": "Lighting"
+    },
+    {
+      "id": "electrical.wall-sconce",
+      "name": "Wall sconce",
+      "category": "Lighting",
+      "svg": "wall-sconce.svg",
+      "tagPrefix": "SC",
+      "defaultLaborHours": 0.75,
+      "defaultSystem": "Lighting"
+    },
+    {
+      "id": "electrical.undercabinet-light",
+      "name": "Under-cabinet light",
+      "category": "Lighting",
+      "svg": "undercabinet-light.svg",
+      "tagPrefix": "UC",
+      "defaultLaborHours": 1,
+      "defaultSystem": "Lighting"
+    },
+    {
+      "id": "electrical.ceiling-fan",
+      "name": "Ceiling fan",
+      "category": "Lighting",
+      "svg": "ceiling-fan.svg",
+      "tagPrefix": "FAN",
+      "defaultLaborHours": 1.5,
+      "defaultSystem": "Lighting"
+    },
+    {
+      "id": "electrical.exhaust-fan",
+      "name": "Exhaust fan",
+      "category": "Lighting",
+      "svg": "exhaust-fan.svg",
+      "tagPrefix": "EF",
+      "defaultLaborHours": 1.5,
+      "defaultSystem": "Lighting"
+    },
+    {
+      "id": "electrical.smoke-detector",
+      "name": "Smoke detector",
+      "category": "Life safety",
+      "svg": "smoke-detector.svg",
+      "tagPrefix": "SD",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Life safety"
+    },
+    {
+      "id": "electrical.co-detector",
+      "name": "CO detector",
+      "category": "Life safety",
+      "svg": "co-detector.svg",
+      "tagPrefix": "CO",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Life safety"
+    },
+    {
+      "id": "electrical.smoke-co-detector",
+      "name": "Smoke / CO detector",
+      "category": "Life safety",
+      "svg": "smoke-co-detector.svg",
+      "tagPrefix": "SDCO",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Life safety"
     }
   ]
 }
