@@ -104,6 +104,9 @@ interface UiState {
   setTextEdit: (t: TextEdit | null) => void;
   /** Pick a cable type and switch to the Cable tool. */
   pickCableType: (id: Id) => void;
+  /** The Takeoff (reports, legend, CSV) window. */
+  takeoffOpen: boolean;
+  setTakeoffOpen: (open: boolean) => void;
   requestFit: () => void;
   reset: () => void;
 }
@@ -131,6 +134,7 @@ const initial = {
   } as MarkupDefaults,
   textEdit: null as TextEdit | null,
   activeCableTypeId: null as Id | null,
+  takeoffOpen: false,
 };
 
 export const useUiStore = create<UiState>((set) => ({
@@ -151,6 +155,7 @@ export const useUiStore = create<UiState>((set) => ({
   setMarkupDefaults: (patch) => set((s) => ({ markupDefaults: { ...s.markupDefaults, ...patch } })),
   setTextEdit: (textEdit) => set({ textEdit }),
   pickCableType: (activeCableTypeId) => set({ activeCableTypeId, tool: 'cable', draft: [] }),
+  setTakeoffOpen: (takeoffOpen) => set({ takeoffOpen }),
   requestFit: () => set((s) => ({ fitRequest: s.fitRequest + 1 })),
   reset: () => set(initial),
 }));

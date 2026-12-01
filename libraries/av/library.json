@@ -181,6 +181,7 @@
     {
       "id": "av.microphone",
       "name": "Microphone",
+      "short": "Mic",
       "category": "Audio / Video",
       "svg": "microphone.svg",
       "tagPrefix": "MIC",
@@ -581,6 +582,7 @@
     {
       "id": "av.thermostat",
       "name": "Thermostat",
+      "short": "T-stat",
       "category": "Environmental",
       "svg": "thermostat.svg",
       "tagPrefix": "TSTAT",
@@ -591,6 +593,7 @@
     {
       "id": "av.humidistat",
       "name": "Humidistat",
+      "short": "H-stat",
       "category": "Environmental",
       "svg": "humidistat.svg",
       "tagPrefix": "HSTAT",

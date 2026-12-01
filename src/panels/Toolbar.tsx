@@ -108,6 +108,12 @@ export function Toolbar({ onOpen }: { onOpen: (file: File) => void }) {
           >
             Export
           </button>
+          <button
+            onClick={() => useUiStore.getState().setTakeoffOpen(true)}
+            title="Device counts, cable footage, legend and CSV export"
+          >
+            Takeoff
+          </button>
           <SaveIndicator />
         </>
       )}
@@ -131,16 +137,23 @@ export function Toolbar({ onOpen }: { onOpen: (file: File) => void }) {
             })}
           </div>
           <div className="toolbar-group" role="group" aria-label="History">
-            <button onClick={undo} disabled={!canUndo} title={`Undo (${MOD}Z)`} aria-label="Undo">
-              ↶
+            <button
+              className="icon-tool"
+              onClick={undo}
+              disabled={!canUndo}
+              title={`Undo (${MOD}Z)`}
+              aria-label="Undo"
+            >
+              <UndoIcon />
             </button>
             <button
+              className="icon-tool"
               onClick={redo}
               disabled={!canRedo}
               title={`Redo (${MOD}${isMac ? '⇧Z' : 'Y'})`}
               aria-label="Redo"
             >
-              ↷
+              <UndoIcon flip />
             </button>
           </div>
           <div className="toolbar-group" role="group" aria-label="Zoom">
@@ -206,5 +219,26 @@ function SaveIndicator() {
     <span className="save-status" aria-live="polite" title="Saved in this browser">
       {text}
     </span>
+  );
+}
+
+/** Curved arrow back (undo) or, flipped, forward (redo). */
+function UndoIcon({ flip = false }: { flip?: boolean }) {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      style={flip ? { transform: 'scaleX(-1)' } : undefined}
+    >
+      <path d="M9 14 4 9l5-5" />
+      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+    </svg>
   );
 }

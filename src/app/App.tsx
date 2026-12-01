@@ -18,6 +18,7 @@ import { zoomActiveBy } from '../viewer/viewActions';
 import { ProjectFormatError } from '../model/migrations';
 import type { MarkupKind } from '../model/types';
 import { StartScreen } from '../panels/StartScreen';
+import { TakeoffView } from '../panels/TakeoffView';
 import { useSaveStatus } from '../persistence/autosave';
 import { openFile, openSavedProject, UserError } from './projects';
 
@@ -105,6 +106,7 @@ export function App() {
       )}
       {loading && <div className="loading-overlay">{loading}</div>}
       <CalibrateDialog />
+      <TakeoffView />
     </div>
   );
 }
@@ -125,7 +127,7 @@ function useKeyboardShortcuts() {
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e) || e.altKey) return;
       const ui = useUiStore.getState();
-      if (ui.pendingCalibration) return;
+      if (ui.pendingCalibration || ui.takeoffOpen) return;
       const store = useProjectStore.getState();
       const project = store.project;
       if (!project) return;
