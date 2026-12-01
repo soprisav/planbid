@@ -166,6 +166,11 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
       `core/svgPath.ts`. Verified on the 85-page pricing set incl. /Rotate 270 sheets.
       Also: the right side panel folds to a rail, like the sheet list.
 - [ ] **M9** Polish: shortcuts, Pencil, 1000+ device performance, CONTRIBUTING, symbol guide
+  - [x] Performance: shape layers are memoized on stable per-sheet lists, so panning doesn't
+        re-render shapes. Production, whole sheet in view: 1,500 devices + 300 runs pan/zoom at
+        60 fps (was 14/12); 3,000 devices pan 60, zoom ~42. Keep new overlay props stable
+        (no per-render arrays/objects) or the memo breaks. Re-measure with a build made with
+        `VITE_PERF_HOOK=1` (exposes `window.__planbid` stores for scripts).
 
 v2+: catalog/price list import, symbol→product mapping, labor rules → BOM, D-Tools-friendly
 export, custom symbol uploads, shareable library packs, optional privacy-respecting sync.
