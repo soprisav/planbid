@@ -5,6 +5,7 @@
 
 import { parseSymbolSvg, type ParsedSymbol } from '../core/svgShapes';
 import type { DeviceAttrs, SymbolDef, Trade } from '../model/types';
+import { TILE_DEFAULT_FILL, TILE_INK } from './tile';
 
 interface LibraryJson {
   id: string;
@@ -78,10 +79,9 @@ export const MOUNT_OPTIONS = [
 const ATTR_KEYS = ['mount', 'tech', 'ref', 'tech2'] as const;
 const ATTR_TEXT = /^[A-Z0-9/'".-]{0,8}$/;
 
-/** Dark ink for icons on colored tiles, and the tile outline. */
-export const TILE_INK = '#212529';
-/** Tile fill for a category with no color set. */
-export const TILE_DEFAULT_FILL = '#dee2e6';
+// Re-exported for existing imports; they live in tile.ts so drawing code can
+// use them without loading (and validating) every library.
+export { TILE_DEFAULT_FILL, TILE_INK };
 const LINE_DEFAULT_COLOR = '#495057';
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -133,12 +133,14 @@ export function buildLibraries(
         if (seen.has(s.id)) throw new Error(`Duplicate symbol id "${s.id}"`);
         seen.add(s.id);
         const svg = svgs[`${folder}/${s.svg}`];
-        if (svg === undefined) throw new Error(`${lib.id}: missing ${s.svg} for "${s.id}"`);
+        if (svg === undefined) {
+          throw new Error(`${folder.slice(1)}/library.json: no file ${s.svg} for "${s.id}"`);
+        }
         let parsed: ParsedSymbol;
         try {
           parsed = parseSymbolSvg(svg);
         } catch (e) {
-          throw new Error(`${lib.id}/${s.svg}: ${(e as Error).message}`);
+          throw new Error(`${folder.slice(1)}/${s.svg}: ${(e as Error).message}`);
         }
         const defaultAttrs: DeviceAttrs = { mount: '', tech: '', ref: '', tech2: '' };
         for (const [k, v] of Object.entries(s.attrs ?? {})) {

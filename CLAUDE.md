@@ -68,7 +68,8 @@ src/
   persistence/ IndexedDB (db.ts), autosave, .planbid file format (planbidFile.ts)
   export/      PDF export: drawList.ts (pure: what to draw, in sheet space), legendPage.ts (pure:
                legend/summary layout), pdfExport.ts (pdf-lib: copies pages, paints the draw list)
-  app/         App shell; projects.ts = open/import/export/close orchestration
+  catalog/     Symbol catalog page (symbols.html): every symbol, palette/plan/4× size
+  app/         App shell; projects.ts = open/import/export/close orchestration; shortcuts.ts
 libraries/     Symbol libraries: library.json + SVGs. Data, not code (see libraries/README.md).
 scripts/       Build helpers
 ```
@@ -176,6 +177,10 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
         nudge the selected device/markup 1 px (Shift 10 px) as one undo step per burst, or pan
         with nothing selected. Cmd/Ctrl+D duplicates a device (next tag, two widths right) or
         markup (`model/duplicate.ts`, `tools/editSelection.ts`).
+  - [x] Docs: README refreshed, CONTRIBUTING.md (ground rules, setup, conventions, PRs),
+        libraries/README.md is a step-by-step symbol guide. Symbol catalog page at
+        `/symbols.html` (second Vite entry); a broken library shows its file and reason there.
+        Tile colors live in `symbols/tile.ts` so drawing code never loads the libraries.
 
 v2+: catalog/price list import, symbol→product mapping, labor rules → BOM, D-Tools-friendly
 export, custom symbol uploads, shareable library packs, optional privacy-respecting sync.

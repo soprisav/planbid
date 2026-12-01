@@ -1,0 +1,163 @@
+:root {
+  --accent: #bf5700;
+  --ink: #22272e;
+  --muted: #667080;
+  --border: #dee2e6;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  color: var(--ink);
+  background: #f4f5f7;
+}
+
+body {
+  margin: 0;
+}
+
+.catalog {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 20px 60px;
+}
+
+.catalog-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-end;
+  justify-content: space-between;
+  border-bottom: 3px solid var(--accent);
+  padding-bottom: 16px;
+}
+
+.catalog-header h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px;
+  font-size: 26px;
+}
+
+.catalog-header p {
+  margin: 0;
+  max-width: 720px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.catalog-header input {
+  min-width: 260px;
+  padding: 8px 12px;
+  border: 1px solid #adb5bd;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+h2 {
+  margin: 28px 0 4px;
+  font-size: 20px;
+}
+
+h3 {
+  margin: 16px 0 8px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.muted {
+  color: var(--muted);
+  font-weight: normal;
+}
+
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 10px;
+}
+
+.catalog-card {
+  display: flex;
+  gap: 14px;
+  padding: 12px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.catalog-card:target {
+  outline: 3px solid var(--accent);
+}
+
+.catalog-previews {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex: none;
+}
+
+.catalog-previews figure {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin: 0;
+}
+
+.catalog-previews figcaption {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* "On plan": a faint drawing grid behind the real-size symbol. */
+.catalog-previews .on-plan > svg {
+  padding: 8px;
+  background-color: #fff;
+  background-image:
+    linear-gradient(#e9ecef 1px, transparent 1px),
+    linear-gradient(90deg, #e9ecef 1px, transparent 1px);
+  background-size: 8px 8px;
+  border: 1px solid var(--border);
+}
+
+.catalog-info {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  font-size: 13px;
+  min-width: 0;
+}
+
+.catalog-info strong {
+  font-size: 15px;
+}
+
+.catalog-info code {
+  font-size: 12px;
+  color: #495057;
+}
+
+.catalog-info details {
+  margin-top: 4px;
+}
+
+.catalog-info ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.catalog-error {
+  margin-top: 20px;
+  padding: 14px 16px;
+  border: 1px solid #ffa8a8;
+  border-radius: 8px;
+  background: #fff5f5;
+  color: #c92a2a;
+}
+
+.catalog-error p {
+  margin: 8px 0 0;
+  color: var(--ink);
+}

@@ -1,7 +1,17 @@
 import type { DeviceAttrs } from '../model/types';
 import type { LoadedSymbol } from '../symbols/library';
-import { TILE_INK } from '../symbols/library';
-import { TILE } from '../symbols/tile';
+import { TILE, TILE_INK } from '../symbols/tile';
+
+/** The outline is a little heavier than on the sheet, as the icon is drawn small. */
+const OUTLINE_BOOST = 1.4;
+/** Room around the tile for the corner letters, as a fraction of the symbol size. */
+const PAD = TILE.outline * OUTLINE_BOOST + 0.08;
+/**
+ * How much bigger the whole icon is than the symbol itself (letter room on
+ * each side). Size an icon at `paperSize × ICON_FRAME` to draw the symbol at
+ * its true size.
+ */
+export const ICON_FRAME = 1 + 2 * PAD;
 
 /**
  * A symbol drawn as inline SVG (palette buttons, lists), matching how it looks
@@ -24,9 +34,9 @@ export function SymbolIcon({
   const cy = vy + vh / 2;
   // Tiles fill the box, with the icon scaled down about the center.
   const iconScale = tile ? TILE.icon : 1;
-  const outline = side * TILE.outline * 1.4; // a little heavier, as the icon is drawn small
+  const outline = side * TILE.outline * OUTLINE_BOOST;
   // Letters sit over the tile's corners with a white halo, so the icon stays compact.
-  const pad = outline + side * 0.08;
+  const pad = side * PAD;
   const fs = side * 0.38;
   const letter = (text: string, x: number, y: number, anchor: 'start' | 'end') =>
     text ? (

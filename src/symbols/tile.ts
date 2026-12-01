@@ -19,3 +19,8 @@ export const TAG_SIZE = 6;
  * text at least 3/32" tall, which is about 9 pt.
  */
 export const ATTR_SIZE = 9;
+
+/** Dark ink for icons on colored tiles, and the tile outline. */
+export const TILE_INK = '#212529';
+/** Tile fill for a category with no color set. */
+export const TILE_DEFAULT_FILL = '#dee2e6';

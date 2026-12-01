@@ -15,7 +15,7 @@ import { runLabel } from '../model/cable';
 import { measurementValue } from '../model/measure';
 import type { Device, Markup, Measurement, Project, Sheet } from '../model/types';
 import type { LoadedSymbol } from '../symbols/library';
-import { ATTR_SIZE, TAG_SIZE, TILE } from '../symbols/tile';
+import { ATTR_SIZE, TAG_SIZE, TILE, TILE_INK } from '../symbols/tile';
 
 export interface StrokeStyle {
   color: string;
@@ -64,7 +64,6 @@ export const PAPER = {
 };
 
 const MEASURE_COLOR = '#bf5700'; // COLORS.measure
-const TILE_INK = '#212529';
 const LABEL_INK = '#1d232b';
 const MISSING = '#868e96';
 
