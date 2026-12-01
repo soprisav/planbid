@@ -930,3 +930,72 @@ button.danger {
   font-weight: normal;
   gap: 6px;
 }
+
+/* M4: markup panel and in-place text editor */
+
+.markup-kinds {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.markup-kinds button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 2px;
+  font-size: 12px;
+}
+
+.markup-kinds svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.markup-kinds button.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.swatch {
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.swatch.active {
+  box-shadow: 0 0 0 2px var(--text);
+}
+
+.text-editor {
+  position: absolute;
+  z-index: 5;
+  margin: 0;
+  padding: 0 2px;
+  border: 1.5px dashed #e8590c;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.9);
+  font-family: Helvetica, Arial, sans-serif;
+  resize: none;
+  overflow: hidden;
+  outline: none;
+  white-space: pre;
+  /* Match the canvas text: its top-left sits on the stored position. */
+  transform: translate(-3.5px, -1.5px);
+}

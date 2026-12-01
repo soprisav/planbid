@@ -7,7 +7,12 @@ import { useSaveStatus } from '../persistence/autosave';
 import { zoomActiveBy } from '../viewer/viewActions';
 
 const TOOLS: { id: ToolId; label: string; key: string; title: string }[] = [
-  { id: 'select', label: 'Select', key: 'V', title: 'Select and edit measurements; drag to pan' },
+  {
+    id: 'select',
+    label: 'Select',
+    key: 'V',
+    title: 'Select and edit measurements, devices and markups; drag to pan',
+  },
   {
     id: 'calibrate',
     label: 'Calibrate',
@@ -22,6 +27,12 @@ const TOOLS: { id: ToolId; label: string; key: string; title: string }[] = [
     label: 'Symbols',
     key: 'S',
     title: 'Place device symbols (pick one in the panel)',
+  },
+  {
+    id: 'markup',
+    label: 'Markup',
+    key: 'M',
+    title: 'Clouds, arrows, lines, boxes, text and highlights (pick one in the panel)',
   },
 ];
 

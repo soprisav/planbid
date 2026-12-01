@@ -16,7 +16,15 @@ import {
   projectNameFromFile,
   type PageSize,
 } from '../model/factories';
-import type { Device, Id, Measurement, PdfDocumentRef, Project, SheetScale } from '../model/types';
+import type {
+  Device,
+  Id,
+  Markup,
+  Measurement,
+  PdfDocumentRef,
+  Project,
+  SheetScale,
+} from '../model/types';
 import { emptyHistory, record, redo, undo, type History } from './history';
 
 interface ProjectState {
@@ -44,6 +52,13 @@ interface ProjectState {
   removeDevice: (id: Id) => void;
   /** Move one vertex. `live` skips the undo snapshot (use after `checkpoint`). */
   moveMeasurementPoint: (id: Id, index: number, p: Point, live?: boolean) => void;
+  addMarkup: (m: Markup) => void;
+  /**
+   * Change a markup: `fn` gets the current markup and returns the new one.
+   * `live` skips the undo snapshot (use after `checkpoint`, e.g. while dragging).
+   */
+  editMarkup: (id: Id, fn: (m: Markup) => Markup, live?: boolean) => void;
+  removeMarkup: (id: Id) => void;
 
   /** Record an undo snapshot now (start of a drag). */
   checkpoint: () => void;
@@ -181,6 +196,29 @@ export const useProjectStore = create<ProjectState>((set, get) => {
           ),
         }),
         { history: !live },
+      ),
+
+    addMarkup: (m) => update((p) => ({ ...p, markups: [...p.markups, m] })),
+
+    editMarkup: (id, fn, live = false) =>
+      update(
+        (p) => {
+          const i = p.markups.findIndex((m) => m.id === id);
+          if (i < 0) return p;
+          const next = fn(p.markups[i]);
+          if (next === p.markups[i]) return p;
+          const markups = [...p.markups];
+          markups[i] = { ...next, id };
+          return { ...p, markups };
+        },
+        { history: !live },
+      ),
+
+    removeMarkup: (id) =>
+      update((p) =>
+        p.markups.some((m) => m.id === id)
+          ? { ...p, markups: p.markups.filter((m) => m.id !== id) }
+          : p,
       ),
 
     checkpoint: () => {

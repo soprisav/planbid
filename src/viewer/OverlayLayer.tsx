@@ -12,8 +12,10 @@ import type { MeasurementKind, Sheet } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore } from '../store/uiStore';
 import { constrainPoint } from '../tools/drawTools';
+import { draftMarkup } from '../tools/markupTool';
 import { COLORS } from './colors';
 import { DeviceShapes } from './DeviceShapes';
+import { MarkupShape, MarkupShapes } from './MarkupShapes';
 
 interface Props {
   sheet: Sheet;
@@ -32,6 +34,11 @@ const KIND_FOR_TOOL: Record<string, MeasurementKind> = {
 export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
   const measurements = useProjectStore((s) => s.project?.measurements);
   const devices = useProjectStore((s) => s.project?.devices);
+  const markups = useProjectStore((s) => s.project?.markups);
+  const editingTextId = useUiStore((s) => s.textEdit?.markupId ?? null);
+  // Re-render the preview when the markup style or kind changes mid-draw.
+  useUiStore((s) => s.markupDefaults);
+  useUiStore((s) => s.markupKind);
   const denominator = useProjectStore((s) => s.project?.settings.lengthDenominator ?? 8);
   const tool = useUiStore((s) => s.tool);
   const draft = useUiStore((s) => s.draft);
@@ -46,7 +53,15 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
 
   // The shape being drawn, plus a rubber band to the cursor.
   let preview: React.ReactNode = null;
-  if (draft.length > 0) {
+  if (tool === 'markup' && draft.length > 0) {
+    const m = cursor ? draftMarkup(sheet.id, draft[0], cursor, shiftHeld) : null;
+    preview = (
+      <>
+        {m && <MarkupShape m={m} zoom={view.zoom} selected={false} dashed />}
+        <Dot p={draft[0]} k={k} color={COLORS.selected} large={false} />
+      </>
+    );
+  } else if (draft.length > 0) {
     const kind = KIND_FOR_TOOL[tool] ?? 'length';
     const points = cursor ? [...draft, constrainPoint(cursor, shiftHeld)] : draft;
     const color = tool === 'calibrate' ? COLORS.calibrate : COLORS.measure;
@@ -68,6 +83,12 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
     <Stage className="overlay-layer" width={size.width} height={size.height} listening={false}>
       <Layer>
         <Group x={view.x} y={view.y} scaleX={view.zoom} scaleY={view.zoom}>
+          <MarkupShapes
+            markups={(markups ?? []).filter((m) => m.sheetId === sheet.id)}
+            zoom={view.zoom}
+            selectedId={selectedId}
+            hiddenId={editingTextId}
+          />
           {onSheet.map((m) => {
             const selected = m.id === selectedId;
             return (

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createMeasurement } from '../model/factories';
+import { createTwoPointMarkup, markupStyle, translateMarkup } from '../model/markup';
 import { emptyHistory, record, redo, undo } from './history';
 import { useProjectStore } from './projectStore';
 
@@ -123,5 +124,53 @@ describe('devices', () => {
     for (let x = 11; x <= 30; x++) store().moveDevice('dev-1', { x, y: 10 }, true);
     store().undo();
     expect(store().project!.devices[0].position.x).toBe(10);
+  });
+});
+
+describe('markups', () => {
+  const doc = { id: 'd', fileName: 'set.pdf', sha256: 'x', pageCount: 1 };
+  const store = () => useProjectStore.getState();
+  beforeEach(() => {
+    store().newProjectFromPdf(doc, [{ width: 100, height: 100 }]);
+  });
+  const cloud = () =>
+    createTwoPointMarkup(
+      'cloud',
+      store().project!.sheets[0].id,
+      { x: 0, y: 0 },
+      { x: 50, y: 50 },
+      markupStyle('cloud', '#e03131', 1.5),
+    );
+
+  it('adds, restyles and removes markups, each undoable', () => {
+    const m = cloud();
+    store().addMarkup(m);
+    store().editMarkup(m.id, (cur) => ({ ...cur, style: { ...cur.style, stroke: '#1971c2' } }));
+    expect(store().project!.markups[0].style.stroke).toBe('#1971c2');
+    store().undo();
+    expect(store().project!.markups[0].style.stroke).toBe('#e03131');
+    store().removeMarkup(m.id);
+    expect(store().project!.markups).toHaveLength(0);
+    store().undo();
+    expect(store().project!.markups).toHaveLength(1);
+  });
+
+  it('does not record an undo step for an edit that changes nothing', () => {
+    const m = cloud();
+    store().addMarkup(m);
+    const steps = store().history.past.length;
+    store().editMarkup(m.id, (cur) => cur);
+    expect(store().history.past.length).toBe(steps);
+  });
+
+  it('treats a whole drag as one undo step', () => {
+    const m = cloud();
+    store().addMarkup(m);
+    store().checkpoint();
+    for (let dx = 1; dx <= 20; dx++)
+      store().editMarkup(m.id, () => translateMarkup(m, dx, 0), true);
+    store().undo();
+    const back = store().project!.markups[0];
+    expect(back.kind === 'cloud' && back.rect.x).toBe(0);
   });
 });

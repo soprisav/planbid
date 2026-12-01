@@ -8,6 +8,8 @@
  *   Select tool any measurement's dots can be grabbed; in drawing tools only
  *   the selected one's, and only when you're not mid-drawing.
  * - Double-click (or Enter / the Finish button) completes a polyline or area.
+ * - Markups: click to select; then drag to move, or drag a dot to reshape.
+ *   Double-click a text markup to edit it.
  * - Two fingers pinch-zoom and pan.
  * - Trackpad pinch / Ctrl+wheel zooms; mouse wheel zooms; trackpad two-finger scroll pans.
  * - Middle mouse button or Space+drag always pans.
@@ -25,7 +27,17 @@ import {
   type Size,
   type View,
 } from '../core/viewport';
-import type { Device, Measurement, Sheet } from '../model/types';
+import {
+  constrainMarkupEnd,
+  fixedPointForHandle,
+  hitMarkup,
+  markupHandles,
+  markupOutline,
+  pickMarkup,
+  reshapeMarkup,
+  translateMarkup,
+} from '../model/markup';
+import type { Device, Markup, Measurement, Sheet } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { DRAWING_TOOLS, useUiStore } from '../store/uiStore';
 import {
@@ -38,11 +50,13 @@ import {
   toolHint,
   undoDraftPoint,
 } from '../tools/drawTools';
+import { handleMarkupClick } from '../tools/markupTool';
 import { pickDevice, placeSymbol } from '../tools/symbolTool';
 import { Loupe } from './Loupe';
 import { COLORS } from './colors';
 import { OverlayLayer } from './OverlayLayer';
 import { PdfLayer } from './PdfLayer';
+import { TextEditor } from './TextEditor';
 
 type Gesture =
   | {
@@ -69,6 +83,24 @@ type Gesture =
       start: Point;
       deviceId: string;
       startPos: Point;
+      moved: boolean;
+      threshold: number;
+    }
+  | {
+      kind: 'markupMove';
+      pointerId: number;
+      start: Point;
+      original: Markup;
+      moved: boolean;
+      threshold: number;
+    }
+  | {
+      kind: 'markupHandle';
+      pointerId: number;
+      start: Point;
+      original: Markup;
+      index: number;
+      fixed: Point;
       moved: boolean;
       threshold: number;
     }
@@ -102,6 +134,10 @@ function devicesOn(sheetId: string): Device[] {
   return (useProjectStore.getState().project?.devices ?? []).filter((d) => d.sheetId === sheetId);
 }
 
+function markupsOn(sheetId: string): Markup[] {
+  return (useProjectStore.getState().project?.markups ?? []).filter((m) => m.sheetId === sheetId);
+}
+
 function measurementsOn(sheetId: string): Measurement[] {
   return (useProjectStore.getState().project?.measurements ?? []).filter(
     (m) => m.sheetId === sheetId,
@@ -116,6 +152,8 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
   const draftLength = useUiStore((s) => s.draft.length);
   const fitRequest = useUiStore((s) => s.fitRequest);
   const loupe = useUiStore((s) => s.loupe);
+  const textEdit = useUiStore((s) => s.textEdit);
+  useUiStore((s) => s.markupKind); // keeps the hint current
   const [shiftHeld, setShiftHeld] = useState(false);
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -254,7 +292,52 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
   };
 
   const endHandleDrag = () => {
-    if (gesture.current?.kind === 'handle') useUiStore.getState().setLoupe(null);
+    const kind = gesture.current?.kind;
+    if (kind === 'handle' || kind === 'markupHandle') useUiStore.getState().setLoupe(null);
+  };
+
+  /** The selected markup on this sheet, if any. */
+  const selectedMarkup = (): Markup | undefined => {
+    const id = useUiStore.getState().selectedId;
+    return id ? markupsOn(sheet.id).find((m) => m.id === id) : undefined;
+  };
+
+  /**
+   * Pressing on the selected markup: a dot reshapes it; its body moves it
+   * (Select tool only). Unselected markups never drag, so a big cloud or
+   * highlight can't get in the way of panning.
+   */
+  const markupGesture = (e: React.PointerEvent, screen: Point, v: View): Gesture | null => {
+    const ui = useUiStore.getState();
+    const m = selectedMarkup();
+    if (!m || ui.draft.length > 0) return null;
+    const tol = (HIT_PX[e.pointerType] ?? 8) / v.zoom;
+    const p = screenToSheet(v, screen);
+    const index = hitHandle(markupHandles(m), p, tol);
+    const fixed = index >= 0 ? fixedPointForHandle(m, index) : null;
+    if (fixed) {
+      return {
+        kind: 'markupHandle',
+        pointerId: e.pointerId,
+        start: screen,
+        original: m,
+        index,
+        fixed,
+        moved: false,
+        threshold: e.pointerType === 'touch' ? 4 : 2,
+      };
+    }
+    if (ui.tool === 'select' && hitMarkup(m, p, tol)) {
+      return {
+        kind: 'markupMove',
+        pointerId: e.pointerId,
+        start: screen,
+        original: m,
+        moved: false,
+        threshold: e.pointerType === 'touch' ? 10 : 4,
+      };
+    }
+    return null;
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
@@ -270,7 +353,8 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       startPinch();
       return;
     }
-    const forcePan = e.button === 1 || spaceHeld;
+    // A press while typing text just closes the text box (it saves on blur); it never draws.
+    const forcePan = e.button === 1 || spaceHeld || useUiStore.getState().textEdit !== null;
     const threshold = e.pointerType === 'touch' ? 10 : 4;
     if (!forcePan && tool === 'select') {
       const tol = (HIT_PX[e.pointerType] ?? 8) / v.zoom;
@@ -288,6 +372,11 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
         };
         return;
       }
+    }
+    const mg = forcePan || (tool !== 'select' && tool !== 'markup') ? null : markupGesture(e, p, v);
+    if (mg) {
+      gesture.current = mg;
+      return;
     }
     const handle = forcePan ? null : grabbableHandle(p, e.pointerType);
     if (handle) {
@@ -352,6 +441,38 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       dragHandle(g, p, e.shiftKey);
       return;
     }
+    if ((g?.kind === 'markupMove' || g?.kind === 'markupHandle') && g.pointerId === e.pointerId) {
+      if (!g.moved) {
+        if (Math.hypot(p.x - g.start.x, p.y - g.start.y) <= g.threshold) return;
+        g.moved = true;
+        useProjectStore.getState().checkpoint(); // the whole drag is one undo step
+      }
+      const store = useProjectStore.getState();
+      if (g.kind === 'markupMove') {
+        const dx = (p.x - g.start.x) / v.zoom;
+        const dy = (p.y - g.start.y) / v.zoom;
+        store.editMarkup(g.original.id, () => translateMarkup(g.original, dx, dy), true);
+      } else {
+        // Shift: lines snap to 0/45/90°, boxes stay square.
+        const target = constrainMarkupEnd(
+          g.original.kind,
+          g.fixed,
+          screenToSheet(v, p),
+          e.shiftKey,
+        );
+        const next = reshapeMarkup(g.original, g.index, target, g.fixed);
+        store.editMarkup(g.original.id, () => next, true);
+        const outline = markupOutline(next);
+        const sheetPt = markupHandles(next).reduce((best, q) =>
+          Math.hypot(q.x - target.x, q.y - target.y) <
+          Math.hypot(best.x - target.x, best.y - target.y)
+            ? q
+            : best,
+        );
+        useUiStore.getState().setLoupe({ screen: p, sheet: sheetPt, ...outline });
+      }
+      return;
+    }
     if (g?.kind === 'device' && g.pointerId === e.pointerId) {
       if (!g.moved) {
         if (Math.hypot(p.x - g.start.x, p.y - g.start.y) <= g.threshold) return;
@@ -392,6 +513,11 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       gesture.current = null;
       return;
     }
+    if ((g?.kind === 'markupMove' || g?.kind === 'markupHandle') && g.pointerId === e.pointerId) {
+      endHandleDrag();
+      gesture.current = null;
+      return;
+    }
     if (g?.kind === 'press' && g.pointerId === e.pointerId) {
       gesture.current = null;
       const v = getView();
@@ -401,7 +527,12 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       if (tool === 'select') {
         const device = pickDevice(devicesOn(sheet.id), sheetPt, tol);
         const hit = device ? null : pickShape(measurementsOn(sheet.id), sheetPt, tol);
-        useUiStore.getState().select(device?.id ?? hit?.id ?? null);
+        const markup = device || hit ? null : pickMarkup(markupsOn(sheet.id), sheetPt, tol);
+        useUiStore.getState().select(device?.id ?? hit?.id ?? markup?.id ?? null);
+        return;
+      }
+      if (tool === 'markup') {
+        handleMarkupClick(sheetPt, e.shiftKey);
         return;
       }
       if (tool === 'symbol') {
@@ -430,6 +561,18 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
     }
   };
 
+  /** Double-click a text markup to edit its text in place. */
+  const editTextAt = (screen: Point) => {
+    const v = getView();
+    if (!v) return;
+    const tol = (HIT_PX[lastPointerType] ?? 8) / v.zoom;
+    const m = pickMarkup(markupsOn(sheet.id), screenToSheet(v, screen), tol);
+    if (m?.kind !== 'text') return;
+    const ui = useUiStore.getState();
+    ui.select(m.id);
+    ui.setTextEdit({ sheetId: sheet.id, position: m.position, markupId: m.id, text: m.text });
+  };
+
   const touch = lastPointerType === 'touch';
   const showDraftActions = isMultiPointTool(tool) && draftLength > 0;
   const canFinish = draftLength >= (MIN_POINTS[tool] ?? Infinity);
@@ -446,8 +589,9 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       onPointerLeave={(e) => {
         if (e.pointerType !== 'touch') useUiStore.getState().setCursor(null);
       }}
-      onDoubleClick={() => {
+      onDoubleClick={(e) => {
         if (isMultiPointTool(tool)) finishDraft();
+        else if (tool === 'select') editTextAt(localPoint(e));
       }}
       onContextMenu={(e) => e.preventDefault()}
     >
@@ -456,6 +600,9 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
           <PdfLayer sheet={sheet} view={view} size={size} onBusyChange={setBusy} />
           <OverlayLayer sheet={sheet} view={view} size={size} shiftHeld={shiftHeld} />
           {loupe && <Loupe loupe={loupe} view={view} color={COLORS.selected} />}
+          {textEdit && textEdit.sheetId === sheet.id && (
+            <TextEditor key={textEdit.markupId ?? 'new'} edit={textEdit} view={view} />
+          )}
         </>
       )}
       <div className="viewer-hint">{toolHint(tool, draftLength, touch)}</div>

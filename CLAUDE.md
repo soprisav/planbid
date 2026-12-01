@@ -136,7 +136,10 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
       electrical 8, original SVGs, strict subset parsed by `core/svgShapes.ts`), palette, place /
       select / drag / rotate (R) / delete, properties panel, auto tags (SPK-01…), sticky room and
       system for new devices, per-sheet and project counts.
-- [ ] **M4** Markup: cloud, arrow, line, rect, text, highlight; color and line weight
+- [x] **M4** Markup: cloud, arrow, line, box, text, highlight; color, line weight, text size.
+      One Markup tool (M; K/T/H jump to cloud/text/highlight) with its own panel. Two clicks
+      per shape, one click + type for text. Select, drag to move, drag dots to reshape,
+      double-click text to edit. Weights and text sizes are points on paper.
 - [ ] **M6** Cable runs: types, slack %, end allowances, device snapping
 - [ ] **M7** Legend/count panel per sheet and project, room/system filters, CSV export
 - [ ] **M8** Flattened PDF export (vector)

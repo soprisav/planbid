@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CalibrateDialog } from '../panels/CalibrateDialog';
 import { DeviceCounts } from '../panels/DeviceCounts';
 import { DevicePanel } from '../panels/DevicePanel';
+import { MarkupPanel } from '../panels/MarkupPanel';
 import { MeasurementsPanel } from '../panels/MeasurementsPanel';
 import { ScalePanel } from '../panels/ScalePanel';
 import { SheetNavigator } from '../panels/SheetNavigator';
@@ -14,6 +15,7 @@ import { finishDraft, undoDraftPoint } from '../tools/drawTools';
 import { Viewer } from '../viewer/Viewer';
 import { zoomActiveBy } from '../viewer/viewActions';
 import { ProjectFormatError } from '../model/migrations';
+import type { MarkupKind } from '../model/types';
 import { StartScreen } from '../panels/StartScreen';
 import { useSaveStatus } from '../persistence/autosave';
 import { openFile, openSavedProject, UserError } from './projects';
@@ -88,6 +90,7 @@ export function App() {
           <div className="viewer-wrap">{sheet && <Viewer key={sheet.id} sheet={sheet} />}</div>
           <aside className="side-panel">
             <DevicePanel />
+            <MarkupPanel />
             <SymbolPalette />
             <DeviceCounts />
             <ScalePanel />
@@ -154,6 +157,16 @@ function useKeyboardShortcuts() {
         return;
       }
 
+      // M: the Markup tool; K / T / H jump straight to cloud, text, highlight.
+      const markupKeys: Record<string, MarkupKind> = { k: 'cloud', t: 'text', h: 'highlight' };
+      const markupKey = markupKeys[e.key.toLowerCase()];
+      if (markupKey || e.key.toLowerCase() === 'm') {
+        if (markupKey) ui.pickMarkupKind(markupKey);
+        else ui.setTool('markup');
+        e.preventDefault();
+        return;
+      }
+
       const tools: Record<string, ToolId> = {
         v: 'select',
         c: 'calibrate',
@@ -184,6 +197,7 @@ function useKeyboardShortcuts() {
           if (ui.selectedId) {
             store.removeMeasurement(ui.selectedId);
             store.removeDevice(ui.selectedId);
+            store.removeMarkup(ui.selectedId);
             ui.select(null);
           }
           break;

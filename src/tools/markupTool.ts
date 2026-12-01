@@ -1,0 +1,100 @@
+/**
+ * Markup tool: clouds, arrows, lines, boxes and highlights take two clicks
+ * (start → end, or corner → opposite corner). Text takes one click, then you
+ * type. The tool stays active so you can keep drawing.
+ */
+
+import type { Point } from '../core/geometry';
+import {
+  constrainMarkupEnd,
+  createTextMarkup,
+  createTwoPointMarkup,
+  isMeaningful,
+  markupStyle,
+} from '../model/markup';
+import type { Markup, MarkupKind } from '../model/types';
+import { useProjectStore } from '../store/projectStore';
+import { useUiStore, type MarkupDefaults } from '../store/uiStore';
+
+/** Shapes smaller than this (sheet points) are treated as accidental clicks. */
+const MIN_SIZE = 1;
+
+export function colorFor(kind: MarkupKind, d: MarkupDefaults): string {
+  return kind === 'highlight' ? d.highlightColor : d.color;
+}
+
+/** The markup that two points would make with the current style (for the preview and commit). */
+export function draftMarkup(sheetId: string, a: Point, b: Point, shift: boolean): Markup | null {
+  const { markupKind: kind, markupDefaults: d } = useUiStore.getState();
+  if (kind === 'text') return null;
+  const end = constrainMarkupEnd(kind, a, b, shift);
+  return createTwoPointMarkup(kind, sheetId, a, end, markupStyle(kind, colorFor(kind, d), d.width));
+}
+
+export function handleMarkupClick(p: Point, shift: boolean): void {
+  const ui = useUiStore.getState();
+  const sheetId = ui.activeSheetId;
+  if (!sheetId) return;
+
+  if (ui.markupKind === 'text') {
+    ui.setTextEdit({ sheetId, position: p, markupId: null, text: '' });
+    return;
+  }
+  if (ui.draft.length === 0) {
+    ui.setDraft([p]);
+    return;
+  }
+  const a = ui.draft[0];
+  const b = constrainMarkupEnd(ui.markupKind, a, p, shift);
+  if (!isMeaningful(ui.markupKind, a, b, MIN_SIZE)) return;
+  const m = draftMarkup(sheetId, a, p, shift);
+  ui.setDraft([]);
+  if (!m) return;
+  useProjectStore.getState().addMarkup(m);
+  ui.select(m.id);
+}
+
+/** Save what's in the text box: create, update, or (if emptied) delete the text markup. */
+export function commitTextEdit(): void {
+  const ui = useUiStore.getState();
+  const t = ui.textEdit;
+  if (!t) return;
+  ui.setTextEdit(null);
+  const store = useProjectStore.getState();
+  const text = t.text.replace(/\s+$/, '');
+  if (t.markupId) {
+    if (!text.trim()) {
+      store.removeMarkup(t.markupId);
+      ui.select(null);
+    } else {
+      store.editMarkup(t.markupId, (m) =>
+        m.kind === 'text' && m.text !== text ? { ...m, text } : m,
+      );
+    }
+    return;
+  }
+  if (!text.trim()) return;
+  const d = ui.markupDefaults;
+  const m = createTextMarkup(t.sheetId, t.position, text, d.fontSize, d.color);
+  store.addMarkup(m);
+  ui.select(m.id);
+}
+
+export function markupHint(kind: MarkupKind, draftLength: number, touch: boolean): string {
+  const click = touch ? 'Tap' : 'Click';
+  const shift = touch ? '' : ' · Shift for straight lines';
+  const square = touch ? '' : ' · Shift for a square';
+  switch (kind) {
+    case 'text':
+      return `${click} where the text goes, then type · Enter to finish`;
+    case 'line':
+    case 'arrow':
+      return draftLength === 0
+        ? `${click} where the ${kind === 'arrow' ? 'arrow starts' : 'line starts'}`
+        : `${click} where it ${kind === 'arrow' ? 'points to' : 'ends'}${shift} · Esc to cancel`;
+    default:
+      return draftLength === 0
+        ? `${click} one corner`
+        : `${click} the opposite corner${square} · Esc to cancel`;
+  }
+}

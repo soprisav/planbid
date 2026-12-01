@@ -12,6 +12,7 @@ import { createMeasurement } from '../model/factories';
 import type { MeasurementKind } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore, type ToolId } from '../store/uiStore';
+import { markupHint } from './markupTool';
 
 /** Below this many points apart, a click is treated as an accidental double-click. */
 const MIN_SEGMENT_POINTS = 0.5;
@@ -132,12 +133,14 @@ export function toolHint(tool: ToolId, draftLength: number, touch: boolean): str
         : draftLength < 3
           ? `${click} the next corner${shift}`
           : `${click} the next corner, or the first corner to close${touch ? '' : ' · Enter to finish'}`;
+    case 'markup':
+      return markupHint(useUiStore.getState().markupKind, draftLength, touch);
     case 'symbol':
       if (!useUiStore.getState().activeSymbolId) return 'Pick a symbol in the panel on the right';
       return `${click} to place · keep ${touch ? 'tapping' : 'clicking'} to place more · Esc when done`;
     default:
       return touch
-        ? 'Drag to pan · pinch to zoom · tap a measurement to select it'
-        : 'Drag to pan · scroll or pinch to zoom · click a measurement to select it';
+        ? 'Drag to pan · pinch to zoom · tap something to select it'
+        : 'Drag to pan · scroll or pinch to zoom · click something to select it';
   }
 }

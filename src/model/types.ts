@@ -16,8 +16,9 @@
 
 import type { Point } from '../core/geometry';
 import type { SheetTag } from '../core/sheetInfo';
+import type { Rect } from '../core/shapes';
 
-export type { Point, SheetTag };
+export type { Point, Rect, SheetTag };
 export type Id = string;
 export type Trade = 'av' | 'electrical' | 'custom';
 
@@ -144,24 +145,26 @@ export interface Measurement {
 }
 
 export interface MarkupStyle {
+  /** Line color; for text, the text color; for highlights, the highlight color. */
   stroke: string;
   strokeWidth: number; // points (paper), so it prints as drawn
   fill?: string;
   opacity: number;
 }
 
-export interface Rect {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
+/**
+ * General drawing markup (clouds, arrows, notes). Unlike measurements and
+ * devices it carries no takeoff data; it's for communicating on the drawing.
+ * Rects are stored normalized (positive w/h). Text `position` is the top-left
+ * of the first line; `fontSize` is in points on paper.
+ */
 export type Markup = { id: Id; sheetId: Id; style: MarkupStyle } & (
   | { kind: 'line' | 'arrow'; points: [Point, Point] }
   | { kind: 'rect' | 'cloud' | 'highlight'; rect: Rect }
   | { kind: 'text'; position: Point; text: string; fontSize: number }
 );
+
+export type MarkupKind = Markup['kind'];
 
 /** A symbol library, loaded from libraries/<id>/library.json + SVG files. */
 export interface SymbolLibrary {

@@ -6,12 +6,18 @@
 import { create } from 'zustand';
 import type { Point } from '../core/geometry';
 import type { View } from '../core/viewport';
-import type { Id, SheetTag } from '../model/types';
+import type { Id, MarkupKind, SheetTag } from '../model/types';
 
-export type ToolId = 'select' | 'calibrate' | 'length' | 'polyline' | 'area' | 'symbol';
+export type ToolId = 'select' | 'calibrate' | 'length' | 'polyline' | 'area' | 'symbol' | 'markup';
 
 /** Tools that place points on the sheet. */
-export const DRAWING_TOOLS: readonly ToolId[] = ['calibrate', 'length', 'polyline', 'area'];
+export const DRAWING_TOOLS: readonly ToolId[] = [
+  'calibrate',
+  'length',
+  'polyline',
+  'area',
+  'markup',
+];
 
 /** Magnifier shown while dragging a point, so a finger or cursor doesn't hide it. */
 export interface Loupe {
@@ -29,6 +35,25 @@ export interface PendingCalibration {
   sheetId: Id;
   a: Point;
   b: Point;
+}
+
+/** Style used for new markups (and remembered from the last edit). */
+export interface MarkupDefaults {
+  color: string;
+  highlightColor: string;
+  /** Line weight in points on paper. */
+  width: number;
+  /** Text size in points on paper. */
+  fontSize: number;
+}
+
+/** The text box being typed into: a new text markup, or an existing one being edited. */
+export interface TextEdit {
+  sheetId: Id;
+  position: Point;
+  /** null while creating a new one. */
+  markupId: Id | null;
+  text: string;
 }
 
 interface UiState {
@@ -50,6 +75,10 @@ interface UiState {
   stickySystem: string;
   /** Which sheet type the sheet list is filtered to. */
   sheetFilter: SheetTag | 'all';
+  /** What the Markup tool draws. */
+  markupKind: MarkupKind;
+  markupDefaults: MarkupDefaults;
+  textEdit: TextEdit | null;
   /** Bumped to ask the viewer to fit the sheet to the window. */
   fitRequest: number;
 
@@ -65,6 +94,10 @@ interface UiState {
   /** Pick a symbol and switch to the Symbol tool. */
   pickSymbol: (id: string) => void;
   setSticky: (patch: { room?: string; system?: string }) => void;
+  /** Pick what to draw and switch to the Markup tool. */
+  pickMarkupKind: (kind: MarkupKind) => void;
+  setMarkupDefaults: (patch: Partial<MarkupDefaults>) => void;
+  setTextEdit: (t: TextEdit | null) => void;
   requestFit: () => void;
   reset: () => void;
 }
@@ -83,6 +116,14 @@ const initial = {
   stickyRoom: '',
   stickySystem: '',
   fitRequest: 0,
+  markupKind: 'cloud' as MarkupKind,
+  markupDefaults: {
+    color: '#e03131',
+    highlightColor: '#fcc419',
+    width: 1.5,
+    fontSize: 12,
+  } as MarkupDefaults,
+  textEdit: null as TextEdit | null,
 };
 
 export const useUiStore = create<UiState>((set) => ({
@@ -99,6 +140,9 @@ export const useUiStore = create<UiState>((set) => ({
   pickSymbol: (activeSymbolId) => set({ activeSymbolId, tool: 'symbol', draft: [] }),
   setSticky: ({ room, system }) =>
     set((s) => ({ stickyRoom: room ?? s.stickyRoom, stickySystem: system ?? s.stickySystem })),
+  pickMarkupKind: (markupKind) => set({ markupKind, tool: 'markup', draft: [] }),
+  setMarkupDefaults: (patch) => set((s) => ({ markupDefaults: { ...s.markupDefaults, ...patch } })),
+  setTextEdit: (textEdit) => set({ textEdit }),
   requestFit: () => set((s) => ({ fitRequest: s.fitRequest + 1 })),
   reset: () => set(initial),
 }));
