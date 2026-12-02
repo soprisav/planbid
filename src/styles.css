@@ -297,6 +297,12 @@ button.active,
   pointer-events: none;
 }
 
+/* Snap-to-grid lines (GridLayer), between the sheet and the markup layer. */
+.grid-layer {
+  position: absolute;
+  pointer-events: none;
+}
+
 .viewer-hint,
 .viewer-busy {
   position: absolute;
@@ -1618,4 +1624,27 @@ kbd {
   .shortcuts-button {
     display: none;
   }
+}
+
+/* Snap-to-grid controls in the Symbols panel. */
+.grid-controls {
+  margin: 10px 0;
+}
+
+.grid-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.grid-row label.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.panel-note.warn {
+  color: var(--danger);
 }

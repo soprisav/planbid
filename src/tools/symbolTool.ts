@@ -7,8 +7,10 @@ import { useProjectStore } from '../store/projectStore';
 import { useUiStore } from '../store/uiStore';
 import { getSymbol } from '../symbols/library';
 import { nextTag } from '../symbols/tags';
+import { snapDevicePoint } from './grid';
 
-export function placeSymbol(p: Point): Device | null {
+/** Place the active symbol at `p`, on the grid when snapping is on (unless `free`: Alt held). */
+export function placeSymbol(p: Point, free = false): Device | null {
   const ui = useUiStore.getState();
   const project = useProjectStore.getState().project;
   const symbol = ui.activeSymbolId ? getSymbol(ui.activeSymbolId) : undefined;
@@ -17,7 +19,7 @@ export function placeSymbol(p: Point): Device | null {
     symbol.tagPrefix,
     project.devices.map((d) => d.tag),
   );
-  const device = createDevice(symbol, ui.activeSheetId, p, tag, {
+  const device = createDevice(symbol, ui.activeSheetId, snapDevicePoint(p, free), tag, {
     room: ui.stickyRoom.trim() || null,
     system: ui.stickySystem.trim() || undefined,
   });

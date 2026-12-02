@@ -9,6 +9,7 @@ import { translateMarkup } from '../model/markup';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore } from '../store/uiStore';
 import { getSymbol } from '../symbols/library';
+import { activeGridStep, snapDevicePoint } from './grid';
 
 /** Nudges this close together are one undo step. */
 const NUDGE_BURST_MS = 800;
@@ -38,7 +39,20 @@ export function nudgeSelection(key: string, shift: boolean): boolean {
   lastNudge = { id, at: now };
 
   if (device) {
-    store.moveDevice(id, { x: device.position.x + delta.x, y: device.position.y + delta.y }, true);
+    // On the grid, a device steps one grid square (Shift: 10) and stays on a crossing.
+    const grid = activeGridStep();
+    if (grid) {
+      const n = (shift ? 10 : 1) * grid;
+      const dir = { x: Math.sign(delta.x), y: Math.sign(delta.y) };
+      const p = { x: device.position.x + dir.x * n, y: device.position.y + dir.y * n };
+      store.moveDevice(id, snapDevicePoint(p), true);
+    } else {
+      store.moveDevice(
+        id,
+        { x: device.position.x + delta.x, y: device.position.y + delta.y },
+        true,
+      );
+    }
   } else {
     store.editMarkup(id, (m) => translateMarkup(m, delta.x, delta.y), true);
   }
@@ -57,14 +71,17 @@ export function duplicateSelection(): boolean {
   if (device) {
     const symbol = getSymbol(device.symbolId);
     // Two symbol widths to the right: clear of the original and its corner letters.
-    const step = (symbol?.paperSize ?? 18) * 2;
+    // On the grid: the nearest whole number of grid squares, and on a crossing.
+    const width = (symbol?.paperSize ?? 18) * 2;
+    const grid = activeGridStep();
+    const step = grid ? Math.max(1, Math.ceil(width / grid)) * grid : width;
     const copy = duplicateDevice(
       device,
       project.devices.map((d) => d.tag),
       symbol?.tagPrefix ?? 'DEV',
       { x: step, y: 0 },
     );
-    store.addDevice(copy);
+    store.addDevice({ ...copy, position: snapDevicePoint(copy.position) });
     ui.select(copy.id);
     return true;
   }

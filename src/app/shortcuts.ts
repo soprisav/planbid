@@ -55,6 +55,8 @@ export const SHORTCUTS: ShortcutGroup[] = [
       { keys: [['Mod', 'D']], does: 'Duplicate the selected device or markup' },
       { keys: [['←', '↑', '→', '↓']], does: 'Nudge the selection (hold Shift for 10×)' },
       { keys: [['R'], ['Shift', 'R']], does: 'Rotate the selected device 90°' },
+      { keys: [['G']], does: 'Snap symbols to the grid, on/off (size in the Symbols panel)' },
+      { keys: [['Alt']], does: 'Hold: place or drag a symbol off the grid' },
     ],
   },
   {
@@ -78,5 +80,6 @@ export function isApplePlatform(): boolean {
 export function keyLabel(key: string, apple = isApplePlatform()): string {
   if (key === 'Mod') return apple ? '⌘' : 'Ctrl';
   if (key === 'Shift' && apple) return '⇧';
+  if (key === 'Alt' && apple) return '⌥';
   return key;
 }

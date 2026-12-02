@@ -52,7 +52,9 @@ import {
   undoDraftPoint,
 } from '../tools/drawTools';
 import { handleMarkupClick } from '../tools/markupTool';
+import { snapDevicePoint } from '../tools/grid';
 import { pickDevice, placeSymbol } from '../tools/symbolTool';
+import { GridLayer } from './GridLayer';
 import { Loupe } from './Loupe';
 import { COLORS } from './colors';
 import { OverlayLayer } from './OverlayLayer';
@@ -171,6 +173,8 @@ interface MoveInput {
   pointerId: number;
   pointerType: string;
   shiftKey: boolean;
+  /** Alt/Option held: place or drag a symbol off the grid. */
+  altKey: boolean;
 }
 
 /** Gestures whose moves are applied once per frame (see onPointerMove). */
@@ -508,6 +512,7 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       pointerId: e.pointerId,
       pointerType: e.pointerType,
       shiftKey: e.shiftKey,
+      altKey: e.altKey,
     };
     if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, input.p);
     const g = gesture.current;
@@ -575,14 +580,11 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
         g.moved = true;
         useProjectStore.getState().checkpoint(); // the whole move is one undo step
       }
-      useProjectStore.getState().moveDevice(
-        g.deviceId,
-        {
-          x: g.startPos.x + (p.x - g.start.x) / v.zoom,
-          y: g.startPos.y + (p.y - g.start.y) / v.zoom,
-        },
-        true,
-      );
+      const to = {
+        x: g.startPos.x + (p.x - g.start.x) / v.zoom,
+        y: g.startPos.y + (p.y - g.start.y) / v.zoom,
+      };
+      useProjectStore.getState().moveDevice(g.deviceId, snapDevicePoint(to, e.altKey), true);
       return;
     }
     if (g?.kind === 'press' && g.pointerId === e.pointerId) {
@@ -641,7 +643,7 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
         return;
       }
       if (tool === 'symbol') {
-        placeSymbol(sheetPt);
+        placeSymbol(sheetPt, e.altKey);
         return;
       }
       handleToolClick(sheetPt, e.shiftKey, tol * 1.5);
@@ -703,6 +705,7 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       {view && size.width > 0 && (
         <>
           <PdfLayer sheet={sheet} view={view} size={size} onBusyChange={setBusy} />
+          <GridLayer sheet={sheet} view={view} />
           <OverlayLayer sheet={sheet} view={view} size={size} shiftHeld={shiftHeld} />
           <LoupeHost view={view} />
           {textEdit && textEdit.sheetId === sheet.id && (

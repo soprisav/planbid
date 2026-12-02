@@ -201,6 +201,12 @@ function useKeyboardShortcuts() {
         }
         return;
       }
+      // G: snap symbols to the grid, on/off.
+      if (e.key.toLowerCase() === 'g') {
+        ui.setGrid({ snap: !ui.grid.snap });
+        e.preventDefault();
+        return;
+      }
       // S: the Symbol tool, with the last symbol you used.
       if (e.key.toLowerCase() === 's') {
         ui.setTool('symbol');

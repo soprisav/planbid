@@ -177,6 +177,11 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
         nudge the selected device/markup 1 px (Shift 10 px) as one undo step per burst, or pan
         with nothing selected. Cmd/Ctrl+D duplicates a device (next tag, two widths right) or
         markup (`model/duplicate.ts`, `tools/editSelection.ts`).
+  - [x] Snap to grid (symbols only): Symbols panel (snap, size 3"–4', default 1 ft, show grid)
+        and G. A browser preference in localStorage, not project data. Needs the sheet's scale;
+        origin is the sheet's top-left. Alt places/drags off the grid; on the grid, arrows step
+        one square and Cmd/Ctrl+D lands on a crossing. Lines are a CSS background
+        (`viewer/GridLayer.tsx`), math in `core/grid.ts`, snapping in `tools/grid.ts`.
   - [x] Docs: README refreshed, CONTRIBUTING.md (ground rules, setup, conventions, PRs),
         libraries/README.md is a step-by-step symbol guide. Symbol catalog page at
         `/symbols.html` (second Vite entry); a broken library shows its file and reason there.

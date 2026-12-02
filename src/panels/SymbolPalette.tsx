@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { GRID_SIZES } from '../core/grid';
 import type { Trade } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore } from '../store/uiStore';
@@ -41,6 +42,7 @@ export function SymbolPalette() {
           </button>
         ))}
       </div>
+      <GridControls />
       {categories.map((cat) => (
         <div key={cat} className="symbol-group">
           <div className="symbol-group-title">{cat}</div>
@@ -98,5 +100,56 @@ export function SymbolPalette() {
         </datalist>
       </div>
     </section>
+  );
+}
+
+/** Snap-to-grid for symbols: on/off (G), grid size, show the lines. */
+function GridControls() {
+  const grid = useUiStore((s) => s.grid);
+  const setGrid = useUiStore((s) => s.setGrid);
+  const sheetId = useUiStore((s) => s.activeSheetId);
+  const hasScale = useProjectStore(
+    (s) => !!s.project?.sheets.find((sh) => sh.id === sheetId)?.scale,
+  );
+
+  return (
+    <div className="grid-controls">
+      <div className="grid-row">
+        <label
+          className="checkbox"
+          title="Snap symbols to a grid (G). Hold Alt/Option to place one off the grid."
+        >
+          <input
+            type="checkbox"
+            checked={grid.snap}
+            onChange={(e) => setGrid({ snap: e.target.checked })}
+          />
+          Snap to grid
+        </label>
+        <select
+          aria-label="Grid size"
+          value={grid.inches}
+          onChange={(e) => setGrid({ inches: Number(e.target.value) })}
+        >
+          {GRID_SIZES.map((g) => (
+            <option key={g.inches} value={g.inches}>
+              {g.label}
+            </option>
+          ))}
+        </select>
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={grid.show}
+            disabled={!grid.snap}
+            onChange={(e) => setGrid({ show: e.target.checked })}
+          />
+          Show grid
+        </label>
+      </div>
+      {grid.snap && !hasScale && (
+        <div className="panel-note warn">Set this sheet’s scale to use the grid.</div>
+      )}
+    </div>
   );
 }

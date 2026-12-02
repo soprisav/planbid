@@ -5,6 +5,7 @@
 
 import { create } from 'zustand';
 import type { Point } from '../core/geometry';
+import { DEFAULT_GRID_INCHES } from '../core/grid';
 import type { View } from '../core/viewport';
 import type { Id, MarkupKind, SheetTag } from '../model/types';
 
@@ -117,7 +118,31 @@ interface UiState {
   setPanelCollapsed: (collapsed: boolean) => void;
   setTakeoffOpen: (open: boolean) => void;
   requestFit: () => void;
+  /** Snap-to-grid for symbols. A preference, kept in this browser across projects. */
+  grid: GridSettings;
+  setGrid: (patch: Partial<GridSettings>) => void;
   reset: () => void;
+}
+
+export interface GridSettings {
+  /** New and dragged symbols land on the nearest grid crossing. */
+  snap: boolean;
+  /** Draw the grid lines while snapping. */
+  show: boolean;
+  /** Grid size in real inches (12 = 1 ft). */
+  inches: number;
+}
+
+const GRID_KEY = 'planbid.grid';
+
+function loadGrid(): GridSettings {
+  const fallback = { snap: false, show: true, inches: DEFAULT_GRID_INCHES };
+  try {
+    const saved = JSON.parse(globalThis.localStorage?.getItem(GRID_KEY) ?? 'null');
+    return saved ? { ...fallback, ...saved } : fallback;
+  } catch {
+    return fallback;
+  }
 }
 
 const initial = {
@@ -173,6 +198,17 @@ export const useUiStore = create<UiState>((set) => ({
   setSheetsCollapsed: (sheetsCollapsed) => set({ sheetsCollapsed }),
   setPanelCollapsed: (panelCollapsed) => set({ panelCollapsed }),
   requestFit: () => set((s) => ({ fitRequest: s.fitRequest + 1 })),
+  grid: loadGrid(),
+  setGrid: (patch) =>
+    set((s) => {
+      const grid = { ...s.grid, ...patch };
+      try {
+        globalThis.localStorage?.setItem(GRID_KEY, JSON.stringify(grid));
+      } catch {
+        // Private browsing can refuse storage; the setting still works for this visit.
+      }
+      return { grid };
+    }),
   reset: () =>
     set((s) => ({
       ...initial,
