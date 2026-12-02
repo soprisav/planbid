@@ -9,7 +9,7 @@
  * Canvas sizes stay well under iPad Safari's per-canvas memory limit.
  */
 
-import type { PDFPageProxy, RenderTask } from 'pdfjs-dist';
+import type { PDFPageProxy, RenderTask } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import type { View } from '../core/viewport';
 
 /** Longest side and total pixel caps for the base image. */

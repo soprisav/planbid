@@ -209,6 +209,8 @@ export, custom symbol uploads, shareable library packs, optional privacy-respect
 - A real 2025 pricing set was plotted about 2% smaller than its stated 1/4" scale. **Presets
   can be wrong; calibrate against a long dimension and verify against a second one.** The UI
   should keep nudging users to do this.
+- Import PDF.js only from `pdfjs-dist/legacy/build/pdf.mjs`. The regular build uses features
+  only the newest browsers have, and iPad Safari showed a blank white page with it.
 - Many sheets carry `/Rotate 270`. Always use the PDF.js viewport, never raw page boxes.
 - Some sheets are image-only scans with no text (relevant to sheet recognition).
 - Title blocks: the sheet number is the largest sheet-number-shaped text in the far bottom-right;

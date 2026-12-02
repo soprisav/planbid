@@ -4,7 +4,7 @@
  */
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import type { PDFPageProxy } from 'pdfjs-dist';
+import type { PDFPageProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import type { Size, View } from '../core/viewport';
 import type { Sheet } from '../model/types';
 import { getPage, isRenderCancelled } from '../pdf/pdfjs';

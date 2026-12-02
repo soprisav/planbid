@@ -4,7 +4,7 @@
  * low-priority render queue so it never slows down the sheet you're looking at.
  */
 
-import { Util } from 'pdfjs-dist';
+import { Util } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { create } from 'zustand';
 import { analyzeSheetText, type TextItem } from '../core/sheetInfo';
 import { getPage } from '../pdf/pdfjs';
