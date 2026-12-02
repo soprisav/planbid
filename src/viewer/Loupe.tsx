@@ -17,12 +17,20 @@ const GAP = 36; // space between the finger and the loupe
 export function Loupe({ loupe, view, color }: { loupe: LoupeState; view: View; color: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
+  // Size the canvas once. Resizing it on every move made a fresh canvas each time,
+  // which made dragging a point laggy on iPad.
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
     const dpr = window.devicePixelRatio || 1;
     canvas.width = SIZE * dpr;
     canvas.height = SIZE * dpr;
+  }, []);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const dpr = canvas.width / SIZE;
     const g = canvas.getContext('2d');
     if (!g) return;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);

@@ -165,6 +165,17 @@ function measurementsOn(sheetId: string): Measurement[] {
   );
 }
 
+/** What a pointer move needs, kept so a drag can be applied on the next frame. */
+interface MoveInput {
+  p: Point;
+  pointerId: number;
+  pointerType: string;
+  shiftKey: boolean;
+}
+
+/** Gestures whose moves are applied once per frame (see onPointerMove). */
+const COALESCED = new Set<Gesture['kind']>(['handle', 'markupMove', 'markupHandle', 'device']);
+
 export function Viewer({ sheet }: { sheet: Sheet }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const size = useElementSize(hostRef);
@@ -172,7 +183,6 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
   const tool = useUiStore((s) => s.tool);
   const draftLength = useUiStore((s) => s.draft.length);
   const fitRequest = useUiStore((s) => s.fitRequest);
-  const loupe = useUiStore((s) => s.loupe);
   const textEdit = useUiStore((s) => s.textEdit);
   useUiStore((s) => s.markupKind); // keeps the hint current
   const [shiftHeld, setShiftHeld] = useState(false);
@@ -282,6 +292,7 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
     const [p1, p2] = [...pointers.current.values()];
     const v = getView();
     if (!v || !p1 || !p2) return;
+    pendingMove.current = null; // a second finger turns the drag into a pinch
     endHandleDrag();
     gesture.current = {
       kind: 'pinch',
@@ -477,11 +488,41 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
     useUiStore.getState().setLoupe({ screen, sheet: p, points, closed: false });
   };
 
+  // Dragging a point, markup or device updates at most once per screen refresh.
+  // Touch and Apple Pencil can report far more often than that (up to 240 times a
+  // second), and redrawing for each report made dragging laggy on iPad.
+  const pendingMove = useRef<MoveInput | null>(null);
+  const moveFrame = useRef(0);
+
+  const flushMove = () => {
+    if (moveFrame.current) cancelAnimationFrame(moveFrame.current);
+    moveFrame.current = 0;
+    const m = pendingMove.current;
+    pendingMove.current = null;
+    if (m) applyMove(m);
+  };
+
   const onPointerMove = (e: React.PointerEvent) => {
-    const p = localPoint(e);
+    const input: MoveInput = {
+      p: localPoint(e),
+      pointerId: e.pointerId,
+      pointerType: e.pointerType,
+      shiftKey: e.shiftKey,
+    };
+    if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, input.p);
+    const g = gesture.current;
+    if (g && COALESCED.has(g.kind) && 'pointerId' in g && g.pointerId === e.pointerId) {
+      pendingMove.current = input;
+      if (!moveFrame.current) moveFrame.current = requestAnimationFrame(flushMove);
+      return;
+    }
+    applyMove(input);
+  };
+
+  const applyMove = (e: MoveInput) => {
+    const p = e.p;
     const v = getView();
     if (!v) return;
-    if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, p);
     const g = gesture.current;
 
     if (g?.kind === 'pinch' && pointers.current.size >= 2) {
@@ -557,6 +598,7 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
   };
 
   const endPointer = (e: React.PointerEvent, cancelled: boolean) => {
+    flushMove(); // land the last drag position before finishing the gesture
     const g = gesture.current;
     pointers.current.delete(e.pointerId);
     if (g?.kind === 'handle' && g.pointerId === e.pointerId) {
@@ -662,7 +704,7 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
         <>
           <PdfLayer sheet={sheet} view={view} size={size} onBusyChange={setBusy} />
           <OverlayLayer sheet={sheet} view={view} size={size} shiftHeld={shiftHeld} />
-          {loupe && <Loupe loupe={loupe} view={view} color={COLORS.selected} />}
+          <LoupeHost view={view} />
           {textEdit && textEdit.sheetId === sheet.id && (
             <TextEditor key={textEdit.markupId ?? 'new'} edit={textEdit} view={view} />
           )}
@@ -688,6 +730,15 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       {!sheet.scale && tool !== 'calibrate' && <ScaleBanner />}
     </div>
   );
+}
+
+/**
+ * The magnifier, in its own component so that moving it re-draws only itself,
+ * not the whole drawing area.
+ */
+function LoupeHost({ view }: { view: View }) {
+  const loupe = useUiStore((s) => s.loupe);
+  return loupe ? <Loupe loupe={loupe} view={view} color={COLORS.selected} /> : null;
 }
 
 /**
