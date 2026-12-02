@@ -1,3 +1,4 @@
+import './polyfills'; // first: fallbacks for older Safari (iPadOS 16)
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';

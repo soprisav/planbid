@@ -5,6 +5,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [react()],
   // PDF.js alone is ~1 MB; split chunks later if load time becomes an issue.
+  // The PDF.js worker is an ES module (pdf/pdf.worker.ts).
+  worker: { format: 'es' },
   build: {
     chunkSizeWarningLimit: 1500,
     // Two pages: the app, and the symbol catalog (app.planbid.io/symbols.html).

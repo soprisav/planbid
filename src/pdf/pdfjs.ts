@@ -10,7 +10,8 @@
 // Always import PDF.js from this path, so the app never bundles two copies.
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
+// Our wrapper around the PDF.js worker, so it gets the same fallbacks (see polyfills.ts).
+import workerUrl from './pdf.worker?worker&url';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
