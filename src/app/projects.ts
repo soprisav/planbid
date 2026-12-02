@@ -55,12 +55,20 @@ export async function openFile(file: File): Promise<void> {
 /** An error whose message is fine to show the user as-is. */
 export class UserError extends Error {}
 
+/** The underlying reason, shown in brackets so a user can report it. */
+function errorText(err: unknown): string {
+  const text = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+  return text.length > 300 ? `${text.slice(0, 300)}…` : text;
+}
+
 async function newProjectFromPdf(fileName: string, bytes: Uint8Array): Promise<void> {
   let pdf;
   try {
     pdf = await loadPdf(bytes);
-  } catch {
-    throw new UserError(`Couldn’t open "${fileName}". Is it a valid, unlocked PDF?`);
+  } catch (err) {
+    throw new UserError(
+      `Couldn’t open "${fileName}". Is it a valid, unlocked PDF? (${errorText(err)})`,
+    );
   }
   const [sha256, pageSizes] = await Promise.all([sha256Hex(bytes), getPageSizes(pdf)]);
   await savePdf(sha256, bytes);
@@ -124,8 +132,10 @@ async function showProject(
   for (const doc of project.documents) {
     try {
       loaded.push({ doc, pdf: await loadPdf(bytes.get(doc.id)!) });
-    } catch {
-      throw new UserError(`Couldn’t read the PDF "${doc.fileName}" in this project.`);
+    } catch (err) {
+      throw new UserError(
+        `Couldn’t read the PDF "${doc.fileName}" in this project. (${errorText(err)})`,
+      );
     }
   }
   await closeProject();
