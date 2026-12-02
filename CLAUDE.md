@@ -191,7 +191,7 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
         Tile colors live in `symbols/tile.ts` so drawing code never loads the libraries.
 
 v2+: catalog/price list import, symbol→product mapping, labor rules → BOM, D-Tools-friendly
-export, custom symbol uploads, shareable library packs, optional privacy-respecting sync.
+export, I/O diagrams and system schematics (signal flow), custom symbol uploads, shareable library packs, optional privacy-respecting sync.
 
 ## Brand
 
