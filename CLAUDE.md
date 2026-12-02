@@ -51,6 +51,9 @@ npm run build        # static site into dist/
 
 `predev`/`prebuild` copy PDF.js font, character-map and decoder files into `public/pdfjs/`
 (gitignored). Put test plan sets in `samples/` (gitignored, so client drawings never get committed).
+The one plan in the repo is `public/sample/marigold-residence-sample.pdf`: a fictional house drawn
+for PlanBid (no client data), opened by "Try a sample plan" and by `app.planbid.io/?sample`
+(`openSample` in `app/projects.ts`; a repeat visit reopens the saved copy).
 
 ## Layout
 

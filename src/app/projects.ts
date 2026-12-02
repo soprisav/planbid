@@ -52,6 +52,26 @@ export async function openFile(file: File): Promise<void> {
   return newProjectFromPdf(file.name, bytes);
 }
 
+/**
+ * The sample plan: a fictional house drawn for PlanBid (public/sample/), so anyone
+ * can try the tools without a plan set of their own. Opened by the start screen's
+ * "Try a sample plan" button and by app.planbid.io/?sample (the website links there).
+ */
+export const SAMPLE_FILE_NAME = 'Marigold Residence (sample).pdf';
+const SAMPLE_URL = `${import.meta.env.BASE_URL}sample/marigold-residence-sample.pdf`;
+
+/** Open the sample plan: the copy saved in this browser if there is one, else a fresh project. */
+export async function openSample(): Promise<void> {
+  const saved = (await listProjects().catch(() => [])).find((p) =>
+    p.fileNames.includes(SAMPLE_FILE_NAME),
+  );
+  if (saved) return openSavedProject(saved.id);
+  const res = await fetch(SAMPLE_URL);
+  if (!res.ok) throw new UserError('Couldn’t load the sample plan. Check your connection.');
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  return newProjectFromPdf(SAMPLE_FILE_NAME, bytes);
+}
+
 /** An error whose message is fine to show the user as-is. */
 export class UserError extends Error {}
 

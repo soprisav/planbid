@@ -438,6 +438,23 @@ button.active,
   font-size: 13px;
 }
 
+/* Start screen: "Try a sample plan" under the file picker. */
+.try-sample {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.try-sample .panel-note {
+  flex-basis: 100%;
+  text-align: center;
+}
+
 .banner {
   padding: 8px 12px;
   border-bottom: 1px solid var(--border);

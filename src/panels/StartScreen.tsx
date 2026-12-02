@@ -19,9 +19,10 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 interface Props {
   onOpenFile: (f: File) => void;
   onOpenSaved: (id: string) => void;
+  onOpenSample: () => void;
 }
 
-export function StartScreen({ onOpenFile, onOpenSaved }: Props) {
+export function StartScreen({ onOpenFile, onOpenSaved, onOpenSample }: Props) {
   const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -57,6 +58,11 @@ export function StartScreen({ onOpenFile, onOpenSaved }: Props) {
           />
         </label>
         <p className="privacy-note">Your files stay on this device. Nothing is uploaded.</p>
+        <div className="try-sample">
+          <span>No plans handy?</span>
+          <button onClick={onOpenSample}>Try a sample plan</button>
+          <span className="panel-note">A fictional house, ready to mark up.</span>
+        </div>
       </section>
 
       <section className="recent">

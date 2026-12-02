@@ -22,7 +22,7 @@ import { StartScreen } from '../panels/StartScreen';
 import { ShortcutsDialog } from '../panels/ShortcutsDialog';
 import { TakeoffView } from '../panels/TakeoffView';
 import { useSaveStatus } from '../persistence/autosave';
-import { openFile, openSavedProject, UserError } from './projects';
+import { openFile, openSample, openSavedProject, UserError } from './projects';
 
 export function App() {
   const hasProject = useProjectStore((s) => s.project !== null);
@@ -58,7 +58,18 @@ export function App() {
     (id: string) => run('Opening project…', () => openSavedProject(id)),
     [run],
   );
+  const trySample = useCallback(() => run('Opening the sample plan…', openSample), [run]);
   const saveError = useSaveStatus((s) => (s.state === 'error' ? s.error : null));
+
+  // app.planbid.io/?sample opens the sample plan (the website's "Try it" button).
+  // The address is cleaned up first, so reloading doesn't open it again.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('sample')) return;
+    url.searchParams.delete('sample');
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    queueMicrotask(() => void trySample()); // after this render, not inside it
+  }, [trySample]);
 
   useKeyboardShortcuts();
 
@@ -135,7 +146,7 @@ export function App() {
           )}
         </main>
       ) : (
-        <StartScreen onOpenFile={open} onOpenSaved={openSaved} />
+        <StartScreen onOpenFile={open} onOpenSaved={openSaved} onOpenSample={trySample} />
       )}
       {loading && <div className="loading-overlay">{loading}</div>}
       <CalibrateDialog />
