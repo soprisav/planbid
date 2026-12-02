@@ -8,7 +8,7 @@
  */
 
 import { distance, snapAngle, type Point } from '../core/geometry';
-import { attachments, nextCableLabel } from '../model/cable';
+import { attachments, nextCableLabel, runRoom } from '../model/cable';
 import { createCableRun, createMeasurement } from '../model/factories';
 import type { MeasurementKind } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
@@ -130,16 +130,15 @@ function finishCable(): boolean {
   if (!project || !type || !ui.activeSheetId || ui.draft.length < 2) return false;
   const points = ui.draft;
   ui.setDraft([]);
+  const ends = attachments(points, project.devices, ui.activeSheetId);
   const run = createCableRun(
     ui.activeSheetId,
     type,
     points,
     nextCableLabel(type, project.cableRuns),
     project.settings,
-    {
-      ...attachments(points, project.devices, ui.activeSheetId),
-      room: ui.stickyRoom.trim() || null,
-    },
+    // The run belongs to the room of the device it starts from (not the Symbols panel's room).
+    { ...ends, room: runRoom(project.devices, ends) },
   );
   useProjectStore.getState().addCableRun(run);
   useUiStore.getState().select(run.id);

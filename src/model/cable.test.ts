@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useProjectStore } from '../store/projectStore';
-import { attachments, cableTotals, nextCableLabel, runLabel } from './cable';
+import { attachments, cableTotals, nextCableLabel, runLabel, runRoom } from './cable';
 import { createCableRun, createProject, defaultCableTypes } from './factories';
 import { migrateProject } from './migrations';
 import { SCHEMA_VERSION, type Device, type SheetScale } from './types';
@@ -62,6 +62,29 @@ describe('attachments', () => {
       fromDeviceId: null,
       toDeviceId: null,
     });
+  });
+});
+
+describe('runRoom', () => {
+  const devices = [
+    { ...dev('spk', 0, 0), room: 'Living' },
+    { ...dev('rack', 50, 0), room: 'Coats closet' },
+    { ...dev('wap', 90, 0), room: null },
+  ] as Device[];
+
+  it("takes the starting device's room", () => {
+    expect(runRoom(devices, { fromDeviceId: 'spk', toDeviceId: 'rack' })).toBe('Living');
+    expect(runRoom(devices, { fromDeviceId: 'rack', toDeviceId: 'spk' })).toBe('Coats closet');
+  });
+
+  it("falls back to the ending device's room", () => {
+    expect(runRoom(devices, { fromDeviceId: null, toDeviceId: 'rack' })).toBe('Coats closet');
+    expect(runRoom(devices, { fromDeviceId: 'wap', toDeviceId: 'spk' })).toBe('Living');
+  });
+
+  it('is blank with no device room at either end', () => {
+    expect(runRoom(devices, { fromDeviceId: null, toDeviceId: null })).toBeNull();
+    expect(runRoom(devices, { fromDeviceId: 'wap', toDeviceId: 'gone' })).toBeNull();
   });
 });
 

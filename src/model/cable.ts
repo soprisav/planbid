@@ -47,6 +47,18 @@ export function attachments(
   };
 }
 
+/**
+ * The room a new run belongs to: its starting device's room, else its ending
+ * device's (a run drawn from open space to a device), else none.
+ */
+export function runRoom(
+  devices: readonly Device[],
+  ends: { fromDeviceId: Id | null; toDeviceId: Id | null },
+): string | null {
+  const room = (id: Id | null) => (id ? devices.find((d) => d.id === id)?.room || null : null);
+  return room(ends.fromDeviceId) ?? room(ends.toDeviceId);
+}
+
 export interface CableTotal {
   type: CableType;
   runs: number;
