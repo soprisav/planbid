@@ -705,7 +705,7 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       {view && size.width > 0 && (
         <>
           <PdfLayer sheet={sheet} view={view} size={size} onBusyChange={setBusy} />
-          <GridLayer sheet={sheet} view={view} />
+          <GridLayer sheet={sheet} view={view} size={size} />
           <OverlayLayer sheet={sheet} view={view} size={size} shiftHeld={shiftHeld} />
           <LoupeHost view={view} />
           {textEdit && textEdit.sheetId === sheet.id && (

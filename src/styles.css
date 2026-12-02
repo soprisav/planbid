@@ -300,6 +300,8 @@ button.active,
 /* Snap-to-grid lines (GridLayer), between the sheet and the markup layer. */
 .grid-layer {
   position: absolute;
+  top: 0;
+  left: 0;
   pointer-events: none;
 }
 

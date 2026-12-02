@@ -1,36 +1,35 @@
 /**
- * Grid lines for snap-to-grid, drawn as a repeating CSS background laid over the
- * sheet. The browser moves and scales it with the view, so panning stays smooth.
- * Lines start at the sheet's top-left corner, the same origin snapping uses.
+ * Grid lines for snap-to-grid. Each visible line is placed at its exact screen
+ * position with the same math as the symbols (screen = sheet × zoom + offset), so
+ * snapped symbols always sit on a crossing. (A repeating CSS background was tried
+ * first: Safari rounds its tile size to whole pixels, so the grid drifted off the
+ * symbols as you panned.) Lines start at the sheet's top-left, the snapping origin.
  */
 
-import { gridStepPoints, MIN_GRID_PX } from '../core/grid';
+import { gridLines, gridStepPoints, MIN_GRID_PX } from '../core/grid';
 import type { View } from '../core/viewport';
 import type { Sheet } from '../model/types';
 import { useUiStore } from '../store/uiStore';
 
 const LINE = 'rgba(28, 126, 214, 0.28)'; // the selection blue, faint
 
-export function GridLayer({ sheet, view }: { sheet: Sheet; view: View }) {
+interface Props {
+  sheet: Sheet;
+  view: View;
+  size: { width: number; height: number };
+}
+
+export function GridLayer({ sheet, view, size }: Props) {
   const grid = useUiStore((s) => s.grid);
   if (!grid.snap || !grid.show) return null;
   const step = gridStepPoints(grid.inches, sheet.scale?.realInchesPerPoint);
-  if (!step) return null;
-  const px = step * view.zoom;
-  if (px < MIN_GRID_PX) return null; // zoomed too far out: lines would merge into a wash
+  if (!step || step * view.zoom < MIN_GRID_PX) return null; // too dense: a gray wash
 
+  const d = gridLines(sheet, view, size, step);
+  if (!d) return null;
   return (
-    <div
-      className="grid-layer"
-      aria-hidden="true"
-      style={{
-        left: view.x,
-        top: view.y,
-        width: sheet.width * view.zoom,
-        height: sheet.height * view.zoom,
-        backgroundImage: `linear-gradient(to right, ${LINE} 1px, transparent 1px), linear-gradient(to bottom, ${LINE} 1px, transparent 1px)`,
-        backgroundSize: `${px}px ${px}px`,
-      }}
-    />
+    <svg className="grid-layer" width={size.width} height={size.height} aria-hidden="true">
+      <path d={d} stroke={LINE} strokeWidth={1} fill="none" />
+    </svg>
   );
 }

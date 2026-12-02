@@ -32,3 +32,33 @@ export function gridStepPoints(
 export function snapToGrid(p: Point, step: number): Point {
   return { x: Math.round(p.x / step) * step, y: Math.round(p.y / step) * step };
 }
+
+/**
+ * SVG path data for the grid lines visible on screen: `step` apart in sheet
+ * points, starting at the sheet's top-left, clipped to the sheet and the screen.
+ * Screen position = sheet × zoom + offset, the same as everything else drawn.
+ */
+export function gridLines(
+  sheet: { width: number; height: number },
+  view: { zoom: number; x: number; y: number },
+  screen: { width: number; height: number },
+  step: number,
+): string {
+  const { zoom } = view;
+  // Visible part of the sheet, in sheet points.
+  const x0 = Math.max(0, -view.x / zoom);
+  const x1 = Math.min(sheet.width, (screen.width - view.x) / zoom);
+  const y0 = Math.max(0, -view.y / zoom);
+  const y1 = Math.min(sheet.height, (screen.height - view.y) / zoom);
+  if (x0 >= x1 || y0 >= y1) return '';
+  const sx = (x: number) => (x * zoom + view.x).toFixed(2);
+  const sy = (y: number) => (y * zoom + view.y).toFixed(2);
+  const parts: string[] = [];
+  for (let k = Math.ceil(x0 / step); k * step <= x1; k++) {
+    parts.push(`M${sx(k * step)} ${sy(y0)}V${sy(y1)}`);
+  }
+  for (let k = Math.ceil(y0 / step); k * step <= y1; k++) {
+    parts.push(`M${sx(x0)} ${sy(k * step)}H${sx(x1)}`);
+  }
+  return parts.join('');
+}
