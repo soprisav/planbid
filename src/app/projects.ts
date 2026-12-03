@@ -55,7 +55,7 @@ export async function openFile(file: File): Promise<void> {
 /**
  * The sample plan: a fictional house drawn for PlanBid (public/sample/), so anyone
  * can try the tools without a plan set of their own. Opened by the start screen's
- * "Try a sample plan" button and by app.planbid.io/?sample (the website links there).
+ * "Open a sample plan" button and by app.planbid.io/?sample (the website links there).
  */
 export const SAMPLE_FILE_NAME = 'Marigold Residence (sample).pdf';
 const SAMPLE_URL = `${import.meta.env.BASE_URL}sample/marigold-residence-sample.pdf`;

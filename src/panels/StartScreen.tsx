@@ -60,7 +60,7 @@ export function StartScreen({ onOpenFile, onOpenSaved, onOpenSample }: Props) {
         <p className="privacy-note">Your files stay on this device. Nothing is uploaded.</p>
         <div className="try-sample">
           <span>No plans handy?</span>
-          <button onClick={onOpenSample}>Try a sample plan</button>
+          <button onClick={onOpenSample}>Open a sample plan</button>
           <span className="panel-note">A fictional house, ready to mark up.</span>
         </div>
       </section>

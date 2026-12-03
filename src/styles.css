@@ -438,7 +438,7 @@ button.active,
   font-size: 13px;
 }
 
-/* Start screen: "Try a sample plan" under the file picker. */
+/* Start screen: "Open a sample plan" under the file picker. */
 .try-sample {
   display: flex;
   flex-wrap: wrap;
