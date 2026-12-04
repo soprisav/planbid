@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { feedbackHref } from '../app/feedback';
 import { closeProject, exportProject } from '../app/projects';
 import { zoomPercent } from '../core/viewport';
 import { useProjectStore } from '../store/projectStore';
@@ -123,6 +124,17 @@ export function Toolbar({ onOpen }: { onOpen: (file: File) => void }) {
         </>
       )}
 
+      {!projectName && (
+        <a
+          className="button toolbar-feedback"
+          href={feedbackHref()}
+          title="Questions, bugs, ideas: opens your mail app"
+        >
+          <MailIcon />
+          Feedback
+        </a>
+      )}
+
       {projectName && (
         <>
           <div className="toolbar-group" role="group" aria-label="Tools">
@@ -168,6 +180,14 @@ export function Toolbar({ onOpen }: { onOpen: (file: File) => void }) {
             >
               ?
             </button>
+            <a
+              className="button icon-tool"
+              href={feedbackHref()}
+              title="Send feedback: questions, bugs, ideas (opens your mail app)"
+              aria-label="Send feedback"
+            >
+              <MailIcon />
+            </a>
           </div>
           <div className="toolbar-group zoom-group" role="group" aria-label="Zoom">
             <button
@@ -256,6 +276,25 @@ function SaveIndicator() {
       <span className="save-dot" aria-hidden="true" />
       <span className="save-text">{text}</span>
     </span>
+  );
+}
+
+function MailIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="m3 7 9 6 9-6" />
+    </svg>
   );
 }
 

@@ -1667,3 +1667,83 @@ kbd {
 .panel-note.warn {
   color: var(--danger);
 }
+
+/* Feedback link: start-screen toolbar (in a project it's an icon next to ?) */
+.toolbar-feedback {
+  margin-left: auto;
+  text-decoration: none;
+  color: var(--muted);
+}
+.toolbar-feedback:hover,
+a.icon-tool:hover {
+  color: var(--accent);
+}
+a.icon-tool {
+  color: inherit;
+  text-decoration: none;
+}
+.start-feedback a {
+  color: var(--accent);
+}
+
+/* Backup reminder: a floating card, so the drawing doesn't jump */
+.backup-reminder {
+  position: fixed;
+  left: 50%;
+  /* above the floating zoom buttons and the tool hint */
+  bottom: 64px;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: min(640px, calc(100vw - 32px));
+  padding: 10px 12px 10px 16px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.14);
+  font-size: 13px;
+}
+.backup-reminder p {
+  margin: 0;
+}
+.backup-reminder-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Crash screen (ErrorBoundary) */
+.crash-screen {
+  max-width: 560px;
+  margin: 12vh auto 0;
+  padding: 0 20px;
+  text-align: center;
+}
+.crash-screen h1 {
+  margin: 14px 0 8px;
+  font-size: 24px;
+}
+.crash-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 20px 0 12px;
+}
+.crash-actions .button {
+  text-decoration: none;
+}
+.crash-screen details {
+  margin-top: 18px;
+  text-align: left;
+  color: var(--muted);
+  font-size: 12px;
+}
+.crash-screen pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+}

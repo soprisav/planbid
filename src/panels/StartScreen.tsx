@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FEEDBACK_EMAIL, feedbackHref } from '../app/feedback';
 import { deleteSavedProject, listProjects } from '../app/projects';
 import type { ProjectSummary } from '../persistence/db';
 
@@ -125,6 +126,10 @@ export function StartScreen({ onOpenFile, onOpenSaved, onOpenSample }: Props) {
           Projects are stored in this browser only. Browsers can clear stored data, especially
           Safari after a week without visiting, so use <strong>Export</strong> to save a .planbid
           file as a backup or to move a project to another computer.
+        </p>
+        <p className="panel-note start-feedback">
+          Questions, bugs or ideas? Email <a href={feedbackHref()}>{FEEDBACK_EMAIL}</a>. PlanBid has
+          no tracking, so hearing from you is how it gets better.
         </p>
       </section>
     </main>

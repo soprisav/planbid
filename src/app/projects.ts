@@ -15,6 +15,7 @@ import {
   type SavedUi,
 } from '../persistence/db';
 import { flushSave, useSaveStatus } from '../persistence/autosave';
+import { markExported } from '../persistence/backupReminder';
 import {
   decodePlanbid,
   encodePlanbid,
@@ -205,4 +206,5 @@ export function exportProject(): void {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  markExported(project.id);
 }
