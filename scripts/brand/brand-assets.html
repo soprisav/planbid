@@ -48,24 +48,81 @@
       ctx.fill();
       ctx.restore();
     }
-    function blueprint(ctx, w, h, step) {
+    // Matches the planbid.io hero: charcoal, an orange glow from the top centre,
+    // and a faint 24 px grid that fades out towards the bottom.
+    function hero(ctx, w, h, { step = 24, glowX = w / 2, rx = w * 0.6, ry = h * 0.7 } = {}) {
       ctx.fillStyle = CHARCOAL;
       ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-      ctx.lineWidth = 1;
-      for (let x = 0.5; x < w; x += step) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, h);
-        ctx.stroke();
-      }
-      for (let y = 0.5; y < h; y += step) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
-        ctx.stroke();
-      }
+      ctx.save();
+      ctx.translate(glowX, -0.1 * h);
+      ctx.scale(rx, ry);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, 'rgba(191,87,0,0.38)');
+      g.addColorStop(0.7, 'rgba(191,87,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(-2, -2, 4, 4);
+      ctx.restore();
+      const grid = document.createElement('canvas');
+      grid.width = w;
+      grid.height = h;
+      const gc = grid.getContext('2d');
+      gc.strokeStyle = 'rgba(255,255,255,0.05)';
+      gc.lineWidth = 1;
+      gc.beginPath();
+      for (let x = 0.5; x < w; x += step) (gc.moveTo(x, 0), gc.lineTo(x, h));
+      for (let y = 0.5; y < h; y += step) (gc.moveTo(0, y), gc.lineTo(w, y));
+      gc.stroke();
+      const m = gc.createLinearGradient(0, 0, 0, h);
+      m.addColorStop(0.3, '#000');
+      m.addColorStop(0.95, 'rgba(0,0,0,0)');
+      gc.globalCompositeOperation = 'destination-in';
+      gc.fillStyle = m;
+      gc.fillRect(0, 0, w, h);
+      ctx.drawImage(grid, 0, 0);
     }
+    // The site's orange "eyebrow" pill, centred on cx.
+    function eyebrow(ctx, text, cx, cy, size) {
+      ctx.save();
+      ctx.font = `700 ${size}px ${FONT}`;
+      ctx.letterSpacing = `${size * 0.08}px`;
+      const t = text.toUpperCase();
+      const tw = ctx.measureText(t).width - size * 0.08;
+      const pw = tw + size * 2.2,
+        ph = size * 2.1;
+      ctx.beginPath();
+      ctx.roundRect(cx - pw / 2, cy - ph / 2, pw, ph, ph / 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.07)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#ffb37a';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(t, cx - tw / 2, cy + size * 0.05);
+      ctx.restore();
+    }
+    // A centred headline line, shrunk to fit maxW; returns the size used.
+    function fitSize(ctx, lines, size, maxW) {
+      ctx.font = `800 ${size}px ${FONT}`;
+      const widest = Math.max(...lines.map((l) => ctx.measureText(l).width));
+      return widest > maxW ? Math.floor((size * maxW) / widest) : size;
+    }
+    function headline(ctx, lines, cx, y0, size, lineH) {
+      ctx.save();
+      ctx.font = `800 ${size}px ${FONT}`;
+      ctx.letterSpacing = `${-size * 0.035}px`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      lines.forEach((l, i) => {
+        ctx.fillStyle = i === lines.length - 1 ? '#ff8a3d' : '#fff';
+        ctx.fillText(l, cx, y0 + i * lineH);
+      });
+      ctx.restore();
+    }
+    const HEAD = ['Plan markup and takeoff, built for', 'AV and electrical contractors'];
+    const EYEBROW = 'Free · Open source · Runs in your browser';
+
     function make(name, w, h, draw) {
       const label = document.createElement('div');
       label.textContent = `${name} (${w}×${h})`;
@@ -86,45 +143,40 @@
 
     // 1) Link-preview card for app.planbid.io and planbid.io (1200 × 630)
     make('social-card.png', 1200, 630, (ctx, w, h) => {
-      blueprint(ctx, w, h, 30);
-      logo(ctx, 90, 110, 160);
+      hero(ctx, w, h, { step: 30 });
+      ctx.font = `800 44px ${FONT}`;
+      ctx.letterSpacing = '-1px';
+      const word = 'PlanBid',
+        ww = ctx.measureText(word).width,
+        lx = (w - (64 + 18 + ww)) / 2;
+      logo(ctx, lx, 58, 64);
       ctx.fillStyle = '#fff';
-      ctx.font = `700 104px ${FONT}`;
       ctx.textBaseline = 'middle';
-      ctx.fillText('PlanBid', 300, 196);
-      ctx.font = `500 40px ${FONT}`;
-      ctx.fillText('Free, open-source plan markup and takeoff', 90, 386);
-      ctx.fillText('for AV and electrical contractors', 90, 444);
-      ctx.font = `500 27px ${FONT}`;
-      ctx.fillStyle = 'rgba(255,255,255,0.78)';
-      const parts = ['Runs in your browser', '  ·  ', 'Your files stay on your device', '  ·  '];
-      let x = 90;
-      for (const t of parts) {
-        ctx.fillText(t, x, 550);
-        x += ctx.measureText(t).width;
-      }
-      ctx.fillStyle = '#ff8a3d';
-      ctx.font = `600 27px ${FONT}`;
-      ctx.fillText('planbid.io', x, 550);
+      ctx.fillText(word, lx + 82, 92);
+      ctx.letterSpacing = '0px';
+      eyebrow(ctx, EYEBROW, w / 2, 196, 18);
+      const size = fitSize(ctx, HEAD, 66, 1060);
+      headline(ctx, HEAD, w / 2, 300, size, size * 1.12);
+      ctx.font = `500 26px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#c4c9d2';
+      ctx.fillText('Your drawings never leave your device', w / 2, 470);
+      ctx.fillStyle = '#ffb37a';
+      ctx.font = `700 28px ${FONT}`;
+      ctx.fillText('planbid.io', w / 2, 548);
     });
 
     // 2) Square logo (LinkedIn page logo, WordPress site icon), 512 × 512
     make('planbid-logo-512.png', 512, 512, (ctx) => logo(ctx, 0, 0, 512));
 
-    // 3) LinkedIn page banner, 1128 × 191 (the page logo covers the bottom-left)
+    // 3) LinkedIn page banner, 1128 × 191. The page logo covers the bottom-left on
+    // desktop and phones crop the sides, so the text sits centred, a little right.
     make('planbid-banner-1128x191.png', 1128, 191, (ctx, w, h) => {
-      blueprint(ctx, w, h, 22);
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#fff';
-      ctx.font = `700 34px ${FONT}`;
-      ctx.fillText('Plan markup and takeoff for AV and electrical', 360, 78);
-      ctx.font = `500 19px ${FONT}`;
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      const t = 'Free · Open source · Runs in your browser · ';
-      ctx.fillText(t, 360, 120);
-      ctx.fillStyle = '#ff8a3d';
-      ctx.font = `600 19px ${FONT}`;
-      ctx.fillText('planbid.io', 360 + ctx.measureText(t).width, 120);
+      const cx = 620;
+      hero(ctx, w, h, { glowX: cx, rx: 520, ry: 190 });
+      eyebrow(ctx, EYEBROW, cx, 42, 12);
+      const size = fitSize(ctx, HEAD, 34, 760);
+      headline(ctx, HEAD, cx, 96, size, size * 1.15);
     });
   </script>
 </html>
