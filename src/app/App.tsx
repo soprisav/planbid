@@ -3,6 +3,7 @@ import { CalibrateDialog } from '../panels/CalibrateDialog';
 import { CablePanel, CableTotals } from '../panels/CablePanel';
 import { DeviceCounts } from '../panels/DeviceCounts';
 import { DevicePanel } from '../panels/DevicePanel';
+import { LabelCheckPanel } from '../panels/LabelCheckPanel';
 import { MarkupPanel } from '../panels/MarkupPanel';
 import { MeasurementsPanel } from '../panels/MeasurementsPanel';
 import { ScalePanel } from '../panels/ScalePanel';
@@ -141,6 +142,7 @@ export function App() {
               <SymbolPalette />
               <ScalePanel />
               <DeviceCounts />
+              <LabelCheckPanel />
               <CableTotals />
               <MeasurementsPanel />
             </aside>

@@ -25,3 +25,12 @@ export function textWidth(text: string, size: number, fontFamily: string, bold =
   }
   return (w * size) / MEASURE_SIZE;
 }
+
+/** Fonts the overlay draws device labels in (DeviceShapes.tsx). */
+export const ATTR_FONT = 'Helvetica, Arial, sans-serif';
+export const TAG_FONT = 'system-ui, sans-serif';
+
+/** Width of a device label as drawn on screen: tags are bold, letters regular. */
+export function labelWidth(text: string, size: number, bold: boolean): number {
+  return textWidth(text, size, bold ? TAG_FONT : ATTR_FONT, bold);
+}

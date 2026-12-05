@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { createProject } from '../model/factories';
 import type { Device, Markup, Project, Sheet } from '../model/types';
 import { getSymbol } from '../symbols/library';
-import { ATTR_SIZE, LABEL_BACKING } from '../symbols/tile';
+import { ATTR_SIZE, LABEL_BACKING, LABEL_BACKING_PAD } from '../symbols/tile';
 import {
   cornerNoteOps,
+  backingRect,
+  deviceLabelBoxes,
   deviceOps,
   markupOps,
   sheetHasMarkup,
@@ -171,6 +173,31 @@ describe('symbols and devices', () => {
     for (const o of symbolOps(sym, d.position)) expect(o.kind === 'text' && o.backing).toBeFalsy();
     const tile = ops[0];
     expect(tile.kind === 'path' && tile.fill).toBe(sym.look.fill);
+  });
+
+  it('gives the clear-space check the same boxes the backing is drawn in', () => {
+    const d = device({ attrs: { mount: 'C', tech: '', ref: '', tech2: '' } });
+    const boxes = deviceLabelBoxes(d, sym, measure);
+    expect(boxes.map((b) => b.text)).toEqual(['C', 'SPK-01']);
+    const [mount, tag] = boxes;
+    const pad = ATTR_SIZE * LABEL_BACKING_PAD;
+    // Mount letter: right-aligned, ending just left of the tile.
+    expect(mount.box.x + mount.box.w - pad).toBeCloseTo(d.position.x - sym.paperSize / 2 - 0.8);
+    expect(mount.box.w).toBeCloseTo(measure('C', ATTR_SIZE, false) + pad * 2);
+    expect(mount.box.h).toBeCloseTo(ATTR_SIZE * 0.92 + pad * 2);
+    // Tag: centered under the device, below the tile.
+    expect(tag.box.x + tag.box.w / 2).toBeCloseTo(d.position.x);
+    expect(tag.box.y).toBeGreaterThan(d.position.y + sym.paperSize / 2 - 1);
+    expect(deviceLabelBoxes(d, undefined, measure)).toEqual([]);
+  });
+
+  it('puts the backing box from the cap height to just below the baseline', () => {
+    const r = backingRect(20, 10, 'right');
+    const pad = 10 * LABEL_BACKING_PAD;
+    expect(r.x).toBeCloseTo(-20 - pad);
+    expect(r.y).toBeCloseTo(-7.2 - pad);
+    expect(r.w).toBeCloseTo(20 + pad * 2);
+    expect(r.h).toBeCloseTo(9.2 + pad * 2);
   });
 
   it('shows a placeholder when the symbol library is missing', () => {

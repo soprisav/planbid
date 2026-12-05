@@ -189,6 +189,10 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
         libraries/README.md is a step-by-step symbol guide. Symbol catalog page at
         `/symbols.html` (second Vite entry); a broken library shows its file and reason there.
         Tile colors live in `symbols/tile.ts` so drawing code never loads the libraries.
+  - [x] Label check (side panel): lists devices whose letters or tag cover plan text, click to
+        jump. Label boxes = the white backing (`backingRect` in `export/drawList.ts`, shared by
+        screen, PDF export and the check); plan text from PDF.js as turned boxes; overlap math in
+        `core/clearSpace.ts`. Scanned sheets are skipped and named.
 
 v2+: catalog/price list import, symbol→product mapping, labor rules → BOM, D-Tools-friendly
 export, I/O diagrams and system schematics (signal flow), custom symbol uploads, shareable library packs, optional privacy-respecting sync.

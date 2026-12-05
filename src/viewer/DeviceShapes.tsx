@@ -7,12 +7,10 @@ import { memo } from 'react';
 import { Circle, Group, Path, Rect, Text } from 'react-konva';
 import type { Device } from '../model/types';
 import { getSymbol, TILE_INK, type LoadedSymbol } from '../symbols/library';
-import { ATTR_SIZE, LABEL_BACKING, LABEL_BACKING_PAD, TAG_SIZE, TILE } from '../symbols/tile';
+import { backingRect, baselineOffset, type TextAlign } from '../export/drawList';
+import { ATTR_SIZE, LABEL_BACKING, TAG_SIZE, TILE } from '../symbols/tile';
 import { COLORS } from './colors';
-import { textWidth } from './measureText';
-
-const ATTR_FONT = 'Helvetica, Arial, sans-serif';
-const TAG_FONT = 'system-ui, sans-serif';
+import { ATTR_FONT, labelWidth, TAG_FONT } from './measureText';
 
 // Keep in step with src/export/drawList.ts, which draws the same thing into PDFs.
 
@@ -185,7 +183,6 @@ function Attrs({ attrs, half, color }: { attrs: Device['attrs']; half: number; c
         <LabelBacking
           text={text}
           size={ATTR_SIZE}
-          font={ATTR_FONT}
           bold={false}
           x={edge}
           y={y}
@@ -231,7 +228,7 @@ function Tag({
   const w = half * 8;
   return (
     <>
-      <LabelBacking text={text} size={TAG_SIZE} font={TAG_FONT} bold x={0} y={y} align="center" />
+      <LabelBacking text={text} size={TAG_SIZE} bold x={0} y={y} align="center" />
       <Text
         x={-w / 2}
         y={y}
@@ -248,15 +245,13 @@ function Tag({
 }
 
 /**
- * White box behind a label, the same box the PDF export draws (pdfExport.ts):
- * from the cap height to just below the baseline, padded by LABEL_BACKING_PAD.
- * `y` is the top of the Konva text box; its baseline sits 0.77 × size lower
- * (drawList's baselineOffset(1)), so the box starts 0.05 × size below `y`.
+ * White box behind a label: the same box the PDF export draws (backingRect in
+ * drawList.ts). `y` is the top of the Konva text box; the baseline sits
+ * baselineOffset(1) × size lower.
  */
 function LabelBacking({
   text,
   size,
-  font,
   bold,
   x,
   y,
@@ -264,22 +259,19 @@ function LabelBacking({
 }: {
   text: string;
   size: number;
-  font: string;
   bold: boolean;
   /** Where the text is anchored: its left edge, right edge or center, per `align`. */
   x: number;
   y: number;
-  align: 'left' | 'right' | 'center';
+  align: TextAlign;
 }) {
-  const w = textWidth(text, size, font, bold);
-  const pad = size * LABEL_BACKING_PAD;
-  const left = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  const r = backingRect(labelWidth(text, size, bold), size, align);
   return (
     <Rect
-      x={left - pad}
-      y={y + size * 0.05 - pad}
-      width={w + pad * 2}
-      height={size * 0.92 + pad * 2}
+      x={x + r.x}
+      y={y + size * baselineOffset(1) + r.y}
+      width={r.w}
+      height={r.h}
       fill={LABEL_BACKING}
       listening={false}
     />

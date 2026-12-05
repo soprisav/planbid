@@ -15,7 +15,15 @@ import { runLabel } from '../model/cable';
 import { measurementValue } from '../model/measure';
 import type { Device, Markup, Measurement, Project, Sheet } from '../model/types';
 import type { LoadedSymbol } from '../symbols/library';
-import { ATTR_SIZE, LABEL_BACKING, TAG_SIZE, TILE, TILE_INK } from '../symbols/tile';
+import type { LabelBox } from '../core/clearSpace';
+import {
+  ATTR_SIZE,
+  LABEL_BACKING,
+  LABEL_BACKING_PAD,
+  TAG_SIZE,
+  TILE,
+  TILE_INK,
+} from '../symbols/tile';
 
 export interface StrokeStyle {
   color: string;
@@ -42,13 +50,15 @@ export type DrawOp =
       size: number;
       bold: boolean;
       color: string;
-      align: 'left' | 'center' | 'right';
+      align: TextAlign;
       /** Degrees clockwise (as on screen). */
       rotation?: number;
       opacity?: number;
       /** Fill a tight box behind the text (e.g. white), so it reads over busy linework. */
       backing?: string;
     };
+
+export type TextAlign = 'left' | 'center' | 'right';
 
 /** Width of a single line of text on paper, in points. */
 export type MeasureText = (text: string, size: number, bold: boolean) => number;
@@ -76,6 +86,32 @@ const MISSING = '#868e96';
  */
 export function baselineOffset(lineHeight: number): number {
   return lineHeight / 2 + 0.27;
+}
+
+/**
+ * The white box behind a backed label, relative to the text's anchor point on
+ * its baseline (sheet space, y down): from the cap height (0.72 em up) to just
+ * below the baseline (0.2 em down), padded by LABEL_BACKING_PAD. The PDF
+ * export, the screen overlay and the clear-space check all use this box.
+ */
+export function backingRect(width: number, size: number, align: TextAlign): Rect {
+  const pad = size * LABEL_BACKING_PAD;
+  const dx = align === 'center' ? -width / 2 : align === 'right' ? -width : 0;
+  return { x: dx - pad, y: -size * 0.72 - pad, w: width + pad * 2, h: size * 0.92 + pad * 2 };
+}
+
+/** The boxes a device's backed labels (letters, tag) cover on the sheet. */
+export function deviceLabelBoxes(
+  d: Device,
+  sym: DrawableSymbol | undefined,
+  measure: MeasureText,
+): LabelBox[] {
+  if (!sym) return [];
+  return deviceOps(d, sym).flatMap((o) => {
+    if (o.kind !== 'text' || !o.backing) return [];
+    const r = backingRect(measure(o.text, o.size, o.bold), o.size, o.align);
+    return [{ deviceId: d.id, text: o.text, box: { ...r, x: r.x + o.at.x, y: r.y + o.at.y } }];
+  });
 }
 
 // ---------- small path builders ----------

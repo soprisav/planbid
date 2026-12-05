@@ -118,10 +118,20 @@ interface UiState {
   setPanelCollapsed: (collapsed: boolean) => void;
   setTakeoffOpen: (open: boolean) => void;
   requestFit: () => void;
+  /** Asks the viewer to center on a point (bumped `n` each time). */
+  focusRequest: FocusRequest | null;
+  /** Open a sheet, select a device and center the view on it, zoomed in enough to read labels. */
+  focusDevice: (sheetId: Id, deviceId: Id, at: Point) => void;
   /** Snap-to-grid for symbols. A preference, kept in this browser across projects. */
   grid: GridSettings;
   setGrid: (patch: Partial<GridSettings>) => void;
   reset: () => void;
+}
+
+export interface FocusRequest {
+  sheetId: Id;
+  at: Point;
+  n: number;
 }
 
 export interface GridSettings {
@@ -159,6 +169,7 @@ const initial = {
   stickyRoom: '',
   stickySystem: '',
   fitRequest: 0,
+  focusRequest: null as FocusRequest | null,
   markupKind: 'cloud' as MarkupKind,
   markupDefaults: {
     color: '#e03131',
@@ -198,6 +209,14 @@ export const useUiStore = create<UiState>((set) => ({
   setSheetsCollapsed: (sheetsCollapsed) => set({ sheetsCollapsed }),
   setPanelCollapsed: (panelCollapsed) => set({ panelCollapsed }),
   requestFit: () => set((s) => ({ fitRequest: s.fitRequest + 1 })),
+  focusDevice: (sheetId, deviceId, at) =>
+    set((s) => ({
+      activeSheetId: sheetId,
+      tool: 'select',
+      draft: [],
+      selectedId: deviceId,
+      focusRequest: { sheetId, at, n: (s.focusRequest?.n ?? 0) + 1 },
+    })),
   grid: loadGrid(),
   setGrid: (patch) =>
     set((s) => {

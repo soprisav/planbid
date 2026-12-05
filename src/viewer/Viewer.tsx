@@ -20,6 +20,7 @@ import type { Point } from '../core/geometry';
 import { hitHandle, pickShape, type HitShape } from '../core/hitTest';
 import { attachments } from '../model/cable';
 import {
+  clampZoom,
   fitView,
   panBy,
   pinchView,
@@ -177,6 +178,9 @@ interface MoveInput {
   altKey: boolean;
 }
 
+/** Zoom (screen px per point) for "show me this device": 9 pt letters at 18 px. */
+const FOCUS_ZOOM = 2;
+
 /** Gestures whose moves are applied once per frame (see onPointerMove). */
 const COALESCED = new Set<Gesture['kind']>(['handle', 'markupMove', 'markupHandle', 'device']);
 
@@ -209,6 +213,18 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       setView(fitView(sheet, size));
     }
   }, [sheet, size, fitRequest, getView, setView]);
+
+  // Center on a device when asked (e.g. from the label check), zoomed in enough to read it.
+  const focusRequest = useUiStore((s) => s.focusRequest);
+  const lastFocus = useRef(0);
+  useEffect(() => {
+    if (size.width === 0 || !focusRequest || focusRequest.sheetId !== sheet.id) return;
+    if (lastFocus.current === focusRequest.n) return;
+    lastFocus.current = focusRequest.n;
+    const zoom = clampZoom(Math.max(getView()?.zoom ?? 0, FOCUS_ZOOM));
+    const { at } = focusRequest;
+    setView({ zoom, x: size.width / 2 - at.x * zoom, y: size.height / 2 - at.y * zoom });
+  }, [sheet.id, size, focusRequest, getView, setView]);
 
   // Track modifier keys for snapping and Space-to-pan.
   useEffect(() => {

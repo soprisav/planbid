@@ -584,6 +584,15 @@ button.active,
   color: var(--muted);
 }
 
+/* Label check results: long plan text wraps instead of widening the panel */
+.label-check-list .measure-row {
+  text-align: left;
+}
+
+.label-check-covered {
+  overflow-wrap: anywhere;
+}
+
 .measure-totals {
   display: grid;
   gap: 2px;

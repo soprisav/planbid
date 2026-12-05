@@ -48,8 +48,8 @@ import {
 import { invertMatrix, type Matrix } from '../core/svgPath';
 import type { SymbolLookup } from '../model/report';
 import type { Project, Sheet } from '../model/types';
-import { LABEL_BACKING_PAD } from '../symbols/tile';
 import {
+  backingRect,
   cornerNoteOps,
   sheetOps,
   type DrawOp,
@@ -240,11 +240,11 @@ class Painter {
           concatTransformationMatrix(1, 0, 0, -1, 0, 0),
         );
         if (op.backing) {
-          // Tight box from just below the baseline to the cap height, padded.
-          const pad = op.size * LABEL_BACKING_PAD;
+          // The box is in sheet space (y down); here y points up, so flip it.
+          const r = backingRect(w, op.size, op.align);
           o.push(
             setFillingRgbColor(...rgb(op.backing)),
-            rectangle(dx - pad, -op.size * 0.2 - pad, w + pad * 2, op.size * 0.92 + pad * 2),
+            rectangle(r.x, -(r.y + r.h), r.w, r.h),
             fill(),
           );
         }
