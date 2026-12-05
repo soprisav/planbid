@@ -24,3 +24,11 @@ export const ATTR_SIZE = 9;
 export const TILE_INK = '#212529';
 /** Tile fill for a category with no color set. */
 export const TILE_DEFAULT_FILL = '#dee2e6';
+
+/**
+ * Paint behind a device's attribute letters and tag, so the small text stays
+ * readable on top of dimensions, hatching and wall tags. The tile keeps its color.
+ */
+export const LABEL_BACKING = '#ffffff';
+/** Padding around backed text, as a fraction of its font size. */
+export const LABEL_BACKING_PAD = 0.12;

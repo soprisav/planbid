@@ -7,8 +7,12 @@ import { memo } from 'react';
 import { Circle, Group, Path, Rect, Text } from 'react-konva';
 import type { Device } from '../model/types';
 import { getSymbol, TILE_INK, type LoadedSymbol } from '../symbols/library';
-import { ATTR_SIZE, TAG_SIZE, TILE } from '../symbols/tile';
+import { ATTR_SIZE, LABEL_BACKING, LABEL_BACKING_PAD, TAG_SIZE, TILE } from '../symbols/tile';
 import { COLORS } from './colors';
+import { textWidth } from './measureText';
+
+const ATTR_FONT = 'Helvetica, Arial, sans-serif';
+const TAG_FONT = 'system-ui, sans-serif';
 
 // Keep in step with src/export/drawList.ts, which draws the same thing into PDFs.
 
@@ -146,17 +150,7 @@ const DeviceShape = memo(function DeviceShape({
       </Group>
       {showAttrs && <Attrs attrs={d.attrs} half={size / 2} color={tile ? TILE_INK : color} />}
       {showTag && d.tag && (
-        <Text
-          x={-size * 2}
-          y={size * 0.5 + (showAttrs && (d.attrs.ref || d.attrs.tech2) ? ATTR_SIZE * 0.9 : 1.5)}
-          width={size * 4}
-          align="center"
-          text={d.quantity > 1 ? `${d.tag} ×${d.quantity}` : d.tag}
-          fontSize={TAG_SIZE}
-          fontStyle="bold"
-          fontFamily="system-ui, sans-serif"
-          fill={tile ? TILE_INK : color}
-        />
+        <Tag d={d} half={size / 2} below={showAttrs} color={tile ? TILE_INK : color} />
       )}
     </Group>
   );
@@ -180,24 +174,114 @@ function MissingSymbol({ d }: { d: Device }) {
 function Attrs({ attrs, half, color }: { attrs: Device['attrs']; half: number; color: string }) {
   const w = ATTR_SIZE * 4; // room for a few characters
   const gap = 0.8;
-  const common = {
-    fontSize: ATTR_SIZE,
-    fontFamily: 'Helvetica, Arial, sans-serif',
-    fill: color,
-    width: w,
-  };
   const top = -half - ATTR_SIZE * 0.55;
   const bottom = half - ATTR_SIZE * 0.4;
+  const label = (text: string, y: number, side: 'left' | 'right') => {
+    if (!text) return null;
+    // Left letters end at the symbol's left edge; right letters start at its right edge.
+    const edge = side === 'left' ? -half - gap : half + gap;
+    return (
+      <>
+        <LabelBacking
+          text={text}
+          size={ATTR_SIZE}
+          font={ATTR_FONT}
+          bold={false}
+          x={edge}
+          y={y}
+          align={side === 'left' ? 'right' : 'left'}
+        />
+        <Text
+          text={text}
+          x={side === 'left' ? edge - w : edge}
+          y={y}
+          width={w}
+          align={side === 'left' ? 'right' : 'left'}
+          fontSize={ATTR_SIZE}
+          fontFamily={ATTR_FONT}
+          fill={color}
+        />
+      </>
+    );
+  };
   return (
     <>
-      {attrs.mount && (
-        <Text {...common} text={attrs.mount} x={-half - gap - w} y={top} align="right" />
-      )}
-      {attrs.tech && <Text {...common} text={attrs.tech} x={half + gap} y={top} />}
-      {attrs.ref && (
-        <Text {...common} text={attrs.ref} x={-half - gap - w} y={bottom} align="right" />
-      )}
-      {attrs.tech2 && <Text {...common} text={attrs.tech2} x={half + gap} y={bottom} />}
+      {label(attrs.mount, top, 'left')}
+      {label(attrs.tech, top, 'right')}
+      {label(attrs.ref, bottom, 'left')}
+      {label(attrs.tech2, bottom, 'right')}
     </>
+  );
+}
+
+/** The device tag (SPK-01, or SPK-01 ×2) centered under the symbol. */
+function Tag({
+  d,
+  half,
+  below,
+  color,
+}: {
+  d: Device;
+  half: number;
+  below: boolean;
+  color: string;
+}) {
+  const text = d.quantity > 1 ? `${d.tag} ×${d.quantity}` : d.tag;
+  const y = half + (below && (d.attrs.ref || d.attrs.tech2) ? ATTR_SIZE * 0.9 : 1.5);
+  const w = half * 8;
+  return (
+    <>
+      <LabelBacking text={text} size={TAG_SIZE} font={TAG_FONT} bold x={0} y={y} align="center" />
+      <Text
+        x={-w / 2}
+        y={y}
+        width={w}
+        align="center"
+        text={text}
+        fontSize={TAG_SIZE}
+        fontStyle="bold"
+        fontFamily={TAG_FONT}
+        fill={color}
+      />
+    </>
+  );
+}
+
+/**
+ * White box behind a label, the same box the PDF export draws (pdfExport.ts):
+ * from the cap height to just below the baseline, padded by LABEL_BACKING_PAD.
+ * `y` is the top of the Konva text box; its baseline sits 0.77 × size lower
+ * (drawList's baselineOffset(1)), so the box starts 0.05 × size below `y`.
+ */
+function LabelBacking({
+  text,
+  size,
+  font,
+  bold,
+  x,
+  y,
+  align,
+}: {
+  text: string;
+  size: number;
+  font: string;
+  bold: boolean;
+  /** Where the text is anchored: its left edge, right edge or center, per `align`. */
+  x: number;
+  y: number;
+  align: 'left' | 'right' | 'center';
+}) {
+  const w = textWidth(text, size, font, bold);
+  const pad = size * LABEL_BACKING_PAD;
+  const left = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  return (
+    <Rect
+      x={left - pad}
+      y={y + size * 0.05 - pad}
+      width={w + pad * 2}
+      height={size * 0.92 + pad * 2}
+      fill={LABEL_BACKING}
+      listening={false}
+    />
   );
 }

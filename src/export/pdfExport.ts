@@ -30,6 +30,7 @@ import {
   PDFPage,
   popGraphicsState,
   pushGraphicsState,
+  rectangle,
   setDashPattern,
   setFillingRgbColor,
   setFontAndSize,
@@ -47,6 +48,7 @@ import {
 import { invertMatrix, type Matrix } from '../core/svgPath';
 import type { SymbolLookup } from '../model/report';
 import type { Project, Sheet } from '../model/types';
+import { LABEL_BACKING_PAD } from '../symbols/tile';
 import {
   cornerNoteOps,
   sheetOps,
@@ -236,6 +238,17 @@ class Painter {
           // Move to the anchor, turn with the symbol, then flip y back up so glyphs stand upright.
           concatTransformationMatrix(cos, sin, -sin, cos, op.at.x, op.at.y),
           concatTransformationMatrix(1, 0, 0, -1, 0, 0),
+        );
+        if (op.backing) {
+          // Tight box from just below the baseline to the cap height, padded.
+          const pad = op.size * LABEL_BACKING_PAD;
+          o.push(
+            setFillingRgbColor(...rgb(op.backing)),
+            rectangle(dx - pad, -op.size * 0.2 - pad, w + pad * 2, op.size * 0.92 + pad * 2),
+            fill(),
+          );
+        }
+        o.push(
           setFillingRgbColor(...rgb(op.color)),
           beginText(),
           setFontAndSize(fontKey(font), op.size),

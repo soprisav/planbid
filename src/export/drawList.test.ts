@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createProject } from '../model/factories';
 import type { Device, Markup, Project, Sheet } from '../model/types';
 import { getSymbol } from '../symbols/library';
-import { ATTR_SIZE } from '../symbols/tile';
+import { ATTR_SIZE, LABEL_BACKING } from '../symbols/tile';
 import {
   cornerNoteOps,
   deviceOps,
@@ -159,6 +159,18 @@ describe('symbols and devices', () => {
     expect(texts(ops)).toEqual(['C', 'SPK-01 ×2']);
     const mount = ops.find((o) => o.kind === 'text' && o.text === 'C');
     expect(mount).toMatchObject({ align: 'right', size: ATTR_SIZE });
+  });
+
+  it('puts a white backing behind the letters and tag, not the symbol', () => {
+    const d = device({ attrs: { mount: 'C', tech: 'W', ref: '3', tech2: 'P' } });
+    const ops = deviceOps(d, sym);
+    const backed = ops.flatMap((o) => (o.kind === 'text' && o.backing ? [o.text] : []));
+    expect(backed).toEqual(['C', 'W', '3', 'P', 'SPK-01']);
+    for (const o of ops) if (o.kind === 'text' && o.backing) expect(o.backing).toBe(LABEL_BACKING);
+    // The tile and its icon keep their own colors: nothing in symbolOps is backed.
+    for (const o of symbolOps(sym, d.position)) expect(o.kind === 'text' && o.backing).toBeFalsy();
+    const tile = ops[0];
+    expect(tile.kind === 'path' && tile.fill).toBe(sym.look.fill);
   });
 
   it('shows a placeholder when the symbol library is missing', () => {

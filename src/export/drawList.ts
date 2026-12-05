@@ -15,7 +15,7 @@ import { runLabel } from '../model/cable';
 import { measurementValue } from '../model/measure';
 import type { Device, Markup, Measurement, Project, Sheet } from '../model/types';
 import type { LoadedSymbol } from '../symbols/library';
-import { ATTR_SIZE, TAG_SIZE, TILE, TILE_INK } from '../symbols/tile';
+import { ATTR_SIZE, LABEL_BACKING, TAG_SIZE, TILE, TILE_INK } from '../symbols/tile';
 
 export interface StrokeStyle {
   color: string;
@@ -46,6 +46,8 @@ export type DrawOp =
       /** Degrees clockwise (as on screen). */
       rotation?: number;
       opacity?: number;
+      /** Fill a tight box behind the text (e.g. white), so it reads over busy linework. */
+      backing?: string;
     };
 
 /** Width of a single line of text on paper, in points. */
@@ -418,7 +420,16 @@ export function deviceOps(d: Device, sym: DrawableSymbol | undefined): DrawOp[] 
   const bottom = p.y + half - ATTR_SIZE * 0.4 + base;
   const attr = (text: string, x: number, y: number, align: 'left' | 'right') => {
     if (text)
-      ops.push({ kind: 'text', text, at: { x, y }, size: ATTR_SIZE, bold: false, color, align });
+      ops.push({
+        kind: 'text',
+        text,
+        at: { x, y },
+        size: ATTR_SIZE,
+        bold: false,
+        color,
+        align,
+        backing: LABEL_BACKING,
+      });
   };
   // Letters never rotate with the symbol, so they stay readable.
   attr(d.attrs.mount, p.x - half - gap, top, 'right');
@@ -435,6 +446,7 @@ export function deviceOps(d: Device, sym: DrawableSymbol | undefined): DrawOp[] 
       bold: true,
       color,
       align: 'center',
+      backing: LABEL_BACKING,
     });
   }
   return ops;
