@@ -156,12 +156,12 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
       prefix, quantity, slack %, per-run allowance (defaults 10% + 10 ft). Footage is derived
       (`core/cable.ts`): (path × (1 + slack) + allowance) × qty. Cable totals panel. Schema v4.
       Toolbar: Length/Polyline/Area grouped under Measure.
-- [x] **M7** Takeoff window (toolbar): filters (sheet, room, system, trade) over device counts
+- [x] **M7** Takeoff window (toolbar "Publish"): filters (sheet, room, system, trade) over device counts
       with labor, a per-device list, cable footage per type, a per-run list, and the
       J-STD-710 legend (symbols used, every letter explained, non-standard codes flagged).
       Every table downloads as CSV (`core/csv.ts`, Excel-safe). Report logic in
       `model/report.ts`, shared by screen and CSV.
-- [x] **M8** Marked-up PDF export (Takeoff → PDF tab): the original sheets with devices, cables,
+- [x] **M8** Marked-up PDF export (Publish → PDF tab; legend and takeoff summary are separate checkboxes, legend only = client copy): the original sheets with devices, cables,
       measurements and markups drawn on as vectors, plus legend + device/cable summary page(s) at
       the end (11×17 landscape) and a "see last page" note bottom-left on sheets with devices/cables.
       Sheets: with markups (default), this sheet, the sheet-list filter, or all. Drawing is in sheet

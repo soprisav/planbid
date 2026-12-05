@@ -116,9 +116,9 @@ export function Toolbar({ onOpen }: { onOpen: (file: File) => void }) {
           </button>
           <button
             onClick={() => useUiStore.getState().setTakeoffOpen(true)}
-            title="Device counts, cable footage, legend and CSV export"
+            title="Marked-up PDF, legend, device counts, cable footage and CSV"
           >
-            Takeoff
+            Publish
           </button>
           <SaveIndicator />
         </>

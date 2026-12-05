@@ -1,7 +1,7 @@
 /**
  * Marked-up PDF export: copies the chosen sheets from the original PDFs and
  * draws PlanBid's markups on top as real vectors (sharp at any zoom, small
- * files), then adds the legend and takeoff page(s).
+ * files), then adds the legend and/or takeoff summary page(s).
  *
  * Drawing happens in sheet space. Each page gets a transform (the inverse of
  * PDF.js's viewport transform) that maps sheet space back to the page's own
@@ -56,13 +56,16 @@ import {
   type MeasureText,
   type SymbolSource,
 } from './drawList';
-import { hasLegendContent, legendPages } from './legendPage';
+import { endPagesTitle, hasLegendContent, legendPages } from './legendPage';
 
 export interface ExportOptions {
   project: Project;
   /** Sheets to export, in the order they should appear. */
   sheetIds: readonly string[];
+  /** Add the symbol legend at the end. */
   legend: boolean;
+  /** Add the takeoff summary (device counts, cable footage) at the end. */
+  summary: boolean;
   /** Original PDF bytes for a document. */
   pdfBytes: (documentId: string) => Uint8Array | undefined;
   /** PDF.js viewport transform at scale 1 for a sheet (PDF user space → sheet space). */
@@ -73,8 +76,6 @@ export interface ExportOptions {
   /** Called as pages are done, for a progress message. */
   onProgress?: (done: number, total: number) => void;
 }
-
-export const LEGEND_NOTE = 'Symbol legend: see last page';
 
 export async function exportMarkedUpPdf(o: ExportOptions): Promise<Uint8Array> {
   const { project } = o;
@@ -108,7 +109,8 @@ export async function exportMarkedUpPdf(o: ExportOptions): Promise<Uint8Array> {
     mine.forEach((s, i) => copied.set(s.id, pages[i]));
   }
 
-  const legend = o.legend && hasLegendContent(project, o.sheetIds);
+  const legend = (o.legend || o.summary) && hasLegendContent(project, o.sheetIds);
+  const note = `${endPagesTitle(o)}: see last page`;
   const total = sheets.length + (legend ? 1 : 0);
   for (const [i, sheet] of sheets.entries()) {
     const page = out.addPage(copied.get(sheet.id)!);
@@ -116,7 +118,7 @@ export async function exportMarkedUpPdf(o: ExportOptions): Promise<Uint8Array> {
     const ownsLegendItems =
       project.devices.some((d) => d.sheetId === sheet.id) ||
       project.cableRuns.some((r) => r.sheetId === sheet.id);
-    if (legend && ownsLegendItems) ops.push(...cornerNoteOps(sheet, LEGEND_NOTE, painter.measure));
+    if (legend && ownsLegendItems) ops.push(...cornerNoteOps(sheet, note, painter.measure));
     if (ops.length) {
       const toPage = invertMatrix(await o.viewportTransform(sheet));
       painter.paint(page, ops, toPage);
@@ -134,6 +136,8 @@ export async function exportMarkedUpPdf(o: ExportOptions): Promise<Uint8Array> {
       symbols: o.symbols,
       measure: painter.measure,
       dateText: o.dateText,
+      legend: o.legend,
+      summary: o.summary,
     });
     for (const lp of pages) {
       const page = out.addPage([lp.width, lp.height]);

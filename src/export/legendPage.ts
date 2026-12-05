@@ -1,7 +1,8 @@
 /**
  * The page(s) added at the end of an exported PDF: the ANSI/J-STD-710 symbol
- * legend (symbols, every letter used, cable types) plus device counts and
- * cable footage for the exported sheets. Laid out in columns on 11×17
+ * legend (symbols, every letter used, cable types) and/or the takeoff summary
+ * (device counts, cable footage) for the exported sheets. Each part is
+ * optional: a legend without quantities is what goes to a client. Laid out in columns on 11×17
  * landscape; long content flows onto more pages.
  *
  * Pure: produces DrawOps (see drawList.ts) in page space (points, y down).
@@ -137,6 +138,10 @@ export interface LegendInput {
   measure: MeasureText;
   /** Shown in the header, e.g. "Dec 1, 2026". */
   dateText: string;
+  /** Symbols, letters and cable types. */
+  legend: boolean;
+  /** Device counts, labor and cable footage (and counts beside the symbols). */
+  summary: boolean;
 }
 
 /** Whether the exported sheets have anything to put in a legend. */
@@ -174,7 +179,7 @@ export function legendPages(input: LegendInput): LegendPage[] {
     });
 
   // Symbols
-  if (l.symbols.length) {
+  if (input.legend && l.symbols.length) {
     heading('Symbols');
     for (const s of l.symbols) {
       const sym = symbols(s.id);
@@ -184,14 +189,16 @@ export function legendPages(input: LegendInput): LegendPage[] {
           ...(sym ? symbolOps(sym, { x: x + 11, y: y + 12 }, 0, 18) : []),
           text(fitText(s.name, w - 80, 9, true, measure), x + 32, y + 11, 9, { bold: true }),
           text(s.category, x + 32, y + 21, 7, { color: MUTED }),
-          text(`${s.count.toLocaleString('en-US')}`, x + w, y + 15, 9, { align: 'right' }),
+          ...(input.summary
+            ? [text(`${s.count.toLocaleString('en-US')}`, x + w, y + 15, 9, { align: 'right' })]
+            : []),
         ],
       });
     }
   }
 
   // Letters, grouped by position
-  if (l.codes.length) {
+  if (input.legend && l.codes.length) {
     heading('Symbol letters');
     let position: LegendCode['position'] | null = null;
     for (const c of l.codes) {
@@ -224,13 +231,13 @@ export function legendPages(input: LegendInput): LegendPage[] {
   }
 
   // Cable types
-  if (l.cableTypes.length) {
+  if (input.legend && l.cableTypes.length) {
     heading('Cables');
     for (const t of l.cableTypes) blocks.push({ h: 18, draw: (x, y, w) => cableRow(t, x, y, w) });
   }
 
   // Device counts
-  if (devices.length) {
+  if (input.summary && devices.length) {
     heading('Device counts');
     const t = deviceSummary(devices, lookup);
     const qtyX = colW - 64;
@@ -272,7 +279,7 @@ export function legendPages(input: LegendInput): LegendPage[] {
   }
 
   // Cable footage
-  if (runs.length) {
+  if (input.summary && runs.length) {
     heading('Cable footage');
     const t = cableSummary(project, runs);
     const runsX = colW - 64;
@@ -374,7 +381,7 @@ function flow(blocks: Block[], input: LegendInput, colW: number): LegendPage[] {
   pages.forEach((p, i) =>
     p.ops.push(
       text(
-        `Drawn in PlanBid (planbid.io) · legend page ${i + 1} of ${pages.length}`,
+        `Drawn in PlanBid (planbid.io) · page ${i + 1} of ${pages.length}`,
         LEGEND_PAGE.width - MARGIN,
         LEGEND_PAGE.height - MARGIN,
         7,
@@ -394,7 +401,7 @@ function header(page: LegendPage, input: LegendInput, first: boolean): number {
     page.ops.push(
       text(name, MARGIN, MARGIN + 16, 18, { bold: true }),
       text(
-        `Symbol legend and takeoff summary · ${n} sheet${n === 1 ? '' : 's'} · ${input.dateText}`,
+        `${endPagesTitle(input)} · ${n} sheet${n === 1 ? '' : 's'} · ${input.dateText}`,
         MARGIN,
         MARGIN + 32,
         9,
@@ -405,8 +412,16 @@ function header(page: LegendPage, input: LegendInput, first: boolean): number {
     return MARGIN + 54;
   }
   page.ops.push(
-    text(`${name}: legend (continued)`, MARGIN, MARGIN + 11, 11, { bold: true }),
+    text(`${name}: ${endPagesTitle(input).toLowerCase()} (continued)`, MARGIN, MARGIN + 11, 11, {
+      bold: true,
+    }),
     rule(MARGIN, MARGIN + 18, w, BRAND, 1),
   );
   return MARGIN + 28;
+}
+
+/** "Symbol legend", "Takeoff summary" or both, for headers and notes. */
+export function endPagesTitle(parts: { legend: boolean; summary: boolean }): string {
+  if (parts.legend && parts.summary) return 'Symbol legend and takeoff summary';
+  return parts.legend ? 'Symbol legend' : 'Takeoff summary';
 }

@@ -28,10 +28,10 @@ Use it at **[app.planbid.io](https://app.planbid.io)** · Learn more at
 - **Cable runs** that snap to devices, with slack, per-run allowances, labels (D-001, S-001…) and
   live footage per cable type.
 - **Markup:** clouds, arrows, lines, boxes, text and highlights.
-- **Takeoff:** device counts with labor, cable footage and the J-STD-710 legend, filtered by sheet,
+- **Publish window:** device counts with labor, cable footage and the J-STD-710 legend, filtered by sheet,
   room, system or trade. Every table downloads as CSV.
 - **Marked-up PDF export:** your original sheets with everything drawn on as sharp vectors, plus a
-  legend and takeoff summary page.
+  legend and/or takeoff summary page.
 - **Projects** save automatically in your browser, with undo and redo, and export as portable
   `.planbid` files.
 - Smooth with thousands of devices on a sheet.

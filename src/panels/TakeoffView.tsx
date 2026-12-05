@@ -1,5 +1,5 @@
 /**
- * The Takeoff window: device counts, cable footage and the symbol legend for
+ * The Publish window (toolbar "Publish"): marked-up PDF, device counts, cable footage and the symbol legend for
  * the whole project or a filtered part of it, each downloadable as CSV.
  */
 
@@ -41,7 +41,7 @@ export function TakeoffView() {
   const setOpen = useUiStore((s) => s.setTakeoffOpen);
   const project = useProjectStore((s) => s.project);
   const activeSheetId = useUiStore((s) => s.activeSheetId);
-  const [tab, setTab] = useState<Tab>('devices');
+  const [tab, setTab] = useState<Tab>('pdf');
   const [detail, setDetail] = useState(false);
   const [filter, setFilter] = useState<ReportFilter>(NO_FILTER);
 
@@ -210,10 +210,10 @@ export function TakeoffView() {
       className="takeoff-backdrop"
       onPointerDown={(e) => e.target === e.currentTarget && setOpen(false)}
     >
-      <div className="takeoff" role="dialog" aria-modal="true" aria-label="Takeoff">
+      <div className="takeoff" role="dialog" aria-modal="true" aria-label="Publish">
         <header className="takeoff-header">
-          <h2>Takeoff · {project.name}</h2>
-          <button onClick={() => setOpen(false)} aria-label="Close takeoff" title="Close (Esc)">
+          <h2>Publish · {project.name}</h2>
+          <button onClick={() => setOpen(false)} aria-label="Close" title="Close (Esc)">
             Close
           </button>
         </header>
@@ -269,10 +269,10 @@ export function TakeoffView() {
         <div className="segmented takeoff-tabs" role="tablist">
           {(
             [
+              ['pdf', 'PDF'],
               ['devices', `Devices (${devices.reduce((n, d) => n + d.quantity, 0)})`],
               ['cables', `Cables (${runs.length})`],
               ['legend', 'Legend'],
-              ['pdf', 'PDF'],
             ] as const
           ).map(([id, label]) => (
             <button

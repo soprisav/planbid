@@ -1,6 +1,7 @@
 /**
- * The "PDF" tab of the Takeoff window: choose sheets and download the plan set
- * with PlanBid's markups drawn on as vectors, plus a legend page.
+ * The "PDF" tab of the Publish window: choose sheets and download the plan set
+ * with PlanBid's markups drawn on as vectors, plus (each optional) a symbol
+ * legend and a takeoff summary at the end. Legend only is the client copy.
  */
 
 import { useState } from 'react';
@@ -27,6 +28,7 @@ export function PdfExportPanel({ project }: { project: Project }) {
   const sheetFilter = useUiStore((s) => s.sheetFilter);
   const [which, setWhich] = useState<Which>('marked');
   const [withLegend, setWithLegend] = useState(true);
+  const [withSummary, setWithSummary] = useState(true);
   const [status, setStatus] = useState<{ busy: boolean; text: string; error?: boolean }>({
     busy: false,
     text: '',
@@ -56,6 +58,7 @@ export function PdfExportPanel({ project }: { project: Project }) {
   const chosen = choices.find((c) => c.id === which) ?? choices[0];
   const ids = chosen.sheets.map((s) => s.id);
   const legendPossible = hasLegendContent(project, ids);
+  const hasRuns = project.cableRuns.some((r) => ids.includes(r.sheetId));
   const unscaled = chosen.sheets.filter(
     (s) => !s.scale && project.cableRuns.some((r) => r.sheetId === s.id),
   );
@@ -67,7 +70,8 @@ export function PdfExportPanel({ project }: { project: Project }) {
       const bytes = await exportMarkedUpPdf({
         project,
         sheetIds: ids,
-        legend: withLegend,
+        legend: withLegend && legendPossible,
+        summary: withSummary && legendPossible,
         pdfBytes: getDocumentBytes,
         viewportTransform: async (s) =>
           (await getPage(s.documentId, s.pageIndex)).getViewport({ scale: 1 }).transform as Matrix,
@@ -121,19 +125,40 @@ export function PdfExportPanel({ project }: { project: Project }) {
           </label>
         ))}
       </fieldset>
-      <label className="radio-row">
-        <input
-          type="checkbox"
-          checked={withLegend && legendPossible}
-          disabled={!legendPossible}
-          onChange={(e) => setWithLegend(e.target.checked)}
-        />
-        Add a legend and takeoff summary page at the end
-      </label>
+      <fieldset className="pdf-export-choices">
+        <legend>Pages at the end</legend>
+        <label className="radio-row">
+          <input
+            type="checkbox"
+            checked={withLegend && legendPossible}
+            disabled={!legendPossible}
+            onChange={(e) => setWithLegend(e.target.checked)}
+          />
+          Symbol legend <span className="muted">(symbols, letters, cable types)</span>
+        </label>
+        <label className="radio-row">
+          <input
+            type="checkbox"
+            checked={withSummary && legendPossible}
+            disabled={!legendPossible}
+            onChange={(e) => setWithSummary(e.target.checked)}
+          />
+          Takeoff summary <span className="muted">(device counts, labor, cable footage)</span>
+        </label>
+      </fieldset>
       {legendPossible ? (
         <p className="panel-note">
-          The legend explains every symbol and letter used, as ANSI/J-STD-710 asks. Sheets with
-          devices or cables get a small “see last page” note in the bottom-left corner.
+          {withLegend && !withSummary
+            ? `Legend only: no device counts, labor or footage totals. Good for a client copy.${
+                hasRuns ? ' Cable labels on the sheets still show each run’s footage.' : ''
+              } `
+            : withSummary && !withLegend
+              ? 'Without a legend, ANSI/J-STD-710 symbol letters on the sheets go unexplained. '
+              : withLegend
+                ? 'The legend explains every symbol and letter used, as ANSI/J-STD-710 asks. '
+                : ''}
+          {(withLegend || withSummary) &&
+            'Sheets with devices or cables get a small “see last page” note in the bottom-left corner.'}
         </p>
       ) : (
         <p className="panel-note">No devices or cable runs on these sheets, so no legend page.</p>

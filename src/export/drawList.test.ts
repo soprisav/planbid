@@ -300,6 +300,8 @@ describe('legend pages', () => {
       symbols: getSymbol,
       measure,
       dateText: 'Dec 1, 2026',
+      legend: true,
+      summary: true,
     });
     expect(pages).toHaveLength(1);
     expect(pages[0]).toMatchObject(LEGEND_PAGE);
@@ -331,6 +333,8 @@ describe('legend pages', () => {
       symbols: getSymbol,
       measure,
       dateText: 'today',
+      legend: true,
+      summary: true,
     });
     expect(pages.length).toBeGreaterThan(1);
     for (const page of pages) {
@@ -341,6 +345,32 @@ describe('legend pages', () => {
         }
       }
     }
+  });
+
+  it('leaves out quantities for a legend-only export, and the legend for a summary-only one', () => {
+    const p = project();
+    p.devices = [device(), device({ id: 'd2', tag: 'SPK-02' })];
+    const base = {
+      project: p,
+      sheetIds: ['s1'],
+      lookup: (id: string) => {
+        const s = getSymbol(id);
+        return s ? { def: s, techOptions: s.techOptions } : undefined;
+      },
+      symbols: getSymbol,
+      measure,
+      dateText: 'today',
+    };
+    const legendOnly = texts(legendPages({ ...base, legend: true, summary: false })[0].ops);
+    expect(legendOnly).toContain('Ceiling speaker');
+    expect(legendOnly).not.toContain('Device counts');
+    expect(legendOnly).not.toContain('2');
+    expect(legendOnly.some((t) => t.startsWith('Symbol legend ·'))).toBe(true);
+
+    const summaryOnly = texts(legendPages({ ...base, legend: false, summary: true })[0].ops);
+    expect(summaryOnly).toContain('Device counts');
+    expect(summaryOnly).not.toContain('Symbols');
+    expect(summaryOnly.some((t) => t.startsWith('Takeoff summary ·'))).toBe(true);
   });
 
   it('knows when there is nothing to put in a legend', () => {
