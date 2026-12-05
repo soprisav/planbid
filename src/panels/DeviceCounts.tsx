@@ -1,3 +1,5 @@
+import { sharedAttrs } from '../model/report';
+import type { DeviceAttrs } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useActiveSheet } from '../store/selectors';
 import { useUiStore } from '../store/uiStore';
@@ -11,11 +13,12 @@ export function DeviceCounts() {
   const pickSymbol = useUiStore((s) => s.pickSymbol);
   if (!sheet || !devices || devices.length === 0) return null;
 
-  const rows = new Map<string, { sheet: number; project: number }>();
+  const rows = new Map<string, { sheet: number; project: number; attrs: DeviceAttrs[] }>();
   for (const d of devices) {
-    const r = rows.get(d.symbolId) ?? { sheet: 0, project: 0 };
+    const r = rows.get(d.symbolId) ?? { sheet: 0, project: 0, attrs: [] };
     r.project += d.quantity;
     if (d.sheetId === sheet.id) r.sheet += d.quantity;
+    r.attrs.push(d.attrs);
     rows.set(d.symbolId, r);
   }
   const sorted = [...rows.entries()].sort(
@@ -50,7 +53,7 @@ export function DeviceCounts() {
                     onClick={() => sym && pickSymbol(sym.id)}
                     title="Place more of these"
                   >
-                    {sym && <SymbolIcon symbol={sym} size={18} />}
+                    {sym && <SymbolIcon symbol={sym} size={18} attrs={sharedAttrs(r.attrs)} />}
                     {sym?.name ?? id}
                   </button>
                 </td>

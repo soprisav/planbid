@@ -1,6 +1,6 @@
 /**
  * Label check: finds devices whose letters or tag sit on top of the plan's own
- * text (dimensions, room names, wall tags). Reads each sheet's text with
+ * text (dimensions, room names, wall tags) or run into other devices. Reads each sheet's text with
  * PDF.js, measures every device label as drawn on screen, and compares the two
  * with the pure check in core/clearSpace.ts. Results are temporary (not saved).
  */
@@ -8,7 +8,7 @@
 import { Util } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { create } from 'zustand';
 import { findClashes, planTextQuad, type Clash, type PlanText } from '../core/clearSpace';
-import { deviceLabelBoxes } from '../export/drawList';
+import { deviceBody, deviceLabelBoxes } from '../export/drawList';
 import type { Id, Project, Sheet } from '../model/types';
 import { getPage } from '../pdf/pdfjs';
 import { useProjectStore } from '../store/projectStore';
@@ -20,7 +20,7 @@ export interface SheetCheck {
   /** Devices on the sheet that were checked. */
   checked: number;
   clashes: Clash[];
-  /** The sheet has no readable text (a scan), so nothing could be checked. */
+  /** The sheet has no readable text (a scan): only devices against each other were checked. */
   noText: boolean;
 }
 
@@ -56,10 +56,12 @@ export async function runLabelCheck(sheets: readonly Sheet[]): Promise<void> {
       const text = await sheetText(sheet);
       if (myRun !== runId) return;
       const labels = devices.flatMap((d) => deviceLabelBoxes(d, getSymbol(d.symbolId), labelWidth));
+      const bodies = devices.flatMap((d) => deviceBody(d, getSymbol(d.symbolId)) ?? []);
+      // Devices are checked against each other even on a scan; plan text only when there is some.
       results.push({
         sheetId: sheet.id,
         checked: devices.length,
-        clashes: text.length ? findClashes(labels, text) : [],
+        clashes: findClashes(labels, text, bodies),
         noText: text.length === 0,
       });
     }

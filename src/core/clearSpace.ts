@@ -21,8 +21,27 @@ export interface PlanText {
 /** A device label to check, with the box it covers (its white backing). */
 export interface LabelBox {
   deviceId: string;
+  /** An attribute letter (M/T/X/T2) or the device tag. */
+  kind: 'letter' | 'tag';
   text: string;
   box: Rect;
+}
+
+/** A device's symbol: a tile (square) or a round line symbol inscribed in `box`. */
+export interface SymbolBody {
+  deviceId: string;
+  box: Rect;
+  round: boolean;
+}
+
+/** One part of a device: a label or its symbol. */
+export type DevicePart = { kind: 'letter' | 'tag'; text: string } | { kind: 'symbol' };
+
+/** This device's part runs into another device's part. */
+export interface DeviceOverlap {
+  otherId: string;
+  mine: DevicePart;
+  theirs: DevicePart;
 }
 
 export interface Clash {
@@ -31,6 +50,13 @@ export interface Clash {
   labels: string[];
   /** The plan text they cover, in sheet order, each once. */
   covered: string[];
+  /**
+   * Labels sitting on plan text that says the same thing (an X letter "110B"
+   * on the window tag "110B"): likely a repeat that can be cleared.
+   */
+  repeats: string[];
+  /** Other devices this one runs into (each pair is listed once). */
+  overlaps: DeviceOverlap[];
 }
 
 /**
@@ -99,55 +125,150 @@ function project(pts: readonly Point[], ax: Point): [number, number] {
 
 const CELL = 72; // spatial grid cell, points (1 inch of paper)
 
+/** A coarse grid of boxes, so each lookup only tests nearby items. */
+class GridIndex {
+  private cells = new Map<string, number[]>();
+  add(i: number, x0: number, y0: number, x1: number, y1: number): void {
+    for (let cx = Math.floor(x0 / CELL); cx <= Math.floor(x1 / CELL); cx++)
+      for (let cy = Math.floor(y0 / CELL); cy <= Math.floor(y1 / CELL); cy++) {
+        const key = `${cx},${cy}`;
+        const cell = this.cells.get(key);
+        if (cell) cell.push(i);
+        else this.cells.set(key, [i]);
+      }
+  }
+  addRect(i: number, r: Rect): void {
+    this.add(i, r.x, r.y, r.x + r.w, r.y + r.h);
+  }
+  /** Items whose cells touch `r`, each once, in ascending order. */
+  near(r: Rect): number[] {
+    const out = new Set<number>();
+    for (let cx = Math.floor(r.x / CELL); cx <= Math.floor((r.x + r.w) / CELL); cx++)
+      for (let cy = Math.floor(r.y / CELL); cy <= Math.floor((r.y + r.h) / CELL); cy++)
+        for (const i of this.cells.get(`${cx},${cy}`) ?? []) out.add(i);
+    return [...out].sort((a, b) => a - b);
+  }
+}
+
+/** Do two upright boxes overlap by more than `tolerance` on both axes? */
+export function rectsOverlap(a: Rect, b: Rect, tolerance = 0): boolean {
+  return (
+    Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > tolerance &&
+    Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > tolerance
+  );
+}
+
+/** Does a symbol (square tile, or round symbol) overlap an upright box? */
+export function bodyOverlapsRect(body: SymbolBody, r: Rect, tolerance = 0): boolean {
+  if (!body.round) return rectsOverlap(body.box, r, tolerance);
+  const radius = Math.min(body.box.w, body.box.h) / 2;
+  const cx = body.box.x + body.box.w / 2;
+  const cy = body.box.y + body.box.h / 2;
+  // Distance from the circle's center to the nearest point of the box.
+  const dx = Math.max(r.x - cx, 0, cx - (r.x + r.w));
+  const dy = Math.max(r.y - cy, 0, cy - (r.y + r.h));
+  return Math.hypot(dx, dy) < radius - tolerance;
+}
+
+function bodiesOverlap(a: SymbolBody, b: SymbolBody, tolerance: number): boolean {
+  if (a.round && b.round) {
+    const ra = a.box.w / 2;
+    const rb = b.box.w / 2;
+    const d = Math.hypot(a.box.x + ra - (b.box.x + rb), a.box.y + ra - (b.box.y + rb));
+    return d < ra + rb - tolerance;
+  }
+  return a.round ? bodyOverlapsRect(a, b.box, tolerance) : bodyOverlapsRect(b, a.box, tolerance);
+}
+
+/** Same words, ignoring case and spacing ("110B" = "110 b"). */
+const sameText = (a: string, b: string) =>
+  a.replace(/\s+/g, '').toUpperCase() === b.replace(/\s+/g, '').toUpperCase();
+
 /**
- * Every device whose labels cover plan text. Overlaps shallower than
- * `tolerance` points (a hairline brush) are ignored. Plan text is bucketed
- * into a coarse grid first, so a big sheet with thousands of text pieces and
- * hundreds of devices stays quick.
+ * Every device whose labels cover plan text or run into another device: a
+ * label on another label, a label under another symbol, or two symbols on top
+ * of each other. Overlaps shallower than `tolerance` points (a hairline
+ * brush) are ignored. Everything is bucketed into a coarse grid first, so a
+ * big sheet with thousands of text pieces and hundreds of devices stays quick.
  */
 export function findClashes(
   labels: readonly LabelBox[],
   text: readonly PlanText[],
+  bodies: readonly SymbolBody[] = [],
   tolerance = 0.5,
 ): Clash[] {
-  const grid = new Map<string, number[]>();
-  const bounds = text.map((t) => {
+  const textIndex = new GridIndex();
+  text.forEach((t, i) => {
     const xs = t.quad.map((p) => p.x);
     const ys = t.quad.map((p) => p.y);
-    return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+    textIndex.add(i, Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys));
   });
-  bounds.forEach((b, i) => {
-    for (let cx = Math.floor(b.x0 / CELL); cx <= Math.floor(b.x1 / CELL); cx++)
-      for (let cy = Math.floor(b.y0 / CELL); cy <= Math.floor(b.y1 / CELL); cy++) {
-        const key = `${cx},${cy}`;
-        const cell = grid.get(key);
-        if (cell) cell.push(i);
-        else grid.set(key, [i]);
+  const labelIndex = new GridIndex();
+  labels.forEach((l, i) => labelIndex.addRect(i, l.box));
+  const bodyIndex = new GridIndex();
+  bodies.forEach((b, i) => bodyIndex.addRect(i, b.box));
+
+  const byDevice = new Map<string, Clash & { hits: Set<number> }>();
+  const entry = (deviceId: string) => {
+    let e = byDevice.get(deviceId);
+    if (!e) {
+      e = { deviceId, labels: [], covered: [], repeats: [], overlaps: [], hits: new Set() };
+      byDevice.set(deviceId, e);
+    }
+    return e;
+  };
+  const part = (l: LabelBox): DevicePart => ({ kind: l.kind, text: l.text });
+
+  labels.forEach((l, li) => {
+    // Plan text under the label.
+    let coversOther = false;
+    for (const i of textIndex.near(l.box)) {
+      if (!quadOverlapsRect(text[i].quad, l.box, tolerance)) continue;
+      const e = entry(l.deviceId);
+      if (sameText(text[i].str, l.text)) {
+        if (!e.repeats.includes(l.text)) e.repeats.push(l.text);
+      } else {
+        e.hits.add(i);
+        coversOther = true;
       }
+    }
+    if (coversOther) entry(l.deviceId).labels.push(l.text);
+    // Another device's label (each pair once, listed on the first).
+    for (const j of labelIndex.near(l.box)) {
+      const o = labels[j];
+      if (j <= li || o.deviceId === l.deviceId) continue;
+      if (rectsOverlap(l.box, o.box, tolerance))
+        entry(l.deviceId).overlaps.push({ otherId: o.deviceId, mine: part(l), theirs: part(o) });
+    }
+    // Another device's symbol, hiding this label.
+    for (const j of bodyIndex.near(l.box)) {
+      const b = bodies[j];
+      if (b.deviceId === l.deviceId) continue;
+      if (bodyOverlapsRect(b, l.box, tolerance))
+        entry(l.deviceId).overlaps.push({
+          otherId: b.deviceId,
+          mine: part(l),
+          theirs: { kind: 'symbol' },
+        });
+    }
   });
 
-  const byDevice = new Map<string, { labels: string[]; hits: Set<number> }>();
-  for (const l of labels) {
-    const b = l.box;
-    const seen = new Set<number>();
-    const hits: number[] = [];
-    for (let cx = Math.floor(b.x / CELL); cx <= Math.floor((b.x + b.w) / CELL); cx++)
-      for (let cy = Math.floor(b.y / CELL); cy <= Math.floor((b.y + b.h) / CELL); cy++)
-        for (const i of grid.get(`${cx},${cy}`) ?? []) {
-          if (seen.has(i)) continue;
-          seen.add(i);
-          if (quadOverlapsRect(text[i].quad, b, tolerance)) hits.push(i);
-        }
-    if (!hits.length) continue;
-    const entry = byDevice.get(l.deviceId) ?? { labels: [], hits: new Set<number>() };
-    entry.labels.push(l.text);
-    for (const i of hits) entry.hits.add(i);
-    byDevice.set(l.deviceId, entry);
-  }
+  // Symbols on top of each other (each pair once, listed on the first).
+  bodies.forEach((b, bi) => {
+    for (const j of bodyIndex.near(b.box)) {
+      const o = bodies[j];
+      if (j <= bi || o.deviceId === b.deviceId) continue;
+      if (bodiesOverlap(b, o, tolerance))
+        entry(b.deviceId).overlaps.push({
+          otherId: o.deviceId,
+          mine: { kind: 'symbol' },
+          theirs: { kind: 'symbol' },
+        });
+    }
+  });
 
-  return [...byDevice.entries()].map(([deviceId, e]) => ({
-    deviceId,
-    labels: e.labels,
-    covered: [...new Set([...e.hits].sort((a, b) => a - b).map((i) => text[i].str.trim()))],
+  return [...byDevice.values()].map(({ hits, ...c }) => ({
+    ...c,
+    covered: [...new Set([...hits].sort((a, b) => a - b).map((i) => text[i].str.trim()))],
   }));
 }

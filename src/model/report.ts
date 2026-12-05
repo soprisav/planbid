@@ -7,7 +7,16 @@
 import { formatFeetRoundedUp } from '../core/cable';
 import type { Cell } from '../core/csv';
 import { cableTotals, runFootage } from './cable';
-import type { CableRun, CableType, Device, Id, Project, SymbolDef, Trade } from './types';
+import type {
+  CableRun,
+  CableType,
+  Device,
+  DeviceAttrs,
+  Id,
+  Project,
+  SymbolDef,
+  Trade,
+} from './types';
 
 export interface ReportFilter {
   sheetId: Id | 'all';
@@ -225,7 +234,14 @@ export interface LegendCode {
 }
 
 export interface Legend {
-  symbols: { id: string; name: string; category: string; count: number }[];
+  symbols: {
+    id: string;
+    name: string;
+    category: string;
+    count: number;
+    /** The letters every device of this symbol shares (see sharedAttrs). */
+    attrs: DeviceAttrs;
+  }[];
   codes: LegendCode[];
   cableTypes: CableType[];
 }
@@ -254,6 +270,22 @@ function splitOption(o: string): [string, string] {
 }
 
 /**
+ * The letters a group of devices all share, position by position; a position
+ * where they differ (or that's unique per device, like a schedule ref) is blank.
+ * Icons for a group show these, not the symbol's defaults, so a row of shades
+ * all marked SHR doesn't show the default SOL.
+ */
+export function sharedAttrs(list: readonly DeviceAttrs[]): DeviceAttrs {
+  const out: DeviceAttrs = { mount: '', tech: '', ref: '', tech2: '' };
+  if (!list.length) return out;
+  for (const k of Object.keys(out) as (keyof DeviceAttrs)[]) {
+    const first = list[0][k];
+    out[k] = list.every((a) => a[k] === first) ? first : '';
+  }
+  return out;
+}
+
+/**
  * The legend ANSI/J-STD-710 asks for: each symbol used, and every attribute
  * letter used with what it means.
  */
@@ -263,7 +295,8 @@ export function legend(
   types: readonly CableType[],
   lookup: SymbolLookup,
 ): Legend {
-  const symbols = new Map<string, { id: string; name: string; category: string; count: number }>();
+  const symbols = new Map<string, Legend['symbols'][number]>();
+  const attrsBySymbol = new Map<string, DeviceAttrs[]>();
   const codes = new Map<string, LegendCode>();
   for (const d of devices) {
     const sym = lookup(d.symbolId);
@@ -273,9 +306,11 @@ export function legend(
       name,
       category: sym?.def.category ?? '',
       count: 0,
+      attrs: d.attrs,
     };
     row.count += d.quantity;
     symbols.set(d.symbolId, row);
+    attrsBySymbol.set(d.symbolId, [...(attrsBySymbol.get(d.symbolId) ?? []), d.attrs]);
     const add = (position: LegendCode['position'], code: string) => {
       if (!code) return;
       const key = `${position}:${code}`;
@@ -301,9 +336,9 @@ export function legend(
   }
   const order = { M: 0, T: 1, T2: 2, X: 3 };
   return {
-    symbols: [...symbols.values()].sort(
-      (a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name),
-    ),
+    symbols: [...symbols.values()]
+      .map((r) => ({ ...r, attrs: sharedAttrs(attrsBySymbol.get(r.id) ?? []) }))
+      .sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name)),
     codes: [...codes.values()].sort(
       (a, b) => order[a.position] - order[b.position] || a.code.localeCompare(b.code),
     ),

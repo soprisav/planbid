@@ -142,7 +142,7 @@ export function TakeoffView() {
                     return (
                       <tr key={s.id}>
                         <td className="legend-icon">
-                          {sym && <SymbolIcon symbol={sym} size={30} />}
+                          {sym && <SymbolIcon symbol={sym} size={30} attrs={s.attrs} />}
                         </td>
                         <td>{s.name}</td>
                         <td className="muted">{s.category}</td>

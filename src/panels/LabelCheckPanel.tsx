@@ -1,11 +1,13 @@
 import { clearLabelCheck, runLabelCheck, useLabelCheck } from '../app/labelCheck';
+import type { Clash, DevicePart } from '../core/clearSpace';
+import type { Device } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useActiveSheet } from '../store/selectors';
 import { useUiStore } from '../store/uiStore';
 
 /**
- * Label check: lists devices whose letters or tag cover the plan's own text,
- * so they can be nudged clear before the drawing goes out. Click a row to jump
+ * Label check: lists devices whose letters or tag cover the plan's own text or
+ * run into other devices, so they can be nudged clear before the drawing goes out. Click a row to jump
  * to the device.
  */
 export function LabelCheckPanel() {
@@ -36,7 +38,8 @@ export function LabelCheckPanel() {
     <section className="panel">
       <div className="panel-title">Label check</div>
       <p className="panel-note">
-        Finds devices whose letters or tag cover plan text (dimensions, room names, tags).
+        Finds devices whose letters or tag cover plan text (dimensions, room names, tags) or run
+        into other devices.
       </p>
       <div className="scale-actions">
         <button
@@ -73,7 +76,7 @@ export function LabelCheckPanel() {
           <p className="panel-note">
             {clashes.length === 0
               ? `All clear: ${plural(checkedCount, 'device')} checked.`
-              : `${plural(clashes.length, 'device')} of ${checkedCount} cover plan text. Click one to go to it, then move it or its letters.`}
+              : `${plural(clashes.length, 'device')} of ${checkedCount} need a look. Click one to go to it, then move it or its letters.`}
           </p>
           {clashes.length > 0 && (
             <ul className="measure-list label-check-list">
@@ -88,9 +91,11 @@ export function LabelCheckPanel() {
                       {(manySheets || c.sheetId !== sheet.id) && (
                         <span className="measure-detail">{sheetName(c.sheetId)}</span>
                       )}
-                      <span className="measure-detail label-check-covered">
-                        {c.labels.join(', ')} covers {quoteList(c.covered)}
-                      </span>
+                      {problems(c, devices).map((line, i) => (
+                        <span key={i} className="measure-detail label-check-covered">
+                          {line}
+                        </span>
+                      ))}
                     </span>
                   </button>
                 </li>
@@ -99,7 +104,8 @@ export function LabelCheckPanel() {
           )}
           {scanned.length > 0 && (
             <p className="panel-note">
-              Not checked (scanned, no text): {scanned.map((r) => sheetName(r.sheetId)).join(', ')}
+              Plan text not checked (scanned, no text), devices only:{' '}
+              {scanned.map((r) => sheetName(r.sheetId)).join(', ')}
             </p>
           )}
         </>
@@ -117,4 +123,27 @@ function quoteList(items: string[]): string {
   const shown = items.slice(0, 3).map((t) => `“${t}”`);
   const more = items.length - shown.length;
   return shown.join(', ') + (more > 0 ? ` and ${more} more` : '');
+}
+
+/** One plain sentence per problem with a device. */
+function problems(c: Clash, devices: Map<string, Device>): string[] {
+  const out: string[] = [];
+  if (c.covered.length) out.push(`${c.labels.join(', ')} covers ${quoteList(c.covered)}`);
+  for (const r of c.repeats)
+    out.push(`“${r}” is the same as the plan tag under it: consider clearing it`);
+  for (const o of c.overlaps) {
+    const other = devices.get(o.otherId);
+    if (!other) continue;
+    const name = other.tag || 'another device';
+    out.push(`${capitalize(partName(o.mine))} overlaps ${name}'s ${partName(o.theirs)}`);
+  }
+  return out;
+}
+
+function partName(p: DevicePart): string {
+  return p.kind === 'symbol' ? 'symbol' : p.kind === 'tag' ? 'tag' : `letter ${p.text}`;
+}
+
+function capitalize(t: string): string {
+  return t.charAt(0).toUpperCase() + t.slice(1);
 }

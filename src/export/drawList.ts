@@ -15,7 +15,7 @@ import { runLabel } from '../model/cable';
 import { measurementValue } from '../model/measure';
 import type { Device, Markup, Measurement, Project, Sheet } from '../model/types';
 import type { LoadedSymbol } from '../symbols/library';
-import type { LabelBox } from '../core/clearSpace';
+import type { LabelBox, SymbolBody } from '../core/clearSpace';
 import {
   ATTR_SIZE,
   LABEL_BACKING,
@@ -110,8 +110,23 @@ export function deviceLabelBoxes(
   return deviceOps(d, sym).flatMap((o) => {
     if (o.kind !== 'text' || !o.backing) return [];
     const r = backingRect(measure(o.text, o.size, o.bold), o.size, o.align);
-    return [{ deviceId: d.id, text: o.text, box: { ...r, x: r.x + o.at.x, y: r.y + o.at.y } }];
+    // The tag is the only bold label; the letters are regular.
+    const kind = o.bold ? 'tag' : 'letter';
+    return [
+      { deviceId: d.id, kind, text: o.text, box: { ...r, x: r.x + o.at.x, y: r.y + o.at.y } },
+    ];
   });
+}
+
+/**
+ * The area a device's symbol covers: its tile, or for line symbols the round
+ * white backing behind them. Tiles stay upright when the icon turns.
+ */
+export function deviceBody(d: Device, sym: DrawableSymbol | undefined): SymbolBody | null {
+  if (!sym) return null;
+  const size = sym.paperSize;
+  const box = { x: d.position.x - size / 2, y: d.position.y - size / 2, w: size, h: size };
+  return { deviceId: d.id, box, round: sym.look.style !== 'tile' };
 }
 
 // ---------- small path builders ----------

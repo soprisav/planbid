@@ -11,6 +11,7 @@ import {
   filterOptions,
   filterRuns,
   legend,
+  sharedAttrs,
   type SymbolLookup,
 } from './report';
 import type { Device, Project } from './types';
@@ -185,5 +186,14 @@ describe('legend', () => {
     expect(code('T', 'ZZ')?.meaning).toBeNull();
     expect(code('X', 'A3')?.meaning).toBe('Schedule reference');
     expect(l.cableTypes.map((t) => t.name)).toEqual(['Cat6']);
+  });
+});
+
+describe('sharedAttrs', () => {
+  it('keeps letters every device shares and blanks the ones that differ', () => {
+    const a = { mount: '', tech: 'M', ref: '110B', tech2: 'SHR' };
+    const b = { mount: '', tech: 'M', ref: '112A', tech2: 'SHR' };
+    expect(sharedAttrs([a, b])).toEqual({ mount: '', tech: 'M', ref: '', tech2: 'SHR' });
+    expect(sharedAttrs([])).toEqual({ mount: '', tech: '', ref: '', tech2: '' });
   });
 });
