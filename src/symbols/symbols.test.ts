@@ -132,6 +132,13 @@ describe('ANSI/J-STD-710 quick picks', () => {
     expect(sub.defaultAttrs.tech).toBe('S');
     expect(getSymbol('electrical.gfci-receptacle')!.defaultAttrs.tech).toBe('GFCI');
   });
+  it('has a dual shade: one device on the shade symbol, sheer + blackout', () => {
+    const dual = getSymbol('av.shade-dual')!;
+    expect(dual.svg).toBe(getSymbol('av.shade-blackout')!.svg);
+    expect(dual.tagPrefix).toBe('SHD');
+    expect(dual.defaultAttrs).toEqual({ mount: '', tech: 'M', ref: '', tech2: 'DUAL' });
+    expect(dual.techOptions.some((o) => o.startsWith('DUAL – '))).toBe(true);
+  });
   it('draw at the standard 1/4" square size by default', () => {
     expect(getSymbol('av.display')!.paperSize).toBe(18);
   });

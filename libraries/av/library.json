@@ -667,6 +667,27 @@
       "techOptions": ["M – Motorized", "SKLT – Skylight", "BO – Blackout", "SOL – Solar"]
     },
     {
+      "id": "av.shade-dual",
+      "name": "Motorized dual shade – sheer + blackout",
+      "short": "Dual shade",
+      "category": "Window treatments",
+      "svg": "shade.svg",
+      "tagPrefix": "SHD",
+      "defaultLaborHours": 2.5,
+      "defaultSystem": "Shades",
+      "attrs": {
+        "tech": "M",
+        "tech2": "DUAL"
+      },
+      "techOptions": [
+        "M – Motorized",
+        "SKLT – Skylight",
+        "BO – Blackout",
+        "SOL – Solar",
+        "DUAL – Dual: sheer + blackout on one bracket"
+      ]
+    },
+    {
       "id": "av.curtain",
       "name": "Motorized curtain",
       "short": "Curtain",
