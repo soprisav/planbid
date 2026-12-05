@@ -668,7 +668,7 @@
     },
     {
       "id": "av.shade-dual",
-      "name": "Motorized dual shade – sheer + blackout",
+      "name": "Motorized dual shade – solar + blackout",
       "short": "Dual shade",
       "category": "Window treatments",
       "svg": "shade.svg",
@@ -684,7 +684,7 @@
         "SKLT – Skylight",
         "BO – Blackout",
         "SOL – Solar",
-        "DUAL – Dual: sheer + blackout on one bracket"
+        "DUAL – Dual: solar + blackout on one bracket"
       ]
     },
     {

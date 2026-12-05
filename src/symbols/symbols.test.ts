@@ -132,7 +132,7 @@ describe('ANSI/J-STD-710 quick picks', () => {
     expect(sub.defaultAttrs.tech).toBe('S');
     expect(getSymbol('electrical.gfci-receptacle')!.defaultAttrs.tech).toBe('GFCI');
   });
-  it('has a dual shade: one device on the shade symbol, sheer + blackout', () => {
+  it('has a dual shade: one device on the shade symbol, solar + blackout', () => {
     const dual = getSymbol('av.shade-dual')!;
     expect(dual.svg).toBe(getSymbol('av.shade-blackout')!.svg);
     expect(dual.tagPrefix).toBe('SHD');
