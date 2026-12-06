@@ -69,6 +69,15 @@ const STEPS: Record<number, (p: Raw) => Raw> = {
   7: (p) => ({ ...p, schemaVersion: 8 }),
   // v8 → v9: polygon clouds. Nothing to convert.
   8: (p) => ({ ...p, schemaVersion: 9 }),
+  // v9 → v10: the masking screen symbol was retired (too niche); those devices become
+  // projection screens, keeping their tag, letters and notes.
+  9: (p) => ({
+    ...p,
+    schemaVersion: 10,
+    devices: ((p.devices as Raw[] | undefined) ?? []).map((d) =>
+      d.symbolId === 'av.masking-screen' ? { ...d, symbolId: 'av.screen' } : d,
+    ),
+  }),
 };
 
 const EMPTY = { mount: '', tech: '', ref: '', tech2: '' };

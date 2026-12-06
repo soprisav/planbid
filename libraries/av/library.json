@@ -218,15 +218,14 @@
       ]
     },
     {
-      "id": "av.masking-screen",
-      "name": "Masking screen",
-      "short": "Masking",
+      "id": "av.tv-backbox",
+      "name": "TV backbox",
+      "short": "TV backbox",
       "category": "Audio / Video",
-      "svg": "masking-screen.svg",
-      "tagPrefix": "MASK",
-      "defaultLaborHours": 2,
-      "defaultSystem": "Video",
-      "techOptions": ["CV – Curved", "M – Motorized", "VH – Variable height", "VW – Variable width"]
+      "svg": "tv-backbox.svg",
+      "tagPrefix": "TVB",
+      "defaultLaborHours": 0.75,
+      "defaultSystem": "Video"
     },
     {
       "id": "av.lift",
