@@ -195,7 +195,7 @@ export function toolHint(tool: ToolId, draftLength: number, touch: boolean): str
       return `${click} to place · keep ${touch ? 'tapping' : 'clicking'} to place more · Esc when done`;
     default:
       return touch
-        ? 'Drag to pan · pinch to zoom · tap something to select it'
-        : 'Drag to pan · scroll or pinch to zoom · click something to select it';
+        ? 'Tap to select · drag to pan · pinch to zoom'
+        : 'Click to select · drag to pan · scroll to zoom';
   }
 }

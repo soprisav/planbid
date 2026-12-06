@@ -61,6 +61,7 @@ import { COLORS } from './colors';
 import { OverlayLayer } from './OverlayLayer';
 import { PdfLayer } from './PdfLayer';
 import { TextEditor } from './TextEditor';
+import { MinusIcon, PlusIcon } from '../panels/Icons';
 import { zoomActiveBy } from './viewActions';
 import { zoomPercent } from '../core/viewport';
 
@@ -772,14 +773,14 @@ function ZoomPill() {
       onPointerDown={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
     >
-      <button onClick={() => zoomActiveBy(1 / 1.25)} aria-label="Zoom out" title="Zoom out">
-        −
+      <button onClick={() => zoomActiveBy(1 / 1.25)} aria-label="Zoom out" title="Zoom out (−)">
+        <MinusIcon />
       </button>
       <span className="zoom-readout">{zoom ? `${Math.round(zoomPercent(zoom))}%` : '—'}</span>
-      <button onClick={() => zoomActiveBy(1.25)} aria-label="Zoom in" title="Zoom in">
-        +
+      <button onClick={() => zoomActiveBy(1.25)} aria-label="Zoom in" title="Zoom in (+)">
+        <PlusIcon />
       </button>
-      <button onClick={requestFit} title="Fit sheet to window">
+      <button onClick={requestFit} title="Fit sheet to window (0)">
         Fit
       </button>
     </div>

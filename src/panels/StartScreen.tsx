@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { FEEDBACK_EMAIL, feedbackHref } from '../app/feedback';
 import { deleteSavedProject, listProjects } from '../app/projects';
 import type { ProjectSummary } from '../persistence/db';
+import { CloseIcon } from './Icons';
 
 function relativeTime(iso: string): string {
   const then = new Date(iso);
@@ -115,7 +116,7 @@ export function StartScreen({ onOpenFile, onOpenSaved, onOpenSample }: Props) {
                     title="Delete from this browser"
                     onClick={() => setConfirmDelete(p.id)}
                   >
-                    ×
+                    <CloseIcon />
                   </button>
                 )}
               </li>

@@ -4,6 +4,9 @@ import { useEffect } from 'react';
 import { keyLabel, SHORTCUTS } from '../app/shortcuts';
 import { useUiStore } from '../store/uiStore';
 
+/** Groups in the left column; the rest go on the right. */
+const HALF = Math.ceil(SHORTCUTS.length / 2);
+
 export function ShortcutsDialog() {
   const open = useUiStore((s) => s.shortcutsOpen);
   const setOpen = useUiStore((s) => s.setShortcutsOpen);
@@ -36,11 +39,16 @@ export function ShortcutsDialog() {
           </button>
         </header>
         <div className="shortcuts-grid">
-          {SHORTCUTS.map((g) => (
-            <section key={g.title}>
-              <h3>{g.title}</h3>
-              <table>
-                <tbody>
+          {/* Two columns, each one table, so every description in a column starts in line. */}
+          {[SHORTCUTS.slice(0, HALF), SHORTCUTS.slice(HALF)].map((groups, c) => (
+            <table key={c}>
+              {groups.map((g) => (
+                <tbody key={g.title}>
+                  <tr>
+                    <th colSpan={2} scope="colgroup">
+                      {g.title}
+                    </th>
+                  </tr>
                   {g.items.map((s) => (
                     <tr key={g.title + s.does}>
                       <td className="shortcut-keys">
@@ -57,8 +65,8 @@ export function ShortcutsDialog() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </section>
+              ))}
+            </table>
           ))}
         </div>
         <p className="panel-note">

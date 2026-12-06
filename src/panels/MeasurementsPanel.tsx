@@ -3,6 +3,7 @@ import { measurementValue } from '../model/measure';
 import { useProjectStore } from '../store/projectStore';
 import { useActiveSheet } from '../store/selectors';
 import { useUiStore } from '../store/uiStore';
+import { CloseIcon } from './Icons';
 
 const KIND_LABEL = { length: 'Length', polyline: 'Run', area: 'Area' } as const;
 
@@ -13,6 +14,9 @@ export function MeasurementsPanel() {
   const remove = useProjectStore((s) => s.removeMeasurement);
   const selectedId = useUiStore((s) => s.selectedId);
   const select = useUiStore((s) => s.select);
+  const measuring = useUiStore(
+    (s) => s.tool === 'length' || s.tool === 'polyline' || s.tool === 'area',
+  );
   if (!sheet) return null;
 
   const rows = (all ?? [])
@@ -40,7 +44,9 @@ export function MeasurementsPanel() {
       <div className="panel-title">Measurements ({rows.length})</div>
       {rows.length === 0 ? (
         <p className="panel-note">
-          Pick Length (L), Polyline (P) or Area (A) and click on the sheet.
+          {measuring
+            ? 'No measurements on this sheet yet.'
+            : 'No measurements on this sheet yet. Pick Measure (L) and click on the sheet.'}
         </p>
       ) : (
         <>
@@ -61,7 +67,7 @@ export function MeasurementsPanel() {
                   aria-label="Delete measurement"
                   title="Delete (Del)"
                 >
-                  ×
+                  <CloseIcon />
                 </button>
               </li>
             ))}

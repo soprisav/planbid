@@ -16,6 +16,7 @@ import { useActiveSheet } from '../store/selectors';
 import { useUiStore } from '../store/uiStore';
 import { activeCableType } from '../tools/drawTools';
 import { Field } from './Field';
+import { CloseIcon } from './Icons';
 
 /** A short sample of the cable's line, in its color and dash. */
 function Swatch({ type }: { type: CableType }) {
@@ -158,7 +159,7 @@ function TypeEditor({ project, onDone }: { project: Project; onDone: () => void 
                 )
               }
             >
-              ×
+              <CloseIcon />
             </button>
           </div>
         );
