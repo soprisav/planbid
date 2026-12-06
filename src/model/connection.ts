@@ -129,7 +129,77 @@ export function routeConnections(
       if (path) out.set(plan.c.id, path);
     }
   }
+  spreadSharedLegs(out, lead);
   return out;
+}
+
+/**
+ * Lines that run along the same gap side by side would draw on top of each
+ * other: give each its own lane, a few points apart, centered on the gap.
+ * Only legs between two turns move (the first and last legs meet the boxes,
+ * whose sides already spread their lines). Lanes go in nesting order: a line
+ * that turns away sooner sits on the side it turns toward, so lines don't cross.
+ */
+export function spreadSharedLegs(paths: Map<Id, Point[]>, lead: number): void {
+  interface Leg {
+    path: Point[];
+    k: number; // the leg runs from path[k] to path[k + 1]
+    lo: number;
+    hi: number;
+    key: number;
+  }
+  const groups = new Map<string, Leg[]>();
+  for (const path of paths.values()) {
+    for (let k = 1; k + 2 < path.length; k++) {
+      const a = path[k];
+      const b = path[k + 1];
+      const upright = Math.abs(a.x - b.x) < 1e-6;
+      const along = upright ? [a.y, b.y] : [a.x, b.x];
+      // Which way the line heads after this leg, across the gap (+1 right/down).
+      const next = path[k + 2];
+      const turn = upright ? Math.sign(next.x - b.x) : Math.sign(next.y - b.y);
+      const span = Math.abs(along[1] - along[0]);
+      const leg = {
+        path,
+        k,
+        lo: Math.min(...along),
+        hi: Math.max(...along),
+        key: -turn * span,
+      };
+      const id = `${upright ? 'v' : 'h'}${Math.round((upright ? a.x : a.y) * 100)}`;
+      groups.set(id, [...(groups.get(id) ?? []), leg]);
+    }
+  }
+  for (const [id, legs] of groups) {
+    if (legs.length < 2) continue;
+    const upright = id[0] === 'v';
+    // Runs of legs that overlap along the gap share it; others are left alone.
+    legs.sort((p, q) => p.lo - q.lo);
+    let run: Leg[] = [];
+    let end = -Infinity;
+    const flush = () => {
+      if (run.length > 1) {
+        // Keep the whole bundle within the gap's lead, however many lines share it.
+        const gap = Math.min(lead / 3, (lead * 1.5) / (run.length - 1));
+        run.sort((p, q) => p.key - q.key);
+        run.forEach((leg, i) => {
+          const d = (i - (run.length - 1) / 2) * gap;
+          for (const p of [leg.path[leg.k], leg.path[leg.k + 1]]) {
+            if (upright) p.x += d;
+            else p.y += d;
+          }
+        });
+      }
+      run = [];
+      end = -Infinity;
+    };
+    for (const leg of legs) {
+      if (leg.lo >= end - 0.5) flush();
+      run.push(leg);
+      end = Math.max(end, leg.hi);
+    }
+    flush();
+  }
 }
 
 const OUT: Record<Side, Point> = {
@@ -417,8 +487,11 @@ export function endDirection(path: readonly Point[], end: 'from' | 'to'): Point 
   return { x: (q.x - p.x) / len, y: (q.y - p.y) / len };
 }
 
-/** Where the label sits: the middle of the middle leg. */
-export function connectionLabelPoint(path: readonly Point[]): Point {
+/**
+ * Where the label sits: `t` of the way along the middle leg (0.5 = its middle).
+ * Labels that would cover each other slide along their legs (see drawList).
+ */
+export function connectionLabelPoint(path: readonly Point[], t = 0.5): Point {
   // A plain line or elbow: its middle leg. A detour: its longest leg, where there's room.
   let i = Math.floor((path.length - 1) / 2);
   if (path.length > 4) {
@@ -428,7 +501,7 @@ export function connectionLabelPoint(path: readonly Point[]): Point {
   }
   const a = path[i];
   const b = path[i + 1] ?? a;
-  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
 }
 
 /** Top-most connection whose line passes within `tolerance` of `p`. */

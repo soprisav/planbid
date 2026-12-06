@@ -261,6 +261,9 @@ the freehand pen, a one-finger or mouse drag draws (a second finger cancels the 
         `ChannelGrid` (one per redraw: crossings of the channels just outside every box) finds the
         shortest path with a penalty per turn (A*). Only a plain elbow's middle leg can be dragged.
         ~5 ms to route 80 lines among 48 boxes, so dragging stays smooth.
+        Lines sharing a gap get lanes (`spreadSharedLegs`: legs between two turns, overlapping on the
+        same line, spread ≤ lead/3 apart in nesting order so they don't cross); labels that would
+        cover each other slide along their leg (`connectionsOps`).
   - [ ] Later: suggest connections from plan cable runs (owner: wait on this)
 
 v2+: catalog/price list import, symbol→product mapping, labor rules → BOM, D-Tools-friendly

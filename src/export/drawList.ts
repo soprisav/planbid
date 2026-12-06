@@ -835,6 +835,7 @@ export function connectionOps(
   measure: MeasureText,
   scale = 1,
   ports: { from?: string; to?: string } = {},
+  labelAt: Point = connectionLabelPoint(path),
 ): DrawOp[] {
   if (path.length < 2) return [];
   const color = type?.color ?? SECOND_INK;
@@ -872,7 +873,7 @@ export function connectionOps(
   if (label) {
     ops.push(
       ...labelOps(
-        connectionLabelPoint(path),
+        labelAt,
         label,
         { size: CONNECTION_TEXT * scale, textColor: LABEL_INK, border: color, pointer: false },
         measure,
@@ -924,12 +925,36 @@ export function connectionsOps(
     project.schematicBlocks.filter((b) => b.sheetId === sheetId),
     scale,
   );
+  // Labels on lines that run side by side would cover each other: slide each
+  // along its leg to the first spot that's clear of the ones already placed.
+  const placed: Rect[] = [];
+  const size = CONNECTION_TEXT * scale;
+  const spots = [0.5, 0.35, 0.65, 0.2, 0.8];
   return mine.flatMap((c) => {
     const path = routes.get(c.id);
+    if (!path) return [];
     const type = project.cableTypes.find((t) => t.id === c.cableTypeId);
-    return path
-      ? connectionOps(path, type, c.label, measure, scale, { from: c.fromPort, to: c.toPort })
-      : [];
+    let at = connectionLabelPoint(path);
+    if (c.label) {
+      const w = measure(c.label, size, true) + size * 0.7;
+      const h = size * 1.05 + size * 0.7;
+      const boxAt = (p: Point): Rect => ({ x: p.x - w / 2, y: p.y - h / 2, w, h });
+      const clear = (r: Rect) =>
+        !placed.some(
+          (q) => r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h,
+        );
+      at = spots.map((t) => connectionLabelPoint(path, t)).find((p) => clear(boxAt(p))) ?? at;
+      placed.push(boxAt(at));
+    }
+    return connectionOps(
+      path,
+      type,
+      c.label,
+      measure,
+      scale,
+      { from: c.fromPort, to: c.toPort },
+      at,
+    );
   });
 }
 

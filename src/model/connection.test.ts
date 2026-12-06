@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   connectionOps,
+  connectionsOps,
   scaleOps,
   sheetOps,
   type DrawOp,
@@ -140,6 +141,48 @@ describe('routing around boxes', () => {
     const blocks = [block('a', 100, 100), block('w', 300, 160), block('b', 500, 220)];
     const path = routeConnections([conn('c', 'a', 'b')], blocks).get('c')!;
     for (const b of blocks.slice(1, 2)) expect(hits(path, b)).toBe(false);
+  });
+});
+
+describe('lines sharing a gap', () => {
+  type P = { x: number; y: number };
+  const crossings = (paths: P[][]) => {
+    let n = 0;
+    const segs = paths.map((p) => p.slice(0, -1).map((a, i) => [a, p[i + 1]] as const));
+    for (let i = 0; i < segs.length; i++)
+      for (let j = i + 1; j < segs.length; j++)
+        for (const [a, b] of segs[i])
+          for (const [c, d] of segs[j]) {
+            const h = a.y === b.y ? [a, b] : c.y === d.y ? [c, d] : null;
+            const v = a.x === b.x ? [a, b] : c.x === d.x ? [c, d] : null;
+            if (!h || !v || h[0] === v[0]) continue;
+            const [hx0, hx1] = [Math.min(h[0].x, h[1].x), Math.max(h[0].x, h[1].x)];
+            const [vy0, vy1] = [Math.min(v[0].y, v[1].y), Math.max(v[0].y, v[1].y)];
+            if (v[0].x > hx0 && v[0].x < hx1 && h[0].y > vy0 && h[0].y < vy1) n++;
+          }
+    return n;
+  };
+
+  it('gives a fan-out from one box its own lane per line, without crossings', () => {
+    const blocks = [
+      block('amp', 100, 300),
+      block('s1', 500, 100),
+      block('s2', 500, 200),
+      block('s3', 500, 400),
+      block('s4', 500, 500),
+    ];
+    const conns = ['s1', 's2', 's3', 's4'].map((t) => conn(t, 'amp', t));
+    const r = routeConnections(conns, blocks);
+    const middles = conns.map((c) => r.get(c.id)![1].x);
+    // The two going up share a stretch of the gap, as do the two going down.
+    expect(middles[0]).not.toBeCloseTo(middles[1]);
+    expect(middles[2]).not.toBeCloseTo(middles[3]);
+    expect(crossings(conns.map((c) => r.get(c.id)!))).toBe(0);
+  });
+
+  it('leaves a lone line on the middle of its gap', () => {
+    const r = routeConnections([conn('c', 'a', 'b')], [block('a', 100, 100), block('b', 400, 300)]);
+    expect(r.get('c')![1].x).toBeCloseTo((100 + W / 2 + 400 - W / 2) / 2);
   });
 });
 
@@ -340,6 +383,20 @@ describe('drawing connections', () => {
     expect(at('IR In')).toMatchObject({ align: 'right' });
     const inX = (at('IR In') as { at: { x: number } }).at.x;
     expect(inX).toBeLessThan(100 - 7);
+  });
+
+  it('slides labels apart when lines run side by side', () => {
+    const p = project();
+    p.schematicBlocks.push(block('w', 250, 200, 'tv'));
+    p.connections = [
+      conn('c1', 'a', 'b', { label: 'V-001' }),
+      conn('c2', 'a', 'b', { label: 'V-002' }),
+    ];
+    const ops = connectionsOps(p, 'S', measure);
+    const at = (t: string) =>
+      (ops.find((o) => o.kind === 'text' && o.text === t) as { at: { x: number; y: number } }).at;
+    const [a, b] = [at('V-001'), at('V-002')];
+    expect(Math.abs(a.x - b.x) > 20 || Math.abs(a.y - b.y) > 9).toBe(true);
   });
 
   it('draws lines under the boxes on a schematic page', () => {
