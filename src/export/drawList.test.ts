@@ -327,21 +327,27 @@ describe('symbols and devices', () => {
 
   it('writes the tag and letters around the device', () => {
     const ops = deviceOps(device({ quantity: 2 }), sym);
-    expect(texts(ops)).toEqual(['C', 'SPK-01 ×2']);
-    const mount = ops.find((o) => o.kind === 'text' && o.text === 'C');
+    const written = ops.filter((o) => !(o.kind === 'text' && o.backingOnly));
+    expect(texts(written)).toEqual(['C', 'SPK-01 ×2']);
+    const mount = written.find((o) => o.kind === 'text' && o.text === 'C');
     expect(mount).toMatchObject({ align: 'right', size: ATTR_SIZE });
   });
 
-  it('puts a white backing behind the letters and tag, not the symbol', () => {
+  it('puts white boxes under the symbol, and the letters and tag on top', () => {
     const d = device({ attrs: { mount: 'C', tech: 'W', ref: '3', tech2: 'P' } });
     const ops = deviceOps(d, sym);
-    const backed = ops.flatMap((o) => (o.kind === 'text' && o.backing ? [o.text] : []));
-    expect(backed).toEqual(['C', 'W', '3', 'P', 'SPK-01']);
-    for (const o of ops) if (o.kind === 'text' && o.backing) expect(o.backing).toBe(LABEL_BACKING);
-    // The tile and its icon keep their own colors: nothing in symbolOps is backed.
-    for (const o of symbolOps(sym, d.position)) expect(o.kind === 'text' && o.backing).toBeFalsy();
-    const tile = ops[0];
+    const labels = ['C', 'W', '3', 'P', 'SPK-01'];
+    // 1. The boxes alone (no text), so the tile drawn next covers any overlap.
+    const boxes = ops.slice(0, labels.length);
+    expect(boxes.map((o) => o.kind === 'text' && o.backingOnly && o.text)).toEqual(labels);
+    for (const o of boxes) expect(o.kind === 'text' && o.backing).toBe(LABEL_BACKING);
+    // 2. The tile, in its own color.
+    const tile = ops[labels.length];
     expect(tile.kind === 'path' && tile.fill).toBe(sym.look.fill);
+    // 3. The letters last, with no box of their own.
+    const letters = ops.slice(-labels.length);
+    expect(letters.map((o) => o.kind === 'text' && !o.backing && o.text)).toEqual(labels);
+    for (const o of symbolOps(sym, d.position)) expect(o.kind === 'text' && o.backing).toBeFalsy();
   });
 
   it('gives the clear-space check the same boxes the backing is drawn in', () => {

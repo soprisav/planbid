@@ -73,8 +73,13 @@ const DeviceShape = memo(function DeviceShape({
   const s = (size * (tile ? TILE.icon : 1)) / Math.max(vw, vh);
   const color = sym.look.ink;
   const pad = size * 0.18;
+  const ink = tile ? TILE_INK : color;
+  const hasTag = showTag && !!d.tag;
   return (
     <Group x={d.position.x} y={d.position.y}>
+      {/* Label boxes go under the symbol: they hide plan lines but never the tile. */}
+      {showAttrs && <Attrs attrs={d.attrs} half={size / 2} color={ink} part="backing" />}
+      {hasTag && <Tag d={d} half={size / 2} below={showAttrs} color={ink} part="backing" />}
       {selected &&
         (tile ? (
           <Rect
@@ -146,10 +151,8 @@ const DeviceShape = memo(function DeviceShape({
           ),
         )}
       </Group>
-      {showAttrs && <Attrs attrs={d.attrs} half={size / 2} color={tile ? TILE_INK : color} />}
-      {showTag && d.tag && (
-        <Tag d={d} half={size / 2} below={showAttrs} color={tile ? TILE_INK : color} />
-      )}
+      {showAttrs && <Attrs attrs={d.attrs} half={size / 2} color={ink} part="text" />}
+      {hasTag && <Tag d={d} half={size / 2} below={showAttrs} color={ink} part="text" />}
     </Group>
   );
 });
@@ -169,7 +172,18 @@ function MissingSymbol({ d }: { d: Device }) {
  * technology top-right, schedule reference bottom-left, secondary technology
  * bottom-right. They never rotate with the symbol, so they stay readable.
  */
-function Attrs({ attrs, half, color }: { attrs: Device['attrs']; half: number; color: string }) {
+function Attrs({
+  attrs,
+  half,
+  color,
+  part,
+}: {
+  attrs: Device['attrs'];
+  half: number;
+  color: string;
+  /** The white boxes (drawn under the symbol) or the letters (on top). */
+  part: 'backing' | 'text';
+}) {
   const w = ATTR_SIZE * 4; // room for a few characters
   const gap = 0.8;
   const top = -half - ATTR_SIZE * 0.55;
@@ -178,8 +192,8 @@ function Attrs({ attrs, half, color }: { attrs: Device['attrs']; half: number; c
     if (!text) return null;
     // Left letters end at the symbol's left edge; right letters start at its right edge.
     const edge = side === 'left' ? -half - gap : half + gap;
-    return (
-      <>
+    if (part === 'backing') {
+      return (
         <LabelBacking
           text={text}
           size={ATTR_SIZE}
@@ -188,17 +202,19 @@ function Attrs({ attrs, half, color }: { attrs: Device['attrs']; half: number; c
           y={y}
           align={side === 'left' ? 'right' : 'left'}
         />
-        <Text
-          text={text}
-          x={side === 'left' ? edge - w : edge}
-          y={y}
-          width={w}
-          align={side === 'left' ? 'right' : 'left'}
-          fontSize={ATTR_SIZE}
-          fontFamily={ATTR_FONT}
-          fill={color}
-        />
-      </>
+      );
+    }
+    return (
+      <Text
+        text={text}
+        x={side === 'left' ? edge - w : edge}
+        y={y}
+        width={w}
+        align={side === 'left' ? 'right' : 'left'}
+        fontSize={ATTR_SIZE}
+        fontFamily={ATTR_FONT}
+        fill={color}
+      />
     );
   };
   return (
@@ -217,30 +233,32 @@ function Tag({
   half,
   below,
   color,
+  part,
 }: {
   d: Device;
   half: number;
   below: boolean;
   color: string;
+  part: 'backing' | 'text';
 }) {
   const text = d.quantity > 1 ? `${d.tag} ×${d.quantity}` : d.tag;
   const y = half + (below && (d.attrs.ref || d.attrs.tech2) ? ATTR_SIZE * 0.9 : 1.5);
   const w = half * 8;
+  if (part === 'backing') {
+    return <LabelBacking text={text} size={TAG_SIZE} bold x={0} y={y} align="center" />;
+  }
   return (
-    <>
-      <LabelBacking text={text} size={TAG_SIZE} bold x={0} y={y} align="center" />
-      <Text
-        x={-w / 2}
-        y={y}
-        width={w}
-        align="center"
-        text={text}
-        fontSize={TAG_SIZE}
-        fontStyle="bold"
-        fontFamily={TAG_FONT}
-        fill={color}
-      />
-    </>
+    <Text
+      x={-w / 2}
+      y={y}
+      width={w}
+      align="center"
+      text={text}
+      fontSize={TAG_SIZE}
+      fontStyle="bold"
+      fontFamily={TAG_FONT}
+      fill={color}
+    />
   );
 }
 

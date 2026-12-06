@@ -252,14 +252,15 @@ class Painter {
             fill(),
           );
         }
-        o.push(
-          setFillingRgbColor(...rgb(op.color)),
-          beginText(),
-          setFontAndSize(fontKey(font), op.size),
-          moveText(dx, 0),
-          showText(font.encodeText(text)),
-          endText(),
-        );
+        if (!op.backingOnly)
+          o.push(
+            setFillingRgbColor(...rgb(op.color)),
+            beginText(),
+            setFontAndSize(fontKey(font), op.size),
+            moveText(dx, 0),
+            showText(font.encodeText(text)),
+            endText(),
+          );
       }
       o.push(popGraphicsState());
     }

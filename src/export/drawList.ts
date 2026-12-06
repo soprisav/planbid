@@ -71,6 +71,11 @@ export type DrawOp =
       opacity?: number;
       /** Fill a tight box behind the text (e.g. white), so it reads over busy linework. */
       backing?: string;
+      /**
+       * Draw only the backing box, not the text. Devices draw their label boxes this way first,
+       * under the symbol, so a box can never cover the tile; the text follows on top.
+       */
+      backingOnly?: boolean;
     };
 
 export type TextAlign = 'left' | 'center' | 'right';
@@ -560,7 +565,7 @@ export function deviceOps(d: Device, sym: DrawableSymbol | undefined): DrawOp[] 
       },
     ];
   }
-  const ops = symbolOps(sym, p, d.rotation);
+  const labels: Extract<DrawOp, { kind: 'text' }>[] = [];
   const tile = sym.look.style === 'tile';
   const color = tile ? TILE_INK : sym.look.ink;
   const half = sym.paperSize / 2;
@@ -570,7 +575,7 @@ export function deviceOps(d: Device, sym: DrawableSymbol | undefined): DrawOp[] 
   const bottom = p.y + half - ATTR_SIZE * 0.4 + base;
   const attr = (text: string, x: number, y: number, align: 'left' | 'right') => {
     if (text)
-      ops.push({
+      labels.push({
         kind: 'text',
         text,
         at: { x, y },
@@ -578,7 +583,6 @@ export function deviceOps(d: Device, sym: DrawableSymbol | undefined): DrawOp[] 
         bold: false,
         color,
         align,
-        backing: LABEL_BACKING,
       });
   };
   // Letters never rotate with the symbol, so they stay readable.
@@ -588,7 +592,7 @@ export function deviceOps(d: Device, sym: DrawableSymbol | undefined): DrawOp[] 
   attr(d.attrs.tech2, p.x + half + gap, bottom, 'left');
   if (d.tag) {
     const below = d.attrs.ref || d.attrs.tech2 ? ATTR_SIZE * 0.9 : 1.5;
-    ops.push({
+    labels.push({
       kind: 'text',
       text: d.quantity > 1 ? `${d.tag} ×${d.quantity}` : d.tag,
       at: { x: p.x, y: p.y + half + below + TAG_SIZE * baselineOffset(1) },
@@ -596,10 +600,15 @@ export function deviceOps(d: Device, sym: DrawableSymbol | undefined): DrawOp[] 
       bold: true,
       color,
       align: 'center',
-      backing: LABEL_BACKING,
     });
   }
-  return ops;
+  // White boxes under the symbol (they hide plan lines, never the tile), then the symbol,
+  // then the letters on top.
+  return [
+    ...labels.map((l) => ({ ...l, backing: LABEL_BACKING, backingOnly: true })),
+    ...symbolOps(sym, p, d.rotation),
+    ...labels,
+  ];
 }
 
 // ---------- a whole sheet ----------
