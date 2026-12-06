@@ -82,7 +82,10 @@ interface UiState {
   draft: Point[];
   /** Live cursor position in sheet space (for the rubber-band preview). */
   cursor: Point | null;
+  /** The selected item when exactly one is selected (panels and dots work on it); else null. */
   selectedId: Id | null;
+  /** Everything selected (Shift+click adds and removes). Never changed in place. */
+  selectedIds: readonly Id[];
   /** Remembered view per sheet, so switching sheets keeps your place. */
   views: Record<Id, View>;
   pendingCalibration: PendingCalibration | null;
@@ -110,7 +113,12 @@ interface UiState {
   setTool: (tool: ToolId) => void;
   setDraft: (draft: Point[]) => void;
   setCursor: (p: Point | null) => void;
+  /** Select just this one (or nothing). */
   select: (id: Id | null) => void;
+  /** Select exactly these. */
+  setSelection: (ids: readonly Id[]) => void;
+  /** Shift+click: add it to the selection, or take it out. */
+  toggleSelected: (id: Id) => void;
   setView: (sheetId: Id, view: View) => void;
   setPendingCalibration: (c: PendingCalibration | null) => void;
   setLoupe: (l: Loupe | null) => void;
@@ -183,6 +191,7 @@ const initial = {
   draft: [],
   cursor: null,
   selectedId: null,
+  selectedIds: [] as readonly Id[],
   views: {},
   pendingCalibration: null,
   loupe: null,
@@ -218,13 +227,28 @@ const initial = {
   sideTab: 'counts' as SideTab,
 };
 
+const NONE: readonly Id[] = [];
+
+/** Both selection fields, kept in step. */
+function selectionOf(ids: readonly Id[]): Pick<UiState, 'selectedId' | 'selectedIds'> {
+  return { selectedIds: ids.length ? ids : NONE, selectedId: ids.length === 1 ? ids[0] : null };
+}
+
 export const useUiStore = create<UiState>((set) => ({
   ...initial,
-  setActiveSheet: (activeSheetId) => set({ activeSheetId, draft: [], selectedId: null }),
+  setActiveSheet: (activeSheetId) =>
+    set({ activeSheetId, draft: [], selectedId: null, selectedIds: NONE }),
   setTool: (tool) => set({ tool, draft: [] }),
   setDraft: (draft) => set({ draft }),
   setCursor: (cursor) => set({ cursor }),
-  select: (selectedId) => set({ selectedId }),
+  select: (id) => set(selectionOf(id ? [id] : NONE)),
+  setSelection: (ids) => set(selectionOf(ids)),
+  toggleSelected: (id) =>
+    set((s) =>
+      selectionOf(
+        s.selectedIds.includes(id) ? s.selectedIds.filter((x) => x !== id) : [...s.selectedIds, id],
+      ),
+    ),
   setView: (sheetId, view) => set((s) => ({ views: { ...s.views, [sheetId]: view } })),
   setPendingCalibration: (pendingCalibration) => set({ pendingCalibration }),
   setLoupe: (loupe) => set({ loupe }),
@@ -249,7 +273,7 @@ export const useUiStore = create<UiState>((set) => ({
       activeSheetId: sheetId,
       tool: 'select',
       draft: [],
-      selectedId: deviceId,
+      ...selectionOf([deviceId]),
       focusRequest: { sheetId, at, n: (s.focusRequest?.n ?? 0) + 1 },
     })),
   grid: loadGrid(),

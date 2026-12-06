@@ -52,7 +52,7 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
   const tool = useUiStore((s) => s.tool);
   const draft = useUiStore((s) => s.draft);
   const cursor = useUiStore((s) => s.cursor);
-  const selectedId = useUiStore((s) => s.selectedId);
+  const selectedIds = useUiStore((s) => s.selectedIds);
   const pending = useUiStore((s) => s.pendingCalibration);
 
   // Stable per-sheet lists: they only change when the project does, so the
@@ -148,7 +148,7 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
           <MarkupShapes
             markups={markupsOnSheet}
             zoom={view.zoom}
-            selectedId={selectedId}
+            selectedIds={selectedIds}
             hiddenId={editingTextId}
           />
           <MeasurementShapes
@@ -156,16 +156,16 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
             sheet={sheet}
             denominator={denominator}
             zoom={view.zoom}
-            selectedId={selectedId}
+            selectedIds={selectedIds}
           />
           <CableShapes
             runs={runsOnSheet}
             types={cableTypes ?? []}
             scale={sheet.scale}
             zoom={view.zoom}
-            selectedId={selectedId}
+            selectedIds={selectedIds}
           />
-          <DeviceShapes devices={devicesOnSheet} zoom={view.zoom} selectedId={selectedId} />
+          <DeviceShapes devices={devicesOnSheet} zoom={view.zoom} selectedIds={selectedIds} />
           {pending && pending.sheetId === sheet.id && (
             <Shape
               points={[pending.a, pending.b]}
@@ -192,18 +192,18 @@ const MeasurementShapes = memo(function MeasurementShapes({
   sheet,
   denominator,
   zoom,
-  selectedId,
+  selectedIds,
 }: {
   measurements: readonly Measurement[];
   sheet: Sheet;
   denominator: number;
   zoom: number;
-  selectedId: string | null;
+  selectedIds: readonly string[];
 }) {
   return (
     <>
       {measurements.map((m) => {
-        const selected = m.id === selectedId;
+        const selected = selectedIds.includes(m.id);
         return (
           <Shape
             key={m.id}

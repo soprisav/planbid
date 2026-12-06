@@ -16,13 +16,13 @@ export const CableShapes = memo(function CableShapes({
   types,
   scale,
   zoom,
-  selectedId,
+  selectedIds,
 }: {
   runs: readonly CableRun[];
   types: readonly CableType[];
   scale: SheetScale | null;
   zoom: number;
-  selectedId: string | null;
+  selectedIds: readonly string[];
 }) {
   return (
     <>
@@ -35,7 +35,7 @@ export const CableShapes = memo(function CableShapes({
             color={type?.color ?? '#495057'}
             dash={type?.dash}
             zoom={zoom}
-            selected={r.id === selectedId}
+            selected={selectedIds.includes(r.id)}
             text={runLabel(r, scale)}
           />
         );

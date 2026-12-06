@@ -22,11 +22,11 @@ import { ATTR_FONT, labelWidth, TAG_FONT } from './measureText';
 export const DeviceShapes = memo(function DeviceShapes({
   devices,
   zoom,
-  selectedId,
+  selectedIds,
 }: {
   devices: readonly Device[];
   zoom: number;
-  selectedId: string | null;
+  selectedIds: readonly string[];
 }) {
   // Hide text when it would be unreadably small on screen.
   const showTags = TAG_SIZE * zoom >= 7;
@@ -36,14 +36,15 @@ export const DeviceShapes = memo(function DeviceShapes({
       {devices.map((d) => {
         const sym = getSymbol(d.symbolId);
         if (!sym) return <MissingSymbol key={d.id} d={d} />;
+        const selected = selectedIds.includes(d.id);
         return (
           <DeviceShape
             key={d.id}
             d={d}
             sym={sym}
             // Zoom only changes the selection outline, so other devices skip re-rendering.
-            zoom={d.id === selectedId ? zoom : 1}
-            selected={d.id === selectedId}
+            zoom={selected ? zoom : 1}
+            selected={selected}
             showTag={showTags}
             showAttrs={showAttrs}
           />

@@ -4,6 +4,7 @@ import { useActiveSheet } from '../store/selectors';
 import { useUiStore, type SideTab, type ToolId } from '../store/uiStore';
 import { CablePanel, CableTotals } from './CablePanel';
 import { DeviceCounts } from './DeviceCounts';
+import { SelectionPanel } from './SelectionPanel';
 import { DevicePanel } from './DevicePanel';
 import { LabelCheckPanel } from './LabelCheckPanel';
 import { MarkupPanel } from './MarkupPanel';
@@ -80,9 +81,11 @@ function ContextPanels() {
       p.cableRuns.some((r) => r.id === selectedId)
     );
   });
-  const showScale = tool === 'calibrate' || (tool === 'select' && !editsSomething);
+  const group = useUiStore((s) => s.selectedIds.length > 1);
+  const showScale = tool === 'calibrate' || (tool === 'select' && !editsSomething && !group);
   return (
     <>
+      <SelectionPanel />
       <DevicePanel />
       <MarkupPanel />
       <CablePanel />

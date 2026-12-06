@@ -28,6 +28,7 @@ import type {
   ProjectSettings,
   SheetScale,
 } from '../model/types';
+import { translateItems, type Items } from '../model/selection';
 import { emptyHistory, record, redo, undo, type History } from './history';
 
 interface ProjectState {
@@ -73,6 +74,15 @@ interface ProjectState {
   /** Remove a cable type. Refused (returns false) while runs still use it. */
   removeCableType: (id: Id) => boolean;
   updateSettings: (patch: Partial<ProjectSettings>) => void;
+  /** Add pasted or duplicated things. One undo step. */
+  addItems: (items: Items) => void;
+  /** Delete everything with these ids (devices, markups, runs, measurements). One undo step. */
+  removeItems: (ids: readonly Id[]) => void;
+  /**
+   * Put `originals` (as they were when a group drag began) at (dx, dy) from there.
+   * Runs attached to a moved device follow it. `live` skips the undo snapshot.
+   */
+  moveItems: (originals: Items, dx: number, dy: number, live?: boolean) => void;
 
   /** Record an undo snapshot now (start of a drag). */
   checkpoint: () => void;
@@ -314,6 +324,71 @@ export const useProjectStore = create<ProjectState>((set, get) => {
     },
 
     updateSettings: (patch) => update((p) => ({ ...p, settings: { ...p.settings, ...patch } })),
+
+    addItems: (items) =>
+      update((p) => ({
+        ...p,
+        devices: [...p.devices, ...items.devices],
+        markups: [...p.markups, ...items.markups],
+        cableRuns: [...p.cableRuns, ...items.cableRuns],
+        measurements: [...p.measurements, ...items.measurements],
+      })),
+
+    removeItems: (ids) =>
+      update((p) => {
+        const gone = new Set(ids);
+        const has = (x: { id: Id }) => gone.has(x.id);
+        if (![p.devices, p.markups, p.cableRuns, p.measurements].some((l) => l.some(has))) {
+          return p;
+        }
+        const keep = <T extends { id: Id }>(l: T[]) => l.filter((x) => !gone.has(x.id));
+        return {
+          ...p,
+          devices: keep(p.devices),
+          markups: keep(p.markups),
+          measurements: keep(p.measurements),
+          // Runs left behind stay where they are, just no longer attached.
+          cableRuns: keep(p.cableRuns).map((r) =>
+            (r.fromDeviceId && gone.has(r.fromDeviceId)) || (r.toDeviceId && gone.has(r.toDeviceId))
+              ? {
+                  ...r,
+                  fromDeviceId: r.fromDeviceId && gone.has(r.fromDeviceId) ? null : r.fromDeviceId,
+                  toDeviceId: r.toDeviceId && gone.has(r.toDeviceId) ? null : r.toDeviceId,
+                }
+              : r,
+          ),
+        };
+      }),
+
+    moveItems: (originals, dx, dy, live = false) =>
+      update(
+        (p) => {
+          const moved = translateItems(originals, dx, dy, p.devices);
+          const byId = <T extends { id: Id }>(l: T[]) => new Map(l.map((x) => [x.id, x]));
+          const devices = byId(moved.devices);
+          const markups = byId(moved.markups);
+          const runs = byId(moved.cableRuns);
+          const measurements = byId(moved.measurements);
+          return {
+            ...p,
+            devices: p.devices.map((d) => devices.get(d.id) ?? d),
+            markups: p.markups.map((m) => markups.get(m.id) ?? m),
+            measurements: p.measurements.map((m) => measurements.get(m.id) ?? m),
+            // Runs that aren't in the group but are attached to a moved device follow it.
+            cableRuns: p.cableRuns.map((r) => {
+              const mine = runs.get(r.id);
+              if (mine) return mine;
+              let out = r;
+              for (const id of [r.fromDeviceId, r.toDeviceId]) {
+                const d = id ? devices.get(id) : undefined;
+                if (d) out = followDevice(out, d.id, d.position);
+              }
+              return out;
+            }),
+          };
+        },
+        { history: !live },
+      ),
 
     checkpoint: () => {
       const { project, history } = get();

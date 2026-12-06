@@ -1,11 +1,21 @@
 /**
- * Keyboard edits on the selection: nudge with the arrow keys, duplicate with
- * Cmd/Ctrl+D. Devices and markups only (runs and measurements are reshaped by
- * their dots instead).
+ * Edits on the selection (one item or a Shift+click group): nudge with the arrow
+ * keys, duplicate, copy / cut / paste, delete, select all. The keyboard and the
+ * side panel's buttons both call these.
  */
 
-import { duplicateDevice, duplicateMarkup, nudgeOffset } from '../model/duplicate';
-import { translateMarkup } from '../model/markup';
+import type { Point } from '../core/geometry';
+import { screenToSheet } from '../core/viewport';
+import { nudgeOffset } from '../model/duplicate';
+import {
+  copyItems,
+  itemCount,
+  itemIds,
+  itemsByIds,
+  itemsCenter,
+  type Items,
+} from '../model/selection';
+import type { Device, Id } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore } from '../store/uiStore';
 import { getSymbol } from '../symbols/library';
@@ -13,84 +23,166 @@ import { activeGridStep, snapDevicePoint } from './grid';
 
 /** Nudges this close together are one undo step. */
 const NUDGE_BURST_MS = 800;
-let lastNudge = { id: '', at: 0 };
+let lastNudge = { key: '', at: 0 };
+
+/** What's copied (Cmd/Ctrl+C or X). Kept in the page, so it lasts until the tab closes. */
+let clipboard: Items | null = null;
+
+/** Where the mouse is over the plan (sheet points), so a paste lands there. */
+let hover: { sheetId: Id; point: Point } | null = null;
+
+/** The viewer reports the pointer here as it moves (null when it leaves). */
+export function setHoverPoint(sheetId: Id, point: Point | null): void {
+  hover = point ? { sheetId, point } : null;
+}
+
+export function hasClipboard(): boolean {
+  return clipboard !== null;
+}
+
+/** The selected items, as they are now. */
+export function selectionItems(): Items | null {
+  const project = useProjectStore.getState().project;
+  const ids = useUiStore.getState().selectedIds;
+  if (!project || !ids.length) return null;
+  const items = itemsByIds(project, ids);
+  return itemCount(items) ? items : null;
+}
+
+const prefixFor = (d: Device) => getSymbol(d.symbolId)?.tagPrefix ?? 'DEV';
 
 /**
- * Move the selected device or markup for an arrow key. Returns false when
- * nothing movable is selected (the caller can pan instead).
+ * `offset` adjusted so the first device lands on a grid crossing, when snapping
+ * is on. `free` (Alt held while dragging) skips the snap.
+ */
+export function snapOffset(items: Items, offset: Point, free = false): Point {
+  const first = items.devices[0];
+  if (!first || free || !activeGridStep()) return offset;
+  const to = snapDevicePoint({ x: first.position.x + offset.x, y: first.position.y + offset.y });
+  return { x: to.x - first.position.x, y: to.y - first.position.y };
+}
+
+/**
+ * Move the selection for an arrow key. Returns false when nothing movable is
+ * selected (the caller pans instead). A lone cable run or measurement doesn't
+ * move (they're reshaped by their dots, and one is selected right after you
+ * draw it, so arrows keep panning); in a group they move along.
  */
 export function nudgeSelection(key: string, shift: boolean): boolean {
   const ui = useUiStore.getState();
   const store = useProjectStore.getState();
-  const project = store.project;
-  const id = ui.selectedId;
   const view = ui.activeSheetId ? ui.views[ui.activeSheetId] : undefined;
   const delta = nudgeOffset(key, shift, view?.zoom ?? 1);
-  if (!project || !id || !delta) return false;
-
-  const device = project.devices.find((d) => d.id === id);
-  const markup = device ? undefined : project.markups.find((m) => m.id === id);
-  if (!device && !markup) return false;
+  const all = selectionItems();
+  if (!all || !delta) return false;
+  const items: Items = itemCount(all) > 1 ? all : { ...all, cableRuns: [], measurements: [] };
+  if (!itemCount(items)) return false;
 
   // The first nudge of a burst records the undo step; the rest join it.
+  const burstKey = ui.selectedIds.join(',');
   const now = performance.now();
-  const sameBurst = lastNudge.id === id && now - lastNudge.at < NUDGE_BURST_MS;
-  if (!sameBurst) store.checkpoint();
-  lastNudge = { id, at: now };
+  if (!(lastNudge.key === burstKey && now - lastNudge.at < NUDGE_BURST_MS)) store.checkpoint();
+  lastNudge = { key: burstKey, at: now };
 
-  if (device) {
-    // On the grid, a device steps one grid square (Shift: 10) and stays on a crossing.
-    const grid = activeGridStep();
-    if (grid) {
-      const n = (shift ? 10 : 1) * grid;
-      const dir = { x: Math.sign(delta.x), y: Math.sign(delta.y) };
-      const p = { x: device.position.x + dir.x * n, y: device.position.y + dir.y * n };
-      store.moveDevice(id, snapDevicePoint(p), true);
-    } else {
-      store.moveDevice(
-        id,
-        { x: device.position.x + delta.x, y: device.position.y + delta.y },
-        true,
-      );
-    }
-  } else {
-    store.editMarkup(id, (m) => translateMarkup(m, delta.x, delta.y), true);
+  // With devices on the grid, step one grid square (Shift: 10) and stay on a crossing.
+  const grid = items.devices.length ? activeGridStep() : null;
+  let offset = delta;
+  if (grid) {
+    const n = (shift ? 10 : 1) * grid;
+    offset = snapOffset(items, { x: Math.sign(delta.x) * n, y: Math.sign(delta.y) * n });
   }
+  store.moveItems(items, offset.x, offset.y, true);
   return true;
 }
 
-/** Duplicate the selected device or markup and select the copy. */
-export function duplicateSelection(): boolean {
+/** Add copies of `items` to the active sheet, moved by `offset`, and select them. */
+function placeCopies(items: Items, offset: Point): boolean {
   const ui = useUiStore.getState();
   const store = useProjectStore.getState();
   const project = store.project;
-  const id = ui.selectedId;
-  if (!project || !id) return false;
+  const sheetId = ui.activeSheetId;
+  if (!project || !sheetId) return false;
+  const copies = copyItems(items, project, sheetId, snapOffset(items, offset), prefixFor);
+  store.addItems(copies);
+  ui.setSelection(itemIds(copies));
+  return true;
+}
 
-  const device = project.devices.find((d) => d.id === id);
-  if (device) {
-    const symbol = getSymbol(device.symbolId);
-    // Two symbol widths to the right: clear of the original and its corner letters.
-    // On the grid: the nearest whole number of grid squares, and on a crossing.
-    const width = (symbol?.paperSize ?? 18) * 2;
+/**
+ * Duplicate the selection beside itself and select the copy. With devices:
+ * two symbol widths to the right, clear of the original and its corner letters
+ * (on the grid, a whole number of grid squares). Otherwise a little down-right.
+ */
+export function duplicateSelection(): boolean {
+  const items = selectionItems();
+  if (!items) return false;
+  const first = items.devices[0];
+  let offset = { x: 12, y: 12 };
+  if (first) {
+    const width = (getSymbol(first.symbolId)?.paperSize ?? 18) * 2;
     const grid = activeGridStep();
-    const step = grid ? Math.max(1, Math.ceil(width / grid)) * grid : width;
-    const copy = duplicateDevice(
-      device,
-      project.devices.map((d) => d.tag),
-      symbol?.tagPrefix ?? 'DEV',
-      { x: step, y: 0 },
-    );
-    store.addDevice({ ...copy, position: snapDevicePoint(copy.position) });
-    ui.select(copy.id);
-    return true;
+    offset = { x: grid ? Math.max(1, Math.ceil(width / grid)) * grid : width, y: 0 };
   }
-  const markup = project.markups.find((m) => m.id === id);
-  if (markup) {
-    const copy = duplicateMarkup(markup, { x: 12, y: 12 });
-    store.addMarkup(copy);
-    ui.select(copy.id);
-    return true;
-  }
-  return false;
+  return placeCopies(items, offset);
+}
+
+/** Cmd/Ctrl+C: remember the selection for pasting. */
+export function copySelection(): boolean {
+  const items = selectionItems();
+  if (!items) return false;
+  clipboard = structuredClone(items);
+  return true;
+}
+
+/** Cmd/Ctrl+X: copy, then delete. */
+export function cutSelection(): boolean {
+  if (!copySelection()) return false;
+  deleteSelection();
+  return true;
+}
+
+/**
+ * Cmd/Ctrl+V: copies of what was copied, centered where the mouse is over the
+ * plan (or the middle of the view), on the sheet you're looking at. Paste again
+ * for more copies; tags and cable labels keep counting up.
+ */
+export function pasteClipboard(): boolean {
+  const ui = useUiStore.getState();
+  const sheetId = ui.activeSheetId;
+  const center = clipboard && itemsCenter(clipboard);
+  if (!clipboard || !center || !sheetId) return false;
+  const at = hover?.sheetId === sheetId ? hover.point : viewCenter(sheetId);
+  if (!at) return false;
+  return placeCopies(clipboard, { x: at.x - center.x, y: at.y - center.y });
+}
+
+/** The sheet point in the middle of the viewer. */
+function viewCenter(sheetId: Id): Point | null {
+  const v = useUiStore.getState().views[sheetId];
+  const el = document.querySelector('.viewer');
+  if (!v || !el) return null;
+  const r = el.getBoundingClientRect();
+  return screenToSheet(v, { x: r.width / 2, y: r.height / 2 });
+}
+
+/** Delete everything selected, as one undo step. */
+export function deleteSelection(): boolean {
+  const ui = useUiStore.getState();
+  if (!ui.selectedIds.length) return false;
+  useProjectStore.getState().removeItems(ui.selectedIds);
+  ui.select(null);
+  return true;
+}
+
+/** Cmd/Ctrl+A: select every device, markup, cable run and measurement on this sheet. */
+export function selectAllOnSheet(): boolean {
+  const ui = useUiStore.getState();
+  const p = useProjectStore.getState().project;
+  const sheetId = ui.activeSheetId;
+  if (!p || !sheetId) return false;
+  const on = <T extends { id: Id; sheetId: Id }>(l: T[]) =>
+    l.filter((x) => x.sheetId === sheetId).map((x) => x.id);
+  ui.setSelection([...on(p.devices), ...on(p.markups), ...on(p.cableRuns), ...on(p.measurements)]);
+  if (ui.tool !== 'select') ui.setTool('select');
+  return true;
 }

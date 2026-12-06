@@ -39,6 +39,7 @@ import {
   reshapeMarkup,
   translateMarkup,
 } from '../model/markup';
+import type { Items } from '../model/selection';
 import type { CableRun, Device, Markup, Measurement, Sheet } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { DRAWING_TOOLS, useUiStore } from '../store/uiStore';
@@ -53,6 +54,7 @@ import {
   undoDraftPoint,
 } from '../tools/drawTools';
 import { finishPenStroke, handleMarkupClick } from '../tools/markupTool';
+import { selectionItems, setHoverPoint, snapOffset } from '../tools/editSelection';
 import { snapDevicePoint } from '../tools/grid';
 import { pickDevice, placeSymbol } from '../tools/symbolTool';
 import { GridLayer } from './GridLayer';
@@ -108,6 +110,15 @@ type Gesture =
       original: Markup;
       index: number;
       fixed: Point;
+      moved: boolean;
+      threshold: number;
+    }
+  /** Dragging a Shift+click group: everything selected moves together. */
+  | {
+      kind: 'groupMove';
+      pointerId: number;
+      start: Point;
+      original: Items;
       moved: boolean;
       threshold: number;
     }
@@ -185,7 +196,13 @@ interface MoveInput {
 const FOCUS_ZOOM = 2;
 
 /** Gestures whose moves are applied once per frame (see onPointerMove). */
-const COALESCED = new Set<Gesture['kind']>(['handle', 'markupMove', 'markupHandle', 'device']);
+const COALESCED = new Set<Gesture['kind']>([
+  'handle',
+  'markupMove',
+  'markupHandle',
+  'device',
+  'groupMove',
+]);
 
 export function Viewer({ sheet }: { sheet: Sheet }) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -423,8 +440,25 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       useUiStore.getState().setDraft([start]);
       return;
     }
-    if (!forcePan && tool === 'select') {
+    // Shift+click with Select adds to (or takes from) the selection on release: no dragging.
+    const toggling = tool === 'select' && e.shiftKey;
+    if (!forcePan && tool === 'select' && !toggling) {
       const tol = (HIT_PX[e.pointerType] ?? 8) / v.zoom;
+      // Pressing on any part of a group drags the whole group.
+      const ui = useUiStore.getState();
+      const under = ui.selectedIds.length > 1 ? pickAny(screenToSheet(v, p), tol) : null;
+      const group = under && ui.selectedIds.includes(under) ? selectionItems() : null;
+      if (group) {
+        gesture.current = {
+          kind: 'groupMove',
+          pointerId: e.pointerId,
+          start: p,
+          original: group,
+          moved: false,
+          threshold,
+        };
+        return;
+      }
       const device = pickDevice(devicesOn(sheet.id), screenToSheet(v, p), tol);
       if (device) {
         useUiStore.getState().select(device.id);
@@ -440,12 +474,15 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
         return;
       }
     }
-    const mg = forcePan || (tool !== 'select' && tool !== 'markup') ? null : markupGesture(e, p, v);
+    const mg =
+      forcePan || toggling || (tool !== 'select' && tool !== 'markup')
+        ? null
+        : markupGesture(e, p, v);
     if (mg) {
       gesture.current = mg;
       return;
     }
-    const handle = forcePan ? null : grabbableHandle(p, e.pointerType);
+    const handle = forcePan || toggling ? null : grabbableHandle(p, e.pointerType);
     if (handle) {
       useUiStore.getState().select(handle.id);
       gesture.current = {
@@ -652,6 +689,20 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       useProjectStore.getState().moveDevice(g.deviceId, snapDevicePoint(to, e.altKey), true);
       return;
     }
+    if (g?.kind === 'groupMove' && g.pointerId === e.pointerId) {
+      if (!g.moved) {
+        if (Math.hypot(p.x - g.start.x, p.y - g.start.y) <= g.threshold) return;
+        g.moved = true;
+        useProjectStore.getState().checkpoint(); // the whole move is one undo step
+      }
+      const d = snapOffset(
+        g.original,
+        { x: (p.x - g.start.x) / v.zoom, y: (p.y - g.start.y) / v.zoom },
+        e.altKey,
+      );
+      useProjectStore.getState().moveItems(g.original, d.x, d.y, true);
+      return;
+    }
     if (g?.kind === 'press' && g.pointerId === e.pointerId) {
       const dx = p.x - g.start.x;
       const dy = p.y - g.start.y;
@@ -659,8 +710,10 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       if (g.moved) setView(panBy(g.startView, dx, dy));
     }
     // Rubber-band preview follows the mouse/pen (touch has no hover).
-    if (e.pointerType !== 'touch' && DRAWING_TOOLS.includes(tool)) {
-      useUiStore.getState().setCursor(screenToSheet(v, p));
+    if (e.pointerType !== 'touch') {
+      const at = screenToSheet(v, p);
+      setHoverPoint(sheet.id, at); // where Cmd/Ctrl+V pastes
+      if (DRAWING_TOOLS.includes(tool)) useUiStore.getState().setCursor(at);
     }
   };
 
@@ -685,8 +738,14 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       }
       return;
     }
-    if (g?.kind === 'device' && g.pointerId === e.pointerId) {
+    if ((g?.kind === 'device' || g?.kind === 'groupMove') && g.pointerId === e.pointerId) {
       gesture.current = null;
+      // A group pressed but not dragged: a plain click picks just that one item.
+      if (g.kind === 'groupMove' && !g.moved && !cancelled) {
+        const v = getView();
+        const tol = (HIT_PX[e.pointerType] ?? 8) / (v?.zoom ?? 1);
+        useUiStore.getState().select(v ? pickAny(screenToSheet(v, localPoint(e)), tol) : null);
+      }
       return;
     }
     if ((g?.kind === 'markupMove' || g?.kind === 'markupHandle') && g.pointerId === e.pointerId) {
@@ -701,10 +760,13 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       const sheetPt = screenToSheet(v, localPoint(e));
       const tol = (HIT_PX[e.pointerType] ?? 8) / v.zoom;
       if (tool === 'select') {
-        const device = pickDevice(devicesOn(sheet.id), sheetPt, tol);
-        const hit = device ? null : pickShape(editableShapes(sheet.id), sheetPt, tol);
-        const markup = device || hit ? null : pickMarkup(markupsOn(sheet.id), sheetPt, tol);
-        useUiStore.getState().select(device?.id ?? hit?.id ?? markup?.id ?? null);
+        const id = pickAny(sheetPt, tol);
+        // Shift+click adds to or takes from the selection; Shift+click on empty plan keeps it.
+        if (e.shiftKey) {
+          if (id) useUiStore.getState().toggleSelected(id);
+        } else {
+          useUiStore.getState().select(id);
+        }
         return;
       }
       if (tool === 'markup') {
@@ -735,6 +797,14 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
             }
           : null;
     }
+  };
+
+  /** What a Select click picks, in order: a device, a measurement or cable run, a markup. */
+  const pickAny = (sheetPt: Point, tol: number): string | null => {
+    const device = pickDevice(devicesOn(sheet.id), sheetPt, tol);
+    const hit = device ? null : pickShape(editableShapes(sheet.id), sheetPt, tol);
+    const markup = device || hit ? null : pickMarkup(markupsOn(sheet.id), sheetPt, tol);
+    return device?.id ?? hit?.id ?? markup?.id ?? null;
   };
 
   /**
@@ -780,11 +850,12 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       onPointerUp={(e) => endPointer(e, false)}
       onPointerCancel={(e) => endPointer(e, true)}
       onPointerLeave={(e) => {
+        setHoverPoint(sheet.id, null);
         if (e.pointerType !== 'touch') useUiStore.getState().setCursor(null);
       }}
       onDoubleClick={(e) => {
         if (isMultiPointTool(tool)) finishDraft();
-        else if (tool === 'select') openAt(localPoint(e));
+        else if (tool === 'select' && !e.shiftKey) openAt(localPoint(e));
       }}
       onContextMenu={(e) => e.preventDefault()}
     >

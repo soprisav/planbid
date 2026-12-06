@@ -8,7 +8,15 @@ import { useProjectStore } from '../store/projectStore';
 import { useActiveSheet } from '../store/selectors';
 import { useUiStore, type ToolId } from '../store/uiStore';
 import { finishDraft, undoDraftPoint } from '../tools/drawTools';
-import { duplicateSelection, nudgeSelection } from '../tools/editSelection';
+import {
+  copySelection,
+  cutSelection,
+  deleteSelection,
+  duplicateSelection,
+  nudgeSelection,
+  pasteClipboard,
+  selectAllOnSheet,
+} from '../tools/editSelection';
 import { Viewer } from '../viewer/Viewer';
 import { panActiveBy, zoomActiveBy } from '../viewer/viewActions';
 import { ProjectFormatError } from '../model/migrations';
@@ -154,6 +162,21 @@ function useKeyboardShortcuts() {
           duplicateSelection();
           return;
         }
+        // Copy / cut / paste / select all. Copy and cut with nothing selected are left
+        // to the browser.
+        if (!e.shiftKey && (key === 'c' || key === 'x' || key === 'v' || key === 'a')) {
+          if (ui.draft.length && key !== 'c') return;
+          const done =
+            key === 'c'
+              ? copySelection()
+              : key === 'x'
+                ? cutSelection()
+                : key === 'v'
+                  ? pasteClipboard()
+                  : selectAllOnSheet();
+          if (done || key === 'v' || key === 'a') e.preventDefault();
+          return;
+        }
         if (key === 'z' || key === 'y') {
           e.preventDefault();
           // While drawing, undo removes the last placed point first.
@@ -223,20 +246,14 @@ function useKeyboardShortcuts() {
           break;
         case 'Escape':
           if (ui.draft.length) ui.setDraft([]);
-          else if (ui.selectedId) ui.select(null);
+          else if (ui.selectedIds.length) ui.select(null);
           else ui.setTool('select');
           break;
         case 'Delete':
         case 'Backspace':
           // While drawing, Backspace removes the last point; otherwise it deletes the selection.
           if (undoDraftPoint()) break;
-          if (ui.selectedId) {
-            store.removeMeasurement(ui.selectedId);
-            store.removeDevice(ui.selectedId);
-            store.removeMarkup(ui.selectedId);
-            store.removeCableRun(ui.selectedId);
-            ui.select(null);
-          }
+          deleteSelection();
           break;
         case '+':
         case '=':

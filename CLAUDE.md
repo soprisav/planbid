@@ -197,6 +197,12 @@ the freehand pen, a one-finger or mouse drag draws (a second finger cancels the 
         nudge the selected device/markup 1 px (Shift 10 px) as one undo step per burst, or pan
         with nothing selected. Cmd/Ctrl+D duplicates a device (next tag, two widths right) or
         markup (`model/duplicate.ts`, `tools/editSelection.ts`).
+  - [x] Multi-select and copy/paste: Shift+click adds/removes (Select tool); drag any selected
+        item to move the group; Cmd/Ctrl+A selects the sheet. uiStore keeps `selectedIds` (all)
+        and `selectedId` (only when exactly one, for panels and dots). Cmd/Ctrl+C/X/V: an
+        in-page clipboard, pasted centered on the mouse (or view middle) on the active sheet,
+        any sheet; new tags/cable labels, runs reattach to copied devices (`model/selection.ts`).
+        Group delete/move/paste are one undo step (`addItems`/`removeItems`/`moveItems`).
   - [x] Snap to grid (symbols only): Symbols panel (snap, size 3"–4', default 1 ft, show grid)
         and G. A browser preference in localStorage, not project data. Needs the sheet's scale;
         origin is the sheet's top-left. Alt places/drags off the grid; on the grid, arrows step

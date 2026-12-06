@@ -32,12 +32,12 @@ import { COLORS } from './colors';
 export const MarkupShapes = memo(function MarkupShapes({
   markups,
   zoom,
-  selectedId,
+  selectedIds,
   hiddenId,
 }: {
   markups: readonly Markup[];
   zoom: number;
-  selectedId: string | null;
+  selectedIds: readonly string[];
   /** A text markup currently open in the text editor (drawn by the editor instead). */
   hiddenId?: string | null;
 }) {
@@ -45,7 +45,7 @@ export const MarkupShapes = memo(function MarkupShapes({
     <>
       {markups.map((m) =>
         m.id === hiddenId ? null : (
-          <MarkupShape key={m.id} m={m} zoom={zoom} selected={m.id === selectedId} />
+          <MarkupShape key={m.id} m={m} zoom={zoom} selected={selectedIds.includes(m.id)} />
         ),
       )}
     </>
