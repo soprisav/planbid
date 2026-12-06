@@ -24,6 +24,7 @@ export function DevicePanel() {
       symbolName={symbol?.name ?? device.symbolId}
       icon={symbol ? <SymbolIcon symbol={symbol} size={36} attrs={device.attrs} /> : null}
       techOptions={symbol?.techOptions ?? []}
+      sizeLabel={symbol?.sizeLabel}
       defaultLabor={symbol?.defaultLaborHours ?? null}
       rooms={rooms}
       systems={systems}
@@ -39,11 +40,13 @@ function DeviceForm({
   rooms,
   systems,
   techOptions,
+  sizeLabel,
 }: {
   device: Device;
   symbolName: string;
   icon: React.ReactNode;
   techOptions: string[];
+  sizeLabel?: string;
   defaultLabor: number | null;
   rooms: string[];
   systems: string[];
@@ -68,6 +71,20 @@ function DeviceForm({
         value={device.tag}
         onCommit={(v) => set({ tag: v.trim() || device.tag })}
       />
+      {sizeLabel && (
+        <Field
+          label={`${sizeLabel} (in)`}
+          type="number"
+          value={device.size ? String(device.size) : ''}
+          placeholder="e.g. 85"
+          title={'Diagonal, in inches. Shows after the tag on the plan: TV-01 · 85"'}
+          onCommit={(v) => {
+            if (!v.trim()) return set({ size: undefined });
+            const n = Number(v);
+            if (Number.isFinite(n) && n > 0) set({ size: n });
+          }}
+        />
+      )}
       <AttrFields
         attrs={device.attrs}
         techOptions={techOptions}

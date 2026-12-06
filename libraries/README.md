@@ -82,6 +82,7 @@ Add an object to the `symbols` list. Symbols appear in the palette in this order
 | `paperSize`         | Optional drawn size in points. Default 18 = 1/4", the J-STD-710 size                                     |
 | `attrs`             | Optional starting letters, e.g. `{ "mount": "C" }` or `{ "tech": "S" }`                                  |
 | `techOptions`       | Optional suggested technology codes, e.g. `["S – Subwoofer", "P – Powered"]`                             |
+| `sizeLabel`         | Optional. Devices get a size in inches under this name (e.g. `"Screen size"`), shown after the tag       |
 
 A quick pick for a wall-mounted volume control might look like:
 

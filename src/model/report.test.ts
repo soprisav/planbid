@@ -146,8 +146,12 @@ describe('device tables', () => {
     const p = project();
     const t = deviceList(p, p.devices, lookup);
     expect(t.rows.map((r) => r[0])).toEqual(['REC-01', 'SPK-02', 'SPK-10']);
-    expect(t.rows[2][2]).toBe('C S A3');
-    expect(t.rows[2][5]).toBe('A-101');
+    expect(t.columns.slice(0, 4)).toEqual(['Tag', 'Device', 'Size', 'Letters']);
+    expect(t.rows[2][3]).toBe('C S A3');
+    expect(t.rows[2][2]).toBe(''); // no size
+    const sized = deviceList(p, [{ ...p.devices[0], size: 85 }], lookup);
+    expect(sized.rows[0][2]).toBe('85"');
+    expect(t.rows[2][6]).toBe('A-101');
   });
 });
 

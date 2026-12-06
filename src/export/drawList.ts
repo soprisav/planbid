@@ -8,6 +8,7 @@
  * same layout code runs in tests and in the real export.
  */
 
+import { deviceTagText } from '../model/deviceLabel';
 import { polygonCentroid, polylineMidpoint, type Point } from '../core/geometry';
 import {
   cloudArcSize,
@@ -594,7 +595,7 @@ export function deviceOps(d: Device, sym: DrawableSymbol | undefined): DrawOp[] 
     const below = d.attrs.ref || d.attrs.tech2 ? ATTR_SIZE * 0.9 : 1.5;
     labels.push({
       kind: 'text',
-      text: d.quantity > 1 ? `${d.tag} ×${d.quantity}` : d.tag,
+      text: deviceTagText(d),
       at: { x: p.x, y: p.y + half + below + TAG_SIZE * baselineOffset(1) },
       size: TAG_SIZE,
       bold: true,

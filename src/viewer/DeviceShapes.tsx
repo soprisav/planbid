@@ -8,6 +8,7 @@ import { Circle, Group, Path, Rect, Text } from 'react-konva';
 import type { Device } from '../model/types';
 import { getSymbol, TILE_INK, type LoadedSymbol } from '../symbols/library';
 import { backingRect, baselineOffset, type TextAlign } from '../export/drawList';
+import { deviceTagText } from '../model/deviceLabel';
 import { ATTR_SIZE, LABEL_BACKING, TAG_SIZE, TILE } from '../symbols/tile';
 import { COLORS } from './colors';
 import { ATTR_FONT, labelWidth, TAG_FONT } from './measureText';
@@ -241,7 +242,7 @@ function Tag({
   color: string;
   part: 'backing' | 'text';
 }) {
-  const text = d.quantity > 1 ? `${d.tag} ×${d.quantity}` : d.tag;
+  const text = deviceTagText(d);
   const y = half + (below && (d.attrs.ref || d.attrs.tech2) ? ATTR_SIZE * 0.9 : 1.5);
   const w = half * 8;
   if (part === 'backing') {

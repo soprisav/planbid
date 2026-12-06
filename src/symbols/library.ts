@@ -35,6 +35,8 @@ interface LibraryJson {
     attrs?: Partial<DeviceAttrs>;
     /** Suggested technology letters (from the standard), e.g. ["S – Subwoofer"]. */
     techOptions?: string[];
+    /** Devices get a size in inches under this name (e.g. "Screen size"), shown after the tag. */
+    sizeLabel?: string;
   }[];
 }
 
@@ -169,6 +171,7 @@ export function buildLibraries(
           defaultSystem: s.defaultSystem,
           defaultAttrs,
           techOptions: s.techOptions ?? [],
+          sizeLabel: s.sizeLabel,
           shortName: s.short ?? s.name,
           ...parsed,
         };

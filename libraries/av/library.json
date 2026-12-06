@@ -140,6 +140,7 @@
       "tagPrefix": "TV",
       "defaultLaborHours": 2,
       "defaultSystem": "Video",
+      "sizeLabel": "Screen size",
       "attrs": {
         "tech": "TV"
       },
@@ -169,6 +170,7 @@
       "tagPrefix": "SCRN",
       "defaultLaborHours": 2,
       "defaultSystem": "Video",
+      "sizeLabel": "Screen size",
       "techOptions": [
         "F – Fixed",
         "M – Motorized",

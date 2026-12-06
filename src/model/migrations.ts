@@ -78,6 +78,8 @@ const STEPS: Record<number, (p: Raw) => Raw> = {
       d.symbolId === 'av.masking-screen' ? { ...d, symbolId: 'av.screen' } : d,
     ),
   }),
+  // v10 → v11: devices can carry a size (TVs, screens). Nothing to convert.
+  10: (p) => ({ ...p, schemaVersion: 11 }),
 };
 
 const EMPTY = { mount: '', tech: '', ref: '', tech2: '' };

@@ -22,7 +22,7 @@ export type { Point, Rect, SheetTag };
 export type Id = string;
 export type Trade = 'av' | 'electrical' | 'custom';
 
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 
 export interface Project {
   schemaVersion: typeof SCHEMA_VERSION;
@@ -121,6 +121,8 @@ export interface Device {
   manufacturer: string | null;
   model: string | null;
   quantity: number;
+  /** Size in inches (a TV's or screen's diagonal), for symbols with a `sizeLabel`. */
+  size?: number;
   laborHours: number | null; // null = symbol default
   notes: string;
   custom: Record<string, string>;
@@ -234,4 +236,6 @@ export interface SymbolDef {
   defaultSystem?: string;
   /** Attributes a newly placed device starts with (the quick pick's letters). */
   defaultAttrs: DeviceAttrs;
+  /** When set, devices carry a size in inches under this name (e.g. "Screen size"). */
+  sizeLabel?: string;
 }

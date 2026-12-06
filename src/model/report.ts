@@ -7,6 +7,7 @@
 import { formatFeetRoundedUp } from '../core/cable';
 import type { Cell } from '../core/csv';
 import { cableTotals, runFootage } from './cable';
+import { formatSize } from './deviceLabel';
 import type {
   CableRun,
   CableType,
@@ -130,6 +131,7 @@ export function deviceList(p: Project, devices: readonly Device[], lookup: Symbo
     columns: [
       'Tag',
       'Device',
+      'Size',
       'Letters',
       'Room',
       'System',
@@ -146,6 +148,7 @@ export function deviceList(p: Project, devices: readonly Device[], lookup: Symbo
       return [
         d.tag,
         sym?.def.name ?? d.symbolId,
+        d.size ? formatSize(d.size) : '',
         letters(d),
         d.room ?? '',
         d.system ?? '',

@@ -147,6 +147,8 @@ the freehand pen, a one-finger or mouse drag draws (a second finger cancels the 
       tiles (fill per category, set in library.json); electrical keeps standard line symbols.
       Reworked to ANSI/J-STD-710 (schema v3): standard shapes and categories, device attributes
       (M/T/X/T2), quick picks that share a symbol (AV 43, electrical 23).
+      Sizes (schema v11): symbols with `sizeLabel` (TV, projection screen) give devices a
+      size in inches, shown after the tag (`deviceTagText` in `model/deviceLabel.ts`: TV-01 · 85").
 - [x] **M4** Markup: cloud, arrow, line, box, text, highlight; color, line weight, text size.
       One Markup tool (M; K/T/H jump to cloud/text/highlight) with its own panel. Two clicks
       per shape, one click + type for text. Select, drag to move, drag dots to reshape,

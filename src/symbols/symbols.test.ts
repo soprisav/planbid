@@ -90,6 +90,14 @@ describe('bundled libraries', () => {
   });
 });
 
+describe('size field', () => {
+  it('is offered on TVs and projection screens only', () => {
+    expect(getSymbol('av.display')?.sizeLabel).toBe('Screen size');
+    expect(getSymbol('av.screen')?.sizeLabel).toBe('Screen size');
+    expect(getSymbol('av.ceiling-speaker')?.sizeLabel).toBeUndefined();
+  });
+});
+
 describe('nextTag', () => {
   it('numbers per prefix, two digits, after the highest existing', () => {
     expect(nextTag('SPK', [])).toBe('SPK-01');
