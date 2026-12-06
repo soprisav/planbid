@@ -19,7 +19,13 @@ import { formatFeetRoundedUp, cableFootage } from '../core/cable';
 import { CableLine, CableShapes } from './CableShapes';
 import { COLORS } from './colors';
 import { DeviceShapes } from './DeviceShapes';
-import { BlockShapes, ConnectionShapes, FrameShapes, SchematicFrame } from './SchematicShapes';
+import {
+  BlockShapes,
+  CableKey,
+  ConnectionShapes,
+  FrameShapes,
+  SchematicFrame,
+} from './SchematicShapes';
 import { blockRect, isSchematic, schematicScale } from '../model/schematic';
 import { MarkupShape, MarkupShapes } from './MarkupShapes';
 
@@ -251,6 +257,13 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
             />
           ) : (
             <DeviceShapes devices={devicesOnSheet} zoom={view.zoom} selectedIds={selectedIds} />
+          )}
+          {schematic && (
+            <CableKey
+              sheet={sheet}
+              connections={connectionsOnSheet}
+              cableTypes={cableTypes ?? NONE}
+            />
           )}
           {pending && pending.sheetId === sheet.id && (
             <Shape

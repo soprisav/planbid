@@ -274,6 +274,12 @@ the freehand pen, a one-finger or mouse drag draws (a second finger cancels the 
         (`withFrameBoxes`). Tick devices in the schematic device list (or a whole group) and place them
         together in columns, in no frame / an existing one / a new one (`placeBatch`, `FrameChooser`);
         Shift-selected boxes get "Put in frame". Frames draw under lines and boxes (`frameOps`).
+  - [x] Cable key and cable schedule: a schematic page with lines gets a "CABLES" key above its title
+        box (each cable type used: line sample, name, label series; `cableKeyOps`, screen and PDF).
+        Publish → PDF has an optional "Cable schedule" (`export/schedulePage.ts`): full-width tables
+        of the exported pages' connections (from/to device and port) and plan runs (from/to, room,
+        length), reusing `connectionList`/`cableList`; heads repeat on each page. The corner note
+        names all end pages (`endPagesNote`).
   - [ ] Later: suggest connections from plan cable runs (owner: wait on this)
 
 v2+: catalog/price list import, symbol→product mapping, labor rules → BOM, D-Tools-friendly

@@ -821,6 +821,79 @@ export function schematicFrameOps(
   ];
 }
 
+/** The cable key box: rows of a line sample and the cable's name, above the title box. */
+const KEY = { row: 11, head: 14, pad: 6, sample: 22 };
+
+/** Where the cable key sits: right above the title box, as wide, `rows` tall. */
+export function cableKeyRect(sheet: Pick<Sheet, 'width' | 'height'>, rows: number): Rect {
+  const t = titleBoxRect(sheet);
+  const h = KEY.head + rows * KEY.row + KEY.pad - 2;
+  return { x: t.x, y: t.y - 6 - h, w: t.w, h };
+}
+
+/** The cable types the connections on a page use, in the project's order. */
+export function cableTypesOnPage(
+  project: { connections: readonly Connection[]; cableTypes: readonly CableType[] },
+  sheetId: string,
+): CableType[] {
+  const used = new Set(
+    project.connections.filter((c) => c.sheetId === sheetId).map((c) => c.cableTypeId),
+  );
+  return project.cableTypes.filter((t) => used.has(t.id));
+}
+
+/**
+ * The key to a schematic page's lines: a white box above the title box with a
+ * sample of each cable's line, its name and its label series. Nothing when the
+ * page has no connections.
+ */
+export function cableKeyOps(
+  sheet: Pick<Sheet, 'id' | 'width' | 'height'>,
+  project: { connections: readonly Connection[]; cableTypes: readonly CableType[] },
+  measure: MeasureText,
+): DrawOp[] {
+  const types = cableTypesOnPage(project, sheet.id);
+  if (!types.length) return [];
+  const r = cableKeyRect(sheet, types.length);
+  const x = r.x + KEY.pad;
+  const ops: DrawOp[] = [
+    { kind: 'path', segs: rectSegs(r), fill: '#ffffff', stroke: { color: TILE_INK, width: 1 } },
+    text('CABLES', { x, y: r.y + 10 }, 6, true, SECOND_INK),
+  ];
+  types.forEach((t, i) => {
+    const y = r.y + KEY.head + i * KEY.row + 4;
+    const series = `${t.labelPrefix}-001…`;
+    const seriesW = measure(series, 6, false);
+    ops.push(
+      {
+        kind: 'path',
+        segs: polySegs(
+          [
+            { x, y },
+            { x: x + KEY.sample, y },
+          ],
+          false,
+        ),
+        stroke: {
+          color: t.color,
+          width: CONNECTION_LINE * 1.5,
+          dash: t.dash?.map((d) => d * CABLE_DASH_SCALE),
+          round: true,
+        },
+      },
+      text(
+        fitText(t.name, r.w - KEY.pad * 3 - KEY.sample - seriesW - 6, (u) => measure(u, 7, false)),
+        { x: x + KEY.sample + 6, y: y + 2.5 },
+        7,
+        false,
+        TILE_INK,
+      ),
+      text(series, { x: r.x + r.w - KEY.pad, y: y + 2.5 }, 6, false, SECOND_INK, 'right'),
+    );
+  });
+  return ops;
+}
+
 /** Line weight of a connection on paper, in points. */
 export const CONNECTION_LINE = 1;
 const CONNECTION_TEXT = 6;
@@ -1061,6 +1134,7 @@ export function sheetOps(
     for (const m of on(project.markups)) ops.push(...markupOps(m));
     ops.push(...connectionsOps(project, sheet.id, measure, schematicScale(sheet)));
     ops.push(...blocksOps(project, sheet.id, symbols, measure));
+    ops.push(...cableKeyOps(sheet, project, measure));
     return ops;
   }
   for (const m of on(project.markups)) ops.push(...markupOps(m));

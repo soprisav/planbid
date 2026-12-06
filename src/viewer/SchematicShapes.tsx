@@ -11,6 +11,7 @@ import type { View } from '../core/viewport';
 import {
   baselineOffset,
   blocksOps,
+  cableKeyOps,
   connectionsOps,
   framesOps,
   schematicFrameOps,
@@ -114,6 +115,23 @@ export const BlockShapes = memo(function BlockShapes({
         })}
     </>
   );
+});
+
+/** The cable key above the title box (on top of everything, as in the PDF). */
+export const CableKey = memo(function CableKey({
+  sheet,
+  connections,
+  cableTypes,
+}: {
+  sheet: Sheet;
+  connections: readonly Connection[];
+  cableTypes: readonly CableType[];
+}) {
+  const ops = useMemo(
+    () => cableKeyOps(sheet, { connections, cableTypes }, labelWidth),
+    [sheet, connections, cableTypes],
+  );
+  return <DrawOps ops={ops} />;
 });
 
 /** Room and rack frames on one page, with a dashed blue outline on the selected ones. */

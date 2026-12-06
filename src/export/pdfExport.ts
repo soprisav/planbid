@@ -57,7 +57,8 @@ import {
   type MeasureText,
   type SymbolSource,
 } from './drawList';
-import { endPagesTitle, hasLegendContent, legendPages } from './legendPage';
+import { endPagesNote, hasLegendContent, legendPages } from './legendPage';
+import { cableSchedulePages, hasScheduleContent } from './schedulePage';
 
 export interface ExportOptions {
   project: Project;
@@ -67,6 +68,8 @@ export interface ExportOptions {
   legend: boolean;
   /** Add the takeoff summary (device counts, cable footage) at the end. */
   summary: boolean;
+  /** Add the cable schedule (every connection and run, one per row) at the end. */
+  schedule: boolean;
   /** Original PDF bytes for a document. */
   pdfBytes: (documentId: string) => Uint8Array | undefined;
   /** PDF.js viewport transform at scale 1 for a sheet (PDF user space → sheet space). */
@@ -112,8 +115,9 @@ export async function exportMarkedUpPdf(o: ExportOptions): Promise<Uint8Array> {
   }
 
   const legend = (o.legend || o.summary) && hasLegendContent(project, o.sheetIds);
-  const note = `${endPagesTitle(o)}: see last page`;
-  const total = sheets.length + (legend ? 1 : 0);
+  const schedule = o.schedule && hasScheduleContent(project, o.sheetIds);
+  const note = endPagesNote({ legend: legend && o.legend, summary: legend && o.summary, schedule });
+  const total = sheets.length + (legend ? 1 : 0) + (schedule ? 1 : 0);
   for (const [i, sheet] of sheets.entries()) {
     // Schematic pages have no PDF behind them: a blank page of their size.
     const schematic = isSchematic(sheet);
@@ -125,7 +129,8 @@ export async function exportMarkedUpPdf(o: ExportOptions): Promise<Uint8Array> {
       project.devices.some((d) => d.sheetId === sheet.id) ||
       project.cableRuns.some((r) => r.sheetId === sheet.id) ||
       project.schematicBlocks.some((b) => b.sheetId === sheet.id);
-    if (legend && ownsLegendItems) ops.push(...cornerNoteOps(sheet, note, painter.measure));
+    if ((legend || schedule) && ownsLegendItems)
+      ops.push(...cornerNoteOps(sheet, note, painter.measure));
     if (ops.length) {
       // Sheet space is y-down from the top; a blank page's own space is y-up from the bottom.
       const toPage = schematic
@@ -154,8 +159,21 @@ export async function exportMarkedUpPdf(o: ExportOptions): Promise<Uint8Array> {
       // Page space is y-up from the bottom; our layout is y-down from the top.
       painter.paint(page, lp.ops, [1, 0, 0, -1, 0, lp.height]);
     }
-    o.onProgress?.(total, total);
   }
+  if (schedule) {
+    const pages = cableSchedulePages({
+      project,
+      sheetIds: o.sheetIds,
+      lookup: o.lookup,
+      measure: painter.measure,
+      dateText: o.dateText,
+    });
+    for (const sp of pages) {
+      const page = out.addPage([sp.width, sp.height]);
+      painter.paint(page, sp.ops, [1, 0, 0, -1, 0, sp.height]);
+    }
+  }
+  o.onProgress?.(total, total);
 
   return out.save({ useObjectStreams: true });
 }

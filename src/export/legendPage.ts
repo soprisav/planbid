@@ -29,15 +29,15 @@ import { devicesShownOn } from '../model/schematic';
 
 /** 11×17 (tabloid) landscape. */
 export const LEGEND_PAGE = { width: 1224, height: 792 };
-const MARGIN = 36;
+export const MARGIN = 36;
 const GUTTER = 28;
 const COLUMNS = 3;
 
-const INK = '#212529';
-const MUTED = '#5c636a';
-const RULE = '#ced4da';
+export const INK = '#212529';
+export const MUTED = '#5c636a';
+export const RULE = '#ced4da';
 const WARN = '#c92a2a';
-const BRAND = '#bf5700';
+export const BRAND = '#bf5700';
 
 export interface LegendPage {
   width: number;
@@ -59,7 +59,7 @@ const POSITION_NAME: Record<LegendCode['position'], string> = {
   X: 'Schedule reference (bottom left)',
 };
 
-function text(
+export function text(
   t: string,
   x: number,
   y: number,
@@ -77,7 +77,7 @@ function text(
   };
 }
 
-function rule(x: number, y: number, w: number, color = RULE, width = 0.5): DrawOp {
+export function rule(x: number, y: number, w: number, color = RULE, width = 0.5): DrawOp {
   return {
     kind: 'path',
     segs: polySegs(
@@ -122,7 +122,13 @@ export function wrapText(
 }
 
 /** One line, cut short with "…" if it doesn't fit. */
-function fitText(t: string, width: number, size: number, bold: boolean, measure: MeasureText) {
+export function fitText(
+  t: string,
+  width: number,
+  size: number,
+  bold: boolean,
+  measure: MeasureText,
+) {
   if (measure(t, size, bold) <= width) return t;
   let n = t.length;
   while (n > 1 && measure(`${t.slice(0, n)}…`, size, bold) > width) n--;
@@ -421,8 +427,21 @@ function header(page: LegendPage, input: LegendInput, first: boolean): number {
   return MARGIN + 28;
 }
 
-/** "Symbol legend", "Takeoff summary" or both, for headers and notes. */
+/** "Symbol legend", "Takeoff summary" or both, for headers. */
 export function endPagesTitle(parts: { legend: boolean; summary: boolean }): string {
   if (parts.legend && parts.summary) return 'Symbol legend and takeoff summary';
   return parts.legend ? 'Symbol legend' : 'Takeoff summary';
+}
+
+/** The corner note on marked sheets: names whichever end pages there are. */
+export function endPagesNote(parts: {
+  legend: boolean;
+  summary: boolean;
+  schedule: boolean;
+}): string {
+  const names = [
+    parts.legend || parts.summary ? endPagesTitle(parts) : '',
+    parts.schedule ? (parts.legend || parts.summary ? 'cable schedule' : 'Cable schedule') : '',
+  ].filter(Boolean);
+  return `${names.join(' and ')}: see last pages`;
 }

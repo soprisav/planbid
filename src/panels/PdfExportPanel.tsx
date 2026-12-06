@@ -10,6 +10,7 @@ import { getDocumentBytes } from '../app/projects';
 import type { Matrix } from '../core/svgPath';
 import { sheetHasMarkup } from '../export/drawList';
 import { hasLegendContent } from '../export/legendPage';
+import { hasScheduleContent } from '../export/schedulePage';
 import type { SymbolLookup } from '../model/report';
 import type { Project, Sheet } from '../model/types';
 import { getPage } from '../pdf/pdfjs';
@@ -29,6 +30,7 @@ export function PdfExportPanel({ project }: { project: Project }) {
   const [which, setWhich] = useState<Which>('marked');
   const [withLegend, setWithLegend] = useState(true);
   const [withSummary, setWithSummary] = useState(true);
+  const [withSchedule, setWithSchedule] = useState(false);
   const [status, setStatus] = useState<{ busy: boolean; text: string; error?: boolean }>({
     busy: false,
     text: '',
@@ -58,6 +60,7 @@ export function PdfExportPanel({ project }: { project: Project }) {
   const chosen = choices.find((c) => c.id === which) ?? choices[0];
   const ids = chosen.sheets.map((s) => s.id);
   const legendPossible = hasLegendContent(project, ids);
+  const schedulePossible = hasScheduleContent(project, ids);
   const hasRuns = project.cableRuns.some((r) => ids.includes(r.sheetId));
   const unscaled = chosen.sheets.filter(
     (s) => !s.scale && project.cableRuns.some((r) => r.sheetId === s.id),
@@ -72,6 +75,7 @@ export function PdfExportPanel({ project }: { project: Project }) {
         sheetIds: ids,
         legend: withLegend && legendPossible,
         summary: withSummary && legendPossible,
+        schedule: withSchedule && schedulePossible,
         pdfBytes: getDocumentBytes,
         // Schematic pages never get here (pdfExport draws them on blank pages).
         viewportTransform: async (s) =>
@@ -146,6 +150,16 @@ export function PdfExportPanel({ project }: { project: Project }) {
           />
           Takeoff summary <span className="muted">(device counts, labor, cable footage)</span>
         </label>
+        <label className="radio-row">
+          <input
+            type="checkbox"
+            checked={withSchedule && schedulePossible}
+            disabled={!schedulePossible}
+            onChange={(e) => setWithSchedule(e.target.checked)}
+          />
+          Cable schedule{' '}
+          <span className="muted">(every cable: label, type, from and to, ports, length)</span>
+        </label>
       </fieldset>
       {legendPossible ? (
         <p className="panel-note">
@@ -158,8 +172,8 @@ export function PdfExportPanel({ project }: { project: Project }) {
               : withLegend
                 ? 'The legend explains every symbol and letter used, as ANSI/J-STD-710 asks. '
                 : ''}
-          {(withLegend || withSummary) &&
-            'Sheets with devices or cables get a small “see last page” note in the bottom-left corner.'}
+          {(withLegend || withSummary || withSchedule) &&
+            'Sheets with devices or cables get a small “see last pages” note in the bottom-left corner.'}
         </p>
       ) : (
         <p className="panel-note">No devices or cable runs on these sheets, so no legend page.</p>
