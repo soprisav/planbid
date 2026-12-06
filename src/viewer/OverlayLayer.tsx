@@ -19,7 +19,7 @@ import { formatFeetRoundedUp, cableFootage } from '../core/cable';
 import { CableLine, CableShapes } from './CableShapes';
 import { COLORS } from './colors';
 import { DeviceShapes } from './DeviceShapes';
-import { BlockShapes, ConnectionShapes, SchematicFrame } from './SchematicShapes';
+import { BlockShapes, ConnectionShapes, FrameShapes, SchematicFrame } from './SchematicShapes';
 import { blockRect, isSchematic, schematicScale } from '../model/schematic';
 import { MarkupShape, MarkupShapes } from './MarkupShapes';
 
@@ -47,6 +47,7 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
   const cableTypes = useProjectStore((s) => s.project?.cableTypes);
   const blocks = useProjectStore((s) => s.project?.schematicBlocks);
   const connections = useProjectStore((s) => s.project?.connections);
+  const frames = useProjectStore((s) => s.project?.schematicFrames);
   const connectFromId = useUiStore((s) => s.connectFromId);
   const sheets = useProjectStore((s) => s.project?.sheets);
   const projectName = useProjectStore((s) => s.project?.name ?? '');
@@ -72,6 +73,7 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
   const devicesOnSheet = useOnSheet(devices, sheet.id);
   const blocksOnSheet = useOnSheet(blocks, sheet.id);
   const connectionsOnSheet = useOnSheet(connections, sheet.id);
+  const framesOnSheet = useOnSheet(frames, sheet.id);
   const schematic = isSchematic(sheet);
   const boxScale = schematicScale(sheet);
   const k = 1 / view.zoom; // converts screen pixels to sheet points
@@ -216,6 +218,17 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
             zoom={view.zoom}
             selectedIds={selectedIds}
           />
+          {schematic && (
+            <FrameShapes
+              sheetId={sheet.id}
+              frames={framesOnSheet}
+              blocks={blocksOnSheet}
+              devices={devices ?? NONE}
+              scale={boxScale}
+              zoom={view.zoom}
+              selectedIds={selectedIds}
+            />
+          )}
           {schematic && (
             <ConnectionShapes
               connections={connectionsOnSheet}

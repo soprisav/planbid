@@ -28,6 +28,8 @@ import type {
   PdfDocumentRef,
   Project,
   ProjectSettings,
+  SchematicBlock,
+  SchematicFrame,
   Sheet,
   SheetScale,
 } from '../model/types';
@@ -95,6 +97,22 @@ interface ProjectState {
    * Runs attached to a moved device follow it. `live` skips the undo snapshot.
    */
   moveItems: (originals: Items, dx: number, dy: number, live?: boolean) => void;
+  /**
+   * Put devices in a room or rack (`name`; null takes them out), and add any
+   * new boxes and frame with them: one undo step (`live`: part of a drag).
+   */
+  putInFrame: (
+    o: {
+      deviceIds: readonly Id[];
+      kind: SchematicFrame['kind'];
+      name: string | null;
+      addBlocks?: readonly SchematicBlock[];
+      addFrame?: SchematicFrame;
+    },
+    live?: boolean,
+  ) => void;
+  /** Rename a frame, and the room or rack on every device and frame that had its old name. */
+  renameFrame: (frameId: Id, name: string) => void;
 
   /** Record an undo snapshot now (start of a drag). */
   checkpoint: () => void;
@@ -196,6 +214,7 @@ export const useProjectStore = create<ProjectState>((set, get) => {
           ...p,
           sheets: p.sheets.filter((s) => s.id !== sheetId),
           markups: p.markups.filter((m) => m.sheetId !== sheetId),
+          schematicFrames: p.schematicFrames.filter((f) => f.sheetId !== sheetId),
         });
       }),
 
@@ -400,6 +419,7 @@ export const useProjectStore = create<ProjectState>((set, get) => {
         measurements: [...p.measurements, ...items.measurements],
         schematicBlocks: [...p.schematicBlocks, ...items.blocks],
         connections: [...p.connections, ...items.connections],
+        schematicFrames: [...p.schematicFrames, ...items.frames],
       })),
 
     removeItems: (ids) =>
@@ -413,6 +433,7 @@ export const useProjectStore = create<ProjectState>((set, get) => {
           p.measurements,
           p.schematicBlocks,
           p.connections,
+          p.schematicFrames,
         ];
         if (!lists.some((l: readonly { id: Id }[]) => l.some(has))) return p;
         const keep = <T extends { id: Id }>(l: T[]) => l.filter((x) => !gone.has(x.id));
@@ -421,6 +442,7 @@ export const useProjectStore = create<ProjectState>((set, get) => {
           ...p,
           schematicBlocks: keep(p.schematicBlocks),
           connections: keep(p.connections),
+          schematicFrames: keep(p.schematicFrames),
           devices: keep(p.devices),
           markups: keep(p.markups),
           measurements: keep(p.measurements),
@@ -447,8 +469,12 @@ export const useProjectStore = create<ProjectState>((set, get) => {
           const runs = byId(moved.cableRuns);
           const measurements = byId(moved.measurements);
           const blocks = byId(moved.blocks);
+          const frames = byId(moved.frames);
           return {
             ...p,
+            schematicFrames: frames.size
+              ? p.schematicFrames.map((f) => frames.get(f.id) ?? f)
+              : p.schematicFrames,
             schematicBlocks: blocks.size
               ? p.schematicBlocks.map((b) => blocks.get(b.id) ?? b)
               : p.schematicBlocks,
@@ -470,6 +496,39 @@ export const useProjectStore = create<ProjectState>((set, get) => {
         },
         { history: !live },
       ),
+
+    putInFrame: ({ deviceIds, kind, name, addBlocks = [], addFrame }, live = false) =>
+      update(
+        (p) => {
+          const ids = new Set(deviceIds);
+          const value = name?.trim() || null;
+          return {
+            ...p,
+            devices: p.devices.map((d) => (ids.has(d.id) ? { ...d, [kind]: value } : d)),
+            schematicBlocks: addBlocks.length
+              ? [...p.schematicBlocks, ...addBlocks]
+              : p.schematicBlocks,
+            schematicFrames: addFrame ? [...p.schematicFrames, addFrame] : p.schematicFrames,
+          };
+        },
+        { history: !live },
+      ),
+
+    renameFrame: (frameId, name) =>
+      update((p) => {
+        const f = p.schematicFrames.find((x) => x.id === frameId);
+        const to = name.trim();
+        if (!f || !to || to === f.name) return p;
+        const was = f.name.trim().toLowerCase();
+        const had = (v: string | null | undefined) => !!v && v.trim().toLowerCase() === was;
+        return {
+          ...p,
+          devices: p.devices.map((d) => (had(d[f.kind]) ? { ...d, [f.kind]: to } : d)),
+          schematicFrames: p.schematicFrames.map((x) =>
+            x.kind === f.kind && had(x.name) ? { ...x, name: to } : x,
+          ),
+        };
+      }),
 
     checkpoint: () => {
       const { project, history } = get();

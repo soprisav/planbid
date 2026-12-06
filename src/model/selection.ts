@@ -19,6 +19,7 @@ import type {
   Measurement,
   Project,
   SchematicBlock,
+  SchematicFrame,
 } from './types';
 
 /** Some of a project's things, by kind. */
@@ -31,6 +32,8 @@ export interface Items {
   blocks: SchematicBlock[];
   /** Lines between boxes. */
   connections: Connection[];
+  /** Room and rack frames on schematic pages. */
+  frames: SchematicFrame[];
 }
 
 export const NO_ITEMS: Items = {
@@ -40,6 +43,7 @@ export const NO_ITEMS: Items = {
   measurements: [],
   blocks: [],
   connections: [],
+  frames: [],
 };
 
 /** The project's items whose ids are in `ids` (unknown ids are skipped). */
@@ -52,6 +56,7 @@ export function itemsByIds(p: Project, ids: readonly Id[]): Items {
     measurements: p.measurements.filter((m) => set.has(m.id)),
     blocks: p.schematicBlocks.filter((b) => set.has(b.id)),
     connections: p.connections.filter((c) => set.has(c.id)),
+    frames: (p.schematicFrames ?? []).filter((f) => set.has(f.id)),
   };
 }
 
@@ -62,7 +67,8 @@ export function itemCount(items: Items): number {
     items.cableRuns.length +
     items.measurements.length +
     items.blocks.length +
-    items.connections.length
+    items.connections.length +
+    items.frames.length
   );
 }
 
@@ -74,6 +80,7 @@ export function itemIds(items: Items): Id[] {
     ...items.measurements.map((m) => m.id),
     ...items.blocks.map((b) => b.id),
     ...items.connections.map((c) => c.id),
+    ...items.frames.map((f) => f.id),
   ];
 }
 
@@ -152,6 +159,7 @@ export function translateItems(
     blocks: items.blocks.map((b) => ({ ...b, position: shift(b.position, dx, dy) })),
     // Lines are routed from their boxes; nothing of theirs moves.
     connections: items.connections,
+    frames: items.frames.map((f) => ({ ...f, position: shift(f.position, dx, dy) })),
   };
 }
 
@@ -257,6 +265,9 @@ export function copyItems(
       sheetId,
       points: m.points.map((q) => shift(q, offset.x, offset.y)),
     })),
+    // Frames aren't copied: copied boxes keep their room and rack, and land in
+    // whichever frame on the target page has it.
+    frames: [],
   };
 }
 

@@ -173,6 +173,8 @@ function symbolHint(click: string, touch: boolean): string {
   const symbol = ui.activeSymbolId ? getSymbol(ui.activeSymbolId) : undefined;
   const more = `keep ${touch ? 'tapping' : 'clicking'} to place more · Esc when done`;
   if (isSchematic(p?.sheets.find((s) => s.id === ui.activeSheetId))) {
+    const n = ui.placingBatch?.deviceIds.length;
+    if (n) return `${click} where the first of the ${n} boxes goes · Esc to cancel`;
     const device = p?.devices.find((d) => d.id === ui.placingDeviceId);
     if (device) return `${click} where ${device.tag} goes · Esc to cancel`;
     if (symbol?.use === 'schematic')

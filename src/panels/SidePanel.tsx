@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { FramePanel } from './FramePanel';
 import { PageLayout } from './PageLayout';
 import { devicesShownOn, isSchematic } from '../model/schematic';
 import { useProjectStore } from '../store/projectStore';
@@ -83,7 +84,8 @@ function ContextPanels() {
       p.markups.some((m) => m.id === selectedId) ||
       p.cableRuns.some((r) => r.id === selectedId) ||
       p.schematicBlocks.some((b) => b.id === selectedId) ||
-      p.connections.some((c) => c.id === selectedId)
+      p.connections.some((c) => c.id === selectedId) ||
+      p.schematicFrames.some((f) => f.id === selectedId)
     );
   });
   const group = useUiStore((s) => s.selectedIds.length > 1);
@@ -93,6 +95,7 @@ function ContextPanels() {
   return (
     <>
       <SelectionPanel />
+      <FramePanel />
       <DevicePanel />
       <MarkupPanel />
       <CablePanel />

@@ -4,7 +4,7 @@
  * side panel's buttons both call these.
  */
 
-import { pageScale } from './schematicTool';
+import { pageScale, withFrameBoxes } from './schematicTool';
 import type { Point } from '../core/geometry';
 import { screenToSheet } from '../core/viewport';
 import { nudgeOffset } from '../model/duplicate';
@@ -76,8 +76,9 @@ export function nudgeSelection(key: string, shift: boolean): boolean {
   const store = useProjectStore.getState();
   const view = ui.activeSheetId ? ui.views[ui.activeSheetId] : undefined;
   const delta = nudgeOffset(key, shift, view?.zoom ?? 1);
-  const all = selectionItems();
-  if (!all || !delta) return false;
+  const picked = selectionItems();
+  if (!picked || !delta) return false;
+  const all = withFrameBoxes(picked);
   const items: Items =
     itemCount(all) > 1 ? all : { ...all, cableRuns: [], measurements: [], connections: [] };
   if (!itemCount(items)) return false;
@@ -202,6 +203,7 @@ export function selectAllOnSheet(): boolean {
   ui.setSelection([
     ...(schematic ? on(p.schematicBlocks) : on(p.devices)),
     ...on(p.connections),
+    ...(schematic ? on(p.schematicFrames) : []),
     ...on(p.markups),
     ...on(p.cableRuns),
     ...on(p.measurements),

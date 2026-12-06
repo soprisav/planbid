@@ -47,8 +47,10 @@ import type {
   Measurement,
   Project,
   SchematicBlock,
+  SchematicFrame,
   Sheet,
 } from '../model/types';
+import { framesOnPage } from '../model/frames';
 import type { LoadedSymbol } from '../symbols/library';
 import type { LabelBox, SymbolBody } from '../core/clearSpace';
 import {
@@ -958,6 +960,66 @@ export function connectionsOps(
   });
 }
 
+/** Frame line colors: a rack in charcoal, a room in gray. */
+const RACK_INK = '#22272e';
+const ROOM_INK = '#868e96';
+
+/**
+ * A room or rack frame: its outline (a rack solid, a room dashed) and, on the
+ * title band, the kind in small capitals and the name.
+ */
+export function frameOps(
+  frame: Pick<SchematicFrame, 'kind' | 'name'>,
+  r: Rect,
+  measure: MeasureText,
+  scale = 1,
+): DrawOp[] {
+  const rack = frame.kind === 'rack';
+  const ink = rack ? RACK_INK : ROOM_INK;
+  const kind = rack ? 'RACK' : 'ROOM';
+  const kindSize = 5 * scale;
+  const nameSize = 7.5 * scale;
+  const x = r.x + 6 * scale;
+  const y = r.y + 10 * scale;
+  const nameX = x + measure(kind, kindSize, true) + 4 * scale;
+  const ops: DrawOp[] = [
+    {
+      kind: 'path',
+      segs: rectSegs(r, 4 * scale),
+      stroke: {
+        color: ink,
+        width: (rack ? 1 : 0.75) * scale,
+        dash: rack ? undefined : [4 * scale, 3 * scale],
+      },
+    },
+    text(kind, { x, y }, kindSize, true, ink),
+    text(
+      fitText(frame.name, r.x + r.w - 6 * scale - nameX, (u) => measure(u, nameSize, true)),
+      { x: nameX, y },
+      nameSize,
+      true,
+      TILE_INK,
+    ),
+  ];
+  return ops.filter((o) => o.kind !== 'text' || o.text);
+}
+
+/** Every frame on a schematic page (drawn first, under lines and boxes). */
+export function framesOps(
+  project: {
+    schematicFrames: readonly SchematicFrame[];
+    schematicBlocks: readonly SchematicBlock[];
+    devices: readonly Device[];
+  },
+  sheetId: string,
+  measure: MeasureText,
+  scale = 1,
+): DrawOp[] {
+  return framesOnPage(project, sheetId, scale).flatMap(({ frame, rect }) =>
+    frameOps(frame, rect, measure, scale),
+  );
+}
+
 /** Every block on a schematic page, with its "Also on …" note where it applies. */
 export function blocksOps(
   project: {
@@ -995,6 +1057,7 @@ export function sheetOps(
   if (isSchematic(sheet)) {
     // Head-end gear lives on schematic pages as devices too, but is drawn only as its blocks.
     ops.push(...schematicFrameOps(sheet, project.name, measure));
+    ops.push(...framesOps(project, sheet.id, measure, schematicScale(sheet)));
     for (const m of on(project.markups)) ops.push(...markupOps(m));
     ops.push(...connectionsOps(project, sheet.id, measure, schematicScale(sheet)));
     ops.push(...blocksOps(project, sheet.id, symbols, measure));

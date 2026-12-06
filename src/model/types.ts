@@ -22,7 +22,7 @@ export type { Point, Rect, SheetTag };
 export type Id = string;
 export type Trade = 'av' | 'electrical' | 'custom';
 
-export const SCHEMA_VERSION = 15;
+export const SCHEMA_VERSION = 16;
 
 export interface Project {
   schemaVersion: typeof SCHEMA_VERSION;
@@ -41,6 +41,8 @@ export interface Project {
   schematicBlocks: SchematicBlock[];
   /** Lines between boxes on schematic pages. */
   connections: Connection[];
+  /** Room and rack frames on schematic pages. */
+  schematicFrames: SchematicFrame[];
   settings: ProjectSettings;
 }
 
@@ -128,6 +130,8 @@ export interface Device {
   tag: string; // "SPK-01"
   attrs: DeviceAttrs;
   room: string | null;
+  /** The rack or cabinet it's mounted in ("Rack 1", "MDF"); absent or null = none. */
+  rack?: string | null;
   system: string | null; // "Audio – Zone 3"
   productRef: ProductRef | null;
   manufacturer: string | null;
@@ -154,6 +158,21 @@ export interface SchematicBlock {
   sheetId: Id;
   deviceId: Id;
   /** Center of the box, in sheet points. */
+  position: Point;
+}
+
+/**
+ * A labeled frame on a schematic page around the boxes in one room or rack.
+ * Which boxes are in it isn't stored: it's every box on the page whose device
+ * has that room (or rack), so the frame can never disagree with the devices.
+ * The frame wraps around them; `position` (top-left) places it while empty.
+ */
+export interface SchematicFrame {
+  id: Id;
+  sheetId: Id;
+  kind: 'room' | 'rack';
+  /** The room or rack name its devices carry ("Living Room", "Rack 1"). */
+  name: string;
   position: Point;
 }
 

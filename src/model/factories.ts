@@ -37,6 +37,7 @@ export function createProject(name: string, now = new Date()): Project {
     markups: [],
     schematicBlocks: [],
     connections: [],
+    schematicFrames: [],
     settings: {
       units: 'imperial',
       lengthDenominator: 8,

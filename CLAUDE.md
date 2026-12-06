@@ -264,6 +264,16 @@ the freehand pen, a one-finger or mouse drag draws (a second finger cancels the 
         Lines sharing a gap get lanes (`spreadSharedLegs`: legs between two turns, overlapping on the
         same line, spread ≤ lead/3 apart in nesting order so they don't cross); labels that would
         cover each other slide along their leg (`connectionsOps`).
+  - [x] Rooms and racks (schema v16): devices have an optional `rack` (Rack field, takeoff filter +
+        column). `schematicFrames` {sheetId, kind room|rack, name, position}: a frame's boxes aren't
+        stored, they're the boxes on its page whose device has that room/rack (`frameMembers`), and it
+        wraps them (`frameRect`; `position` only while empty). Putting a box in = setting the device's
+        room/rack (`putInFrame`, one undo step); dropping a box against a frame does it
+        (`settleIntoFrames`, innermost frame per kind); renaming a frame renames that room/rack on all
+        devices (`renameFrame`). Drag a frame by its title or border to move it with its boxes
+        (`withFrameBoxes`). Tick devices in the schematic device list (or a whole group) and place them
+        together in columns, in no frame / an existing one / a new one (`placeBatch`, `FrameChooser`);
+        Shift-selected boxes get "Put in frame". Frames draw under lines and boxes (`frameOps`).
   - [ ] Later: suggest connections from plan cable runs (owner: wait on this)
 
 v2+: catalog/price list import, symbol→product mapping, labor rules → BOM, D-Tools-friendly

@@ -6,12 +6,20 @@
 
 import type { Point } from '../core/geometry';
 import { createDevice, newId } from '../model/factories';
-import { NO_ITEMS } from '../model/selection';
+import {
+  batchLayout,
+  framesAt,
+  framesOnPage,
+  inFrame,
+  pickFrame,
+  type FrameTarget,
+} from '../model/frames';
+import { NO_ITEMS, type Items } from '../model/selection';
 import { nextCableLabel } from '../model/cable';
 import { routeConnections } from '../model/connection';
 import { portsInUse, suggestPort } from '../model/ports';
 import { isSchematic, pickBlock, schematicScale } from '../model/schematic';
-import type { Connection, Id, SchematicBlock } from '../model/types';
+import type { Connection, Id, SchematicBlock, SchematicFrame } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore } from '../store/uiStore';
 import { getSymbol } from '../symbols/library';
@@ -33,6 +41,7 @@ function activeSchematic(): Id | null {
 /** A click on a schematic page with the Symbol tool: place whatever is picked. */
 export function placeOnSchematic(p: Point, free = false): boolean {
   const ui = useUiStore.getState();
+  if (ui.placingBatch) return placeBatch(p, free);
   if (ui.placingDeviceId) {
     const ok = placeDeviceBlock(ui.placingDeviceId, p, free);
     // One box per pick: the next device comes from the list again.
@@ -50,6 +59,7 @@ export function placeDeviceBlock(deviceId: Id, at: Point, free = false): boolean
   if (!sheetId || !project?.devices.some((d) => d.id === deviceId)) return false;
   const block: SchematicBlock = { id: newId(), sheetId, deviceId, position: { x: p.x, y: p.y } };
   useProjectStore.getState().addItems({ ...NO_ITEMS, blocks: [block] });
+  settleIntoFrames({ ...NO_ITEMS, blocks: [block] });
   useUiStore.getState().select(block.id);
   return true;
 }
@@ -77,6 +87,7 @@ export function placeGear(symbolId: string, at: Point, free = false): boolean {
     position: { ...device.position },
   };
   useProjectStore.getState().addItems({ ...NO_ITEMS, devices: [device], blocks: [block] });
+  settleIntoFrames({ ...NO_ITEMS, blocks: [block] });
   ui.select(block.id);
   return true;
 }
@@ -155,4 +166,141 @@ export function connectionsOn(sheetId: Id): {
   const connections = (p?.connections ?? []).filter((c) => c.sheetId === sheetId);
   const blocks = (p?.schematicBlocks ?? []).filter((b) => b.sheetId === sheetId);
   return { connections, routes: routeConnections(connections, blocks, pageScale(sheetId)) };
+}
+
+/** The frames on a page with their outlines and boxes. */
+export function framesOn(sheetId: Id) {
+  const p = useProjectStore.getState().project;
+  return p ? framesOnPage(p, sheetId, pageScale(sheetId)) : [];
+}
+
+/** The frame a click on a page picks (its title or border). */
+export function pickFrameAt(sheetId: Id, at: Point, tolerance: number): SchematicFrame | null {
+  return pickFrame(framesOn(sheetId), at, tolerance, pageScale(sheetId));
+}
+
+/** `items` plus the boxes inside any frame among them, so a frame moves with its boxes. */
+export function withFrameBoxes(items: Items): Items {
+  if (!items.frames.length) return items;
+  const sheetId = items.frames[0].sheetId;
+  const inside = framesOn(sheetId)
+    .filter(({ frame }) => items.frames.some((f) => f.id === frame.id))
+    .flatMap(({ members }) => members);
+  const have = new Set(items.blocks.map((b) => b.id));
+  return { ...items, blocks: [...items.blocks, ...inside.filter((b) => !have.has(b.id))] };
+}
+
+/**
+ * After boxes are placed or dragged: a box that now sits inside a room or
+ * rack frame gets that room or rack on its device (the innermost frame of each
+ * kind wins). Frames moving along, and their kind, are left out, so dragging a
+ * rack frame into a room frame gives its boxes that room but keeps their rack.
+ * `live`: part of the undo step already recorded for the move or placement.
+ */
+export function settleIntoFrames(moved: Items, live = true): void {
+  const store = useProjectStore.getState();
+  const p = store.project;
+  if (!p || !moved.blocks.length) return;
+  const sheetId = moved.blocks[0].sheetId;
+  const movingKinds = new Set(moved.frames.map((f) => f.kind));
+  const movingIds = new Set(moved.frames.map((f) => f.id));
+  const frames = framesOn(sheetId).filter(({ frame }) => !movingIds.has(frame.id));
+  const changes = new Map<string, { kind: SchematicFrame['kind']; name: string; ids: Id[] }>();
+  for (const m of moved.blocks) {
+    const b = p.schematicBlocks.find((x) => x.id === m.id);
+    const d = b && p.devices.find((x) => x.id === b.deviceId);
+    if (!b || !d) continue;
+    for (const kind of ['room', 'rack'] as const) {
+      if (movingKinds.has(kind)) continue;
+      const holding = frames
+        .filter(
+          ({ frame, rect }) =>
+            frame.kind === kind &&
+            framesAt([{ frame, rect }], b.position, pageScale(sheetId)).length,
+        )
+        .sort((x, y) => x.rect.w * x.rect.h - y.rect.w * y.rect.h);
+      const target = holding[0]?.frame;
+      if (!target || inFrame(d, target)) continue;
+      const key = `${kind}:${target.name}`;
+      const entry = changes.get(key) ?? { kind, name: target.name, ids: [] };
+      entry.ids.push(d.id);
+      changes.set(key, entry);
+    }
+  }
+  for (const { kind, name, ids } of changes.values()) {
+    store.putInFrame({ deviceIds: ids, kind, name }, live);
+  }
+}
+
+/**
+ * Put devices in the frame `target` names (creating a new frame on the page,
+ * or reusing one there with the same kind and name), adding `addBlocks` with
+ * them: one undo step. `anchor` places a new frame (its boxes then size it).
+ */
+export function applyFrameTarget(
+  target: FrameTarget,
+  sheetId: Id,
+  deviceIds: readonly Id[],
+  addBlocks: readonly SchematicBlock[] = [],
+  anchor: Point = { x: 72, y: 72 },
+): void {
+  const store = useProjectStore.getState();
+  const p = store.project;
+  if (!p) return;
+  if (target.mode === 'none') {
+    if (addBlocks.length) {
+      store.addItems({ ...NO_ITEMS, blocks: [...addBlocks] });
+      settleIntoFrames({ ...NO_ITEMS, blocks: [...addBlocks] });
+    }
+    return;
+  }
+  if (target.mode === 'existing') {
+    const f = p.schematicFrames.find((x) => x.id === target.frameId);
+    if (!f) return;
+    store.putInFrame({ deviceIds, kind: f.kind, name: f.name, addBlocks });
+    return;
+  }
+  const name = target.name.trim();
+  if (!name) return;
+  const same = p.schematicFrames.find(
+    (f) =>
+      f.sheetId === sheetId &&
+      f.kind === target.kind &&
+      inFrame({ [target.kind]: name } as never, f),
+  );
+  store.putInFrame({
+    deviceIds,
+    kind: target.kind,
+    name,
+    addBlocks,
+    addFrame: same
+      ? undefined
+      : { id: newId(), sheetId, kind: target.kind, name, position: anchor },
+  });
+}
+
+/**
+ * A click on the page while a batch of ticked devices is waiting: lay their
+ * boxes out in columns from `at` (snapped to the grid) and put them in the
+ * chosen frame, as one undo step. Selects the new boxes.
+ */
+export function placeBatch(at: Point, free = false): boolean {
+  const ui = useUiStore.getState();
+  const batch = ui.placingBatch;
+  const sheetId = activeSchematic();
+  const p = useProjectStore.getState().project;
+  if (!batch || !sheetId || !p) return false;
+  const ids = batch.deviceIds.filter((id) => p.devices.some((d) => d.id === id));
+  const start = snapDevicePoint(at, free);
+  const spots = batchLayout(ids.length, start, pageScale(sheetId));
+  const blocks: SchematicBlock[] = ids.map((deviceId, i) => ({
+    id: newId(),
+    sheetId,
+    deviceId,
+    position: snapDevicePoint(spots[i], free),
+  }));
+  applyFrameTarget(batch.target, sheetId, ids, blocks, start);
+  ui.setPlacingBatch(null);
+  ui.setSelection(blocks.map((b) => b.id));
+  return blocks.length > 0;
 }

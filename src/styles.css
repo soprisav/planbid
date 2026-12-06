@@ -2286,3 +2286,91 @@ input[type='checkbox'] {
 .page-layout .field-inline select {
   width: auto;
 }
+
+/* Schematic device list: ticks for adding several at once, and the bar that places them. */
+.schem-row-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.schem-row-wrap .schem-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.schem-tick {
+  flex: none;
+  margin: 0 2px 0 4px;
+}
+
+.schem-group-tick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.schem-group-tick input {
+  margin: 0 2px 0 4px;
+}
+
+.batch-bar {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 8px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent-soft, transparent);
+}
+
+.batch-count {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.batch-waiting {
+  color: var(--accent);
+}
+
+/* Room / rack frame chooser (bulk add, selection panel). */
+.frame-chooser {
+  display: grid;
+  gap: 6px;
+}
+
+.frame-chooser select,
+.frame-chooser input {
+  width: 100%;
+}
+
+.put-in-frame {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+/* Stays in view at the bottom of the panel while you tick down a long list. */
+.batch-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--panel);
+  box-shadow: 0 -6px 12px -8px rgba(0, 0, 0, 0.25);
+}
+
+.frame-chooser input {
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+}

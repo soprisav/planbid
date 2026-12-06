@@ -64,7 +64,7 @@ export function TakeoffView() {
   const devices = filterDevices(project, filter);
   const runs = filterRuns(project, filter);
   const connections = filterConnections(project, filter);
-  const { rooms, systems } = filterOptions(project);
+  const { rooms, racks, systems } = filterOptions(project);
   const set = (patch: Partial<ReportFilter>) => setFilter((f) => ({ ...f, ...patch }));
   const filtered = JSON.stringify(filter) !== JSON.stringify(NO_FILTER);
 
@@ -72,6 +72,7 @@ export function TakeoffView() {
   const scope = [
     filter.sheetId !== 'all' && project.sheets.find((s) => s.id === filter.sheetId)?.name,
     filter.room !== 'all' && filter.room,
+    filter.rack !== 'all' && filter.rack,
     filter.system !== 'all' && filter.system,
     filter.trade !== 'all' && PLAN_LIBRARIES.find((l) => l.trade === filter.trade)?.name,
   ]
@@ -263,6 +264,17 @@ export function TakeoffView() {
                 ...rooms.map((r): [string, string] => [r, r === NONE ? 'No room' : r]),
               ]}
             />
+            {racks.length > 0 && (
+              <Select
+                label="Rack"
+                value={filter.rack}
+                onChange={(v) => set({ rack: v })}
+                options={[
+                  ['all', 'All racks'],
+                  ...racks.map((r): [string, string] => [r, r === NONE ? 'No rack' : r]),
+                ]}
+              />
+            )}
             <Select
               label="System"
               value={filter.system}

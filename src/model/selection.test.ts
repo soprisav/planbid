@@ -77,6 +77,7 @@ describe('copyItems', () => {
       measurements: [length],
       blocks: [],
       connections: [],
+      frames: [],
     };
     const out = copyItems(items, project, 's2', { x: 10, y: 5 }, () => 'SPK');
     expect(out.devices.map((d) => d.tag)).toEqual(['SPK-03', 'SPK-04']);
@@ -98,6 +99,7 @@ describe('copyItems', () => {
         measurements: [],
         blocks: [],
         connections: [],
+        frames: [],
       },
       project,
       's1',
@@ -110,7 +112,15 @@ describe('copyItems', () => {
 
   it('leaves a run end free when its device was not copied', () => {
     const out = copyItems(
-      { devices: [a], markups: [], cableRuns: [r], measurements: [], blocks: [], connections: [] },
+      {
+        devices: [a],
+        markups: [],
+        cableRuns: [r],
+        measurements: [],
+        blocks: [],
+        connections: [],
+        frames: [],
+      },
       project,
       's1',
       { x: 0, y: 0 },
@@ -130,6 +140,7 @@ describe('copyItems', () => {
         measurements: [],
         blocks: [],
         connections: [],
+        frames: [],
       },
       { ...project, cableRuns: [r, r2] },
       's1',
@@ -153,6 +164,7 @@ describe('translateItems', () => {
         measurements: [length],
         blocks: [],
         connections: [],
+        frames: [],
       },
       5,
       7,
@@ -179,6 +191,7 @@ describe('itemsCenter', () => {
         measurements: [length],
         blocks: [],
         connections: [],
+        frames: [],
       }),
     ).toEqual({ x: 30, y: 25 });
     expect(
@@ -189,6 +202,7 @@ describe('itemsCenter', () => {
         measurements: [],
         blocks: [],
         connections: [],
+        frames: [],
       }),
     ).toBeNull();
   });

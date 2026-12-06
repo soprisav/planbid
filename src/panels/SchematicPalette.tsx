@@ -6,6 +6,8 @@
 
 import { PageLayout } from './PageLayout';
 import { useMemo, useState } from 'react';
+import { sharedName, targetReady, type FrameTarget } from '../model/frames';
+import { FrameChooser } from './FrameChooser';
 import { isSchematic } from '../model/schematic';
 import type { Device, Id } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
@@ -16,7 +18,7 @@ import { DRAG_DEVICE, DRAG_SYMBOL } from '../tools/schematicTool';
 import { StickyFields } from './SymbolPalette';
 import { SymbolIcon } from './SymbolIcon';
 
-type GroupBy = 'room' | 'system';
+type GroupBy = 'room' | 'rack' | 'system';
 
 export function SchematicPalette() {
   const sheet = useActiveSheet();
@@ -91,6 +93,21 @@ function PlanDeviceList({ sheetId }: { sheetId: Id }) {
   const [query, setQuery] = useState('');
   const [groupBy, setGroupBy] = useState<GroupBy>('room');
   const [hidePlaced, setHidePlaced] = useState(false);
+  // Ticked devices, to put on the page together (in a frame).
+  const [ticked, setTicked] = useState<ReadonlySet<Id>>(new Set());
+  const [target, setTarget] = useState<FrameTarget>({ mode: 'none' });
+  const setPlacingBatch = useUiStore((s) => s.setPlacingBatch);
+  const batchWaiting = useUiStore((s) => s.placingBatch !== null);
+  const tick = (ids: Id[], on: boolean) =>
+    setTicked((t) => {
+      const next = new Set(t);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+  const tickedDevices = (devices ?? []).filter((d) => ticked.has(d.id));
 
   const groups = useMemo(() => {
     const shownOn = new Map<Id, Set<Id>>();
@@ -104,7 +121,8 @@ function PlanDeviceList({ sheetId }: { sheetId: Id }) {
       .filter(({ d }) => !q || searchText(d).includes(q));
     const byKey = new Map<string, typeof rows>();
     for (const r of rows) {
-      const key = (groupBy === 'room' ? r.d.room : r.d.system) ?? '';
+      const key =
+        (groupBy === 'room' ? r.d.room : groupBy === 'rack' ? r.d.rack : r.d.system) ?? '';
       byKey.set(key, [...(byKey.get(key) ?? []), r]);
     }
     // Named groups A–Z, then the unnamed one; devices by tag inside each.
@@ -117,7 +135,7 @@ function PlanDeviceList({ sheetId }: { sheetId: Id }) {
   }, [devices, blocks, query, groupBy, hidePlaced]);
 
   const total = devices?.length ?? 0;
-  const noName = groupBy === 'room' ? 'No room' : 'No system';
+  const noName = groupBy === 'room' ? 'No room' : groupBy === 'rack' ? 'No rack' : 'No system';
 
   return (
     <section className="panel">
@@ -129,8 +147,9 @@ function PlanDeviceList({ sheetId }: { sheetId: Id }) {
       ) : (
         <>
           <p className="panel-note">
-            Click one, then click the page (or drag it there). It's the same device as on the plan,
-            so edits show in both places.
+            Click one, then click the page (or drag it there). Or tick several (or a whole room) to
+            add them together, in a room or rack frame. It's the same device as on the plan, so
+            edits show in both places.
           </p>
           <input
             className="schem-search"
@@ -147,6 +166,7 @@ function PlanDeviceList({ sheetId }: { sheetId: Id }) {
               onChange={(e) => setGroupBy(e.target.value as GroupBy)}
             >
               <option value="room">By room</option>
+              <option value="rack">By rack</option>
               <option value="system">By system</option>
             </select>
             <label className="checkbox">
@@ -161,9 +181,20 @@ function PlanDeviceList({ sheetId }: { sheetId: Id }) {
           {groups.length === 0 && <p className="panel-note">No devices match.</p>}
           {groups.map((g) => (
             <div key={g.key || '-'} className="schem-group">
-              <div className="symbol-group-title">
+              <label className="symbol-group-title schem-group-tick">
+                <input
+                  type="checkbox"
+                  aria-label={`Tick every device in ${g.key || noName}`}
+                  checked={g.rows.every(({ d }) => ticked.has(d.id))}
+                  onChange={(e) =>
+                    tick(
+                      g.rows.map(({ d }) => d.id),
+                      e.target.checked,
+                    )
+                  }
+                />
                 {g.key || noName} <span className="chip-count">{g.rows.length}</span>
-              </div>
+              </label>
               <ul className="measure-list schem-list">
                 {g.rows.map(({ d, pages }) => (
                   <DeviceRow
@@ -173,11 +204,45 @@ function PlanDeviceList({ sheetId }: { sheetId: Id }) {
                     sheetId={sheetId}
                     active={placingId === d.id}
                     onPick={() => pick(placingId === d.id ? null : d.id)}
+                    ticked={ticked.has(d.id)}
+                    onTick={(on) => tick([d.id], on)}
                   />
                 ))}
               </ul>
             </div>
           ))}
+          {ticked.size > 0 && (
+            <div className="batch-bar">
+              <div className="batch-count">
+                {ticked.size} ticked
+                <button className="link-button" onClick={() => setTicked(new Set())}>
+                  Clear
+                </button>
+              </div>
+              <FrameChooser
+                sheetId={sheetId}
+                value={target}
+                onChange={setTarget}
+                allowNone
+                suggest={(kind) => sharedName(tickedDevices, kind)}
+              />
+              <button
+                className="primary"
+                disabled={!targetReady(target)}
+                onClick={() => {
+                  setPlacingBatch({ deviceIds: tickedDevices.map((d) => d.id), target });
+                  setTicked(new Set());
+                }}
+              >
+                Place {ticked.size} on the page
+              </button>
+            </div>
+          )}
+          {batchWaiting && (
+            <p className="panel-note batch-waiting">
+              Click the page where the first box goes (Esc to cancel).
+            </p>
+          )}
         </>
       )}
     </section>
@@ -190,7 +255,11 @@ function DeviceRow({
   sheetId,
   active,
   onPick,
+  ticked,
+  onTick,
 }: {
+  ticked: boolean;
+  onTick: (on: boolean) => void;
   d: Device;
   /** Schematic pages it's already shown on. */
   pages: Set<Id>;
@@ -208,7 +277,14 @@ function DeviceRow({
       ? `On ${pages.size} page${pages.size > 1 ? 's' : ''}`
       : null;
   return (
-    <li className={active ? 'selected' : ''}>
+    <li className={`schem-row-wrap ${active ? 'selected' : ''}`}>
+      <input
+        type="checkbox"
+        className="schem-tick"
+        aria-label={`Tick ${d.tag || 'device'}`}
+        checked={ticked}
+        onChange={(e) => onTick(e.target.checked)}
+      />
       <button
         className="measure-row schem-row"
         draggable

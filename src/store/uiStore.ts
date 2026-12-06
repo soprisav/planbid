@@ -3,6 +3,7 @@
  * half-drawn measurement, selection).
  */
 
+import type { FrameTarget } from '../model/frames';
 import { create } from 'zustand';
 import type { Point } from '../core/geometry';
 import { DEFAULT_GRID_INCHES, DEFAULT_SCHEMATIC_GRID_INCHES } from '../core/grid';
@@ -97,6 +98,9 @@ interface UiState {
   activeSymbolId: string | null;
   /** On a schematic page: the plan device the next click adds a box for (then cleared). */
   placingDeviceId: Id | null;
+  /** Ticked plan devices waiting for a click on a schematic page, and the frame they go in. */
+  placingBatch: { deviceIds: Id[]; target: FrameTarget } | null;
+  setPlacingBatch: (batch: { deviceIds: Id[]; target: FrameTarget } | null) => void;
   /** Connect tool: the box a new connection starts from, once clicked. */
   connectFromId: Id | null;
   setConnectFrom: (id: Id | null) => void;
@@ -216,6 +220,7 @@ const initial = {
   activeSymbolId: null as string | null,
   placingDeviceId: null as Id | null,
   connectFromId: null as Id | null,
+  placingBatch: null as { deviceIds: Id[]; target: FrameTarget } | null,
   stickyRoom: '',
   stickySystem: '',
   fitRequest: 0,
@@ -263,8 +268,16 @@ export const useUiStore = create<UiState>((set) => ({
       selectedIds: NONE,
       placingDeviceId: null,
       connectFromId: null,
+      placingBatch: null,
     }),
-  setTool: (tool) => set({ tool, draft: [], placingDeviceId: null, connectFromId: null }),
+  setTool: (tool) =>
+    set({ tool, draft: [], placingDeviceId: null, connectFromId: null, placingBatch: null }),
+  setPlacingBatch: (placingBatch) =>
+    set(
+      placingBatch
+        ? { placingBatch, placingDeviceId: null, tool: 'symbol', draft: [] }
+        : { placingBatch },
+    ),
   setConnectFrom: (connectFromId) => set({ connectFromId }),
   setDraft: (draft) => set({ draft }),
   setCursor: (cursor) => set({ cursor }),
@@ -281,9 +294,13 @@ export const useUiStore = create<UiState>((set) => ({
   setLoupe: (loupe) => set({ loupe }),
   setSheetFilter: (sheetFilter) => set({ sheetFilter }),
   pickSymbol: (activeSymbolId) =>
-    set({ activeSymbolId, placingDeviceId: null, tool: 'symbol', draft: [] }),
+    set({ activeSymbolId, placingDeviceId: null, placingBatch: null, tool: 'symbol', draft: [] }),
   pickPlacingDevice: (placingDeviceId) =>
-    set(placingDeviceId ? { placingDeviceId, tool: 'symbol', draft: [] } : { placingDeviceId }),
+    set(
+      placingDeviceId
+        ? { placingDeviceId, placingBatch: null, tool: 'symbol', draft: [] }
+        : { placingDeviceId },
+    ),
   setSticky: ({ room, system }) =>
     set((s) => ({ stickyRoom: room ?? s.stickyRoom, stickySystem: system ?? s.stickySystem })),
   pickMarkupKind: (markupKind) => set({ markupKind, tool: 'markup', draft: [] }),

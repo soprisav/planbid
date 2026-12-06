@@ -258,7 +258,8 @@ function useKeyboardShortcuts() {
           if (!finishDraft()) return;
           break;
         case 'Escape':
-          if (ui.connectFromId) ui.setConnectFrom(null);
+          if (ui.placingBatch) ui.setPlacingBatch(null);
+          else if (ui.connectFromId) ui.setConnectFrom(null);
           else if (ui.draft.length) ui.setDraft([]);
           else if (ui.selectedIds.length) ui.select(null);
           else ui.setTool('select');

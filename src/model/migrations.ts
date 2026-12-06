@@ -106,6 +106,8 @@ const STEPS: Record<number, (p: Raw) => Raw> = {
         )
       : p.cableTypes,
   }),
+  // v15 → v16: room/rack frames on schematic pages, and a rack on devices (optional).
+  15: (p) => ({ ...p, schemaVersion: 16, schematicFrames: [] }),
 };
 
 const EMPTY = { mount: '', tech: '', ref: '', tech2: '' };
@@ -159,6 +161,7 @@ export function migrateProject(input: unknown): Project {
     'cableTypes',
     'schematicBlocks',
     'connections',
+    'schematicFrames',
   ]) {
     if (!Array.isArray(p[key])) p[key] = [];
   }

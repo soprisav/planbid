@@ -12,12 +12,21 @@ import {
   baselineOffset,
   blocksOps,
   connectionsOps,
+  framesOps,
   schematicFrameOps,
   type DrawOp,
 } from '../export/drawList';
 import { routeConnections } from '../model/connection';
+import { framesOnPage } from '../model/frames';
 import { BLOCK, blockRect } from '../model/schematic';
-import type { CableType, Connection, Device, SchematicBlock, Sheet } from '../model/types';
+import type {
+  CableType,
+  Connection,
+  Device,
+  SchematicBlock,
+  SchematicFrame as RoomFrame,
+  Sheet,
+} from '../model/types';
 import { getSymbol } from '../symbols/library';
 import { COLORS } from './colors';
 import { ATTR_FONT, labelWidth, TAG_FONT } from './measureText';
@@ -103,6 +112,60 @@ export const BlockShapes = memo(function BlockShapes({
             />
           );
         })}
+    </>
+  );
+});
+
+/** Room and rack frames on one page, with a dashed blue outline on the selected ones. */
+export const FrameShapes = memo(function FrameShapes({
+  sheetId,
+  frames,
+  blocks,
+  devices,
+  scale,
+  zoom,
+  selectedIds,
+}: {
+  sheetId: string;
+  /** The frames on this page. */
+  frames: readonly RoomFrame[];
+  /** The boxes on this page. */
+  blocks: readonly SchematicBlock[];
+  devices: readonly Device[];
+  scale: number;
+  zoom: number;
+  selectedIds: readonly string[];
+}) {
+  const project = useMemo(
+    () => ({ schematicFrames: frames, schematicBlocks: blocks, devices }),
+    [frames, blocks, devices],
+  );
+  const ops = useMemo(
+    () => framesOps(project, sheetId, labelWidth, scale),
+    [project, sheetId, scale],
+  );
+  const selected = frames.some((f) => selectedIds.includes(f.id))
+    ? framesOnPage(project, sheetId, scale).filter(({ frame }) => selectedIds.includes(frame.id))
+    : [];
+  const pad = 3;
+  return (
+    <>
+      <DrawOps ops={ops} />
+      {selected.map(({ frame, rect: r }) => (
+        <Rect
+          key={frame.id}
+          x={r.x - pad}
+          y={r.y - pad}
+          width={r.w + pad * 2}
+          height={r.h + pad * 2}
+          cornerRadius={4 * scale + pad}
+          stroke={COLORS.selected}
+          strokeWidth={2}
+          strokeScaleEnabled={false}
+          dash={[6 / zoom, 4 / zoom]}
+          listening={false}
+        />
+      ))}
     </>
   );
 });

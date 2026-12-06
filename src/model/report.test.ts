@@ -151,7 +151,7 @@ describe('device tables', () => {
     expect(t.rows[2][2]).toBe(''); // no size
     const sized = deviceList(p, [{ ...p.devices[0], size: 85 }], lookup);
     expect(sized.rows[0][2]).toBe('85"');
-    expect(t.rows[2][6]).toBe('A-101');
+    expect(t.rows[2][7]).toBe('A-101'); // after Room, Rack, System
   });
 });
 

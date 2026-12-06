@@ -3,8 +3,12 @@
  * and buttons for what you can do to all of it at once.
  */
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { sharedName, targetReady, type FrameTarget } from '../model/frames';
 import { itemsByIds } from '../model/selection';
+import type { Device, Id } from '../model/types';
+import { applyFrameTarget } from '../tools/schematicTool';
+import { FrameChooser } from './FrameChooser';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore } from '../store/uiStore';
 import { copySelection, deleteSelection, duplicateSelection } from '../tools/editSelection';
@@ -21,6 +25,7 @@ export function SelectionPanel() {
     items.devices.length && plural(items.devices.length, 'device', 'devices'),
     items.blocks.length && plural(items.blocks.length, 'device box', 'device boxes'),
     items.connections.length && plural(items.connections.length, 'connection', 'connections'),
+    items.frames.length && plural(items.frames.length, 'frame', 'frames'),
     items.cableRuns.length && plural(items.cableRuns.length, 'cable run', 'cable runs'),
     items.markups.length && plural(items.markups.length, 'markup', 'markups'),
     items.measurements.length && plural(items.measurements.length, 'measurement', 'measurements'),
@@ -44,6 +49,48 @@ export function SelectionPanel() {
           Delete
         </button>
       </div>
+      {items.blocks.length > 0 && (
+        <PutInFrame
+          sheetId={items.blocks[0].sheetId}
+          devices={items.blocks
+            .map((b) => project!.devices.find((d) => d.id === b.deviceId))
+            .filter((d): d is Device => !!d)}
+        />
+      )}
     </section>
+  );
+}
+
+/** Put the selected boxes' devices in a room or rack frame on this page. */
+export function PutInFrame({ sheetId, devices }: { sheetId: Id; devices: Device[] }) {
+  const [target, setTarget] = useState<FrameTarget>({
+    mode: 'new',
+    kind: 'room',
+    name: sharedName(devices, 'room'),
+  });
+  return (
+    <div className="put-in-frame">
+      <div className="panel-note">Put them in a room or rack:</div>
+      <FrameChooser
+        sheetId={sheetId}
+        value={target}
+        onChange={setTarget}
+        allowNone={false}
+        suggest={(kind) => sharedName(devices, kind)}
+      />
+      <button
+        disabled={!targetReady(target)}
+        onClick={() =>
+          applyFrameTarget(
+            target,
+            sheetId,
+            devices.map((d) => d.id),
+          )
+        }
+        title="Sets their room (or rack) and draws a frame around them"
+      >
+        Put in frame
+      </button>
+    </div>
   );
 }

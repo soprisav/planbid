@@ -71,6 +71,9 @@ import {
   DRAG_SYMBOL,
   handleConnectClick,
   pageScale,
+  pickFrameAt,
+  settleIntoFrames,
+  withFrameBoxes,
   placeDeviceBlock,
   placeGear,
   placeOnSchematic,
@@ -251,6 +254,7 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
   useUiStore((s) => s.activeSymbolId);
   useUiStore((s) => s.placingDeviceId);
   useUiStore((s) => s.connectFromId);
+  useUiStore((s) => s.placingBatch);
   useUiStore((s) => s.activeCableTypeId);
   const [shiftHeld, setShiftHeld] = useState(false);
   const [spaceHeld, setSpaceHeld] = useState(false);
@@ -486,7 +490,9 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       // Pressing on any part of a group drags the whole group.
       const ui = useUiStore.getState();
       const under = ui.selectedIds.length > 1 ? pickAny(screenToSheet(v, p), tol) : null;
-      const group = under && ui.selectedIds.includes(under) ? selectionItems() : null;
+      const picked = under && ui.selectedIds.includes(under) ? selectionItems() : null;
+      // A frame in the group brings the boxes inside it.
+      const group = picked && withFrameBoxes(picked);
       if (group) {
         gesture.current = {
           kind: 'groupMove',
@@ -507,6 +513,20 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
           pointerId: e.pointerId,
           start: p,
           original: { ...NO_ITEMS, blocks: [block] },
+          moved: false,
+          threshold,
+        };
+        return;
+      }
+      // A frame's title or border drags the frame and every box in it.
+      const frame = isSchematic(sheet) ? pickFrameAt(sheet.id, screenToSheet(v, p), tol) : null;
+      if (frame) {
+        useUiStore.getState().select(frame.id);
+        gesture.current = {
+          kind: 'groupMove',
+          pointerId: e.pointerId,
+          start: p,
+          original: withFrameBoxes({ ...NO_ITEMS, frames: [frame] }),
           moved: false,
           threshold,
         };
@@ -825,6 +845,8 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
     }
     if ((g?.kind === 'device' || g?.kind === 'groupMove') && g.pointerId === e.pointerId) {
       gesture.current = null;
+      // Boxes dropped inside a room or rack frame join it.
+      if (g.kind === 'groupMove' && g.moved && !cancelled) settleIntoFrames(g.original);
       // A group pressed but not dragged: a plain click picks just that one item.
       if (g.kind === 'groupMove' && !g.moved && !cancelled) {
         const v = getView();
@@ -918,6 +940,8 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
     const { connections, routes } = connectionsOn(sheet.id);
     const line = pickConnection(connections, routes, sheetPt, tol);
     if (line) return line.id;
+    const frame = isSchematic(sheet) ? pickFrameAt(sheet.id, sheetPt, tol) : null;
+    if (frame) return frame.id;
     const device = pickDevice(devicesOn(sheet.id), sheetPt, tol);
     const hit = device ? null : pickShape(editableShapes(sheet.id), sheetPt, tol);
     const markup = device || hit ? null : pickMarkup(markupsOn(sheet.id), sheetPt, tol);
@@ -938,7 +962,8 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
     const { connections, routes } = connectionsOn(sheet.id);
     const picked =
       pickBlock(blocksOn(sheet.id), sheetPt, tol, pageScale(sheet.id)) ??
-      pickConnection(connections, routes, sheetPt, tol);
+      pickConnection(connections, routes, sheetPt, tol) ??
+      pickFrameAt(sheet.id, sheetPt, tol);
     if (picked) {
       ui.select(picked.id);
       ui.revealDetails();

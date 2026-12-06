@@ -1,4 +1,5 @@
 import { isSchematic } from '../model/schematic';
+import { namesInUse } from '../model/frames';
 import type { Device, DeviceAttrs, SchematicBlock } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore } from '../store/uiStore';
@@ -21,6 +22,7 @@ export function DevicePanel() {
   const symbol = getSymbol(device.symbolId);
   const rooms = [...new Set((devices ?? []).map((d) => d.room).filter(Boolean))] as string[];
   const systems = [...new Set((devices ?? []).map((d) => d.system).filter(Boolean))] as string[];
+  const racks = namesInUse(devices ?? [], 'rack');
   // Keyed by device so fields reset when the selection changes.
   return (
     <DeviceForm
@@ -33,6 +35,7 @@ export function DevicePanel() {
       sizeLabel={symbol?.sizeLabel}
       defaultLabor={symbol?.defaultLaborHours ?? null}
       rooms={rooms}
+      racks={racks}
       systems={systems}
     />
   );
@@ -45,6 +48,7 @@ function DeviceForm({
   icon,
   defaultLabor,
   rooms,
+  racks,
   systems,
   techOptions,
   sizeLabel,
@@ -58,6 +62,7 @@ function DeviceForm({
   sizeLabel?: string;
   defaultLabor: number | null;
   rooms: string[];
+  racks: string[];
   systems: string[];
 }) {
   const update = useProjectStore((s) => s.updateDevice);
@@ -107,6 +112,13 @@ function DeviceForm({
         value={device.room ?? ''}
         list="device-room-options"
         onCommit={(v) => set({ room: text(v) })}
+      />
+      <Field
+        label="Rack"
+        value={device.rack ?? ''}
+        list="device-rack-options"
+        placeholder="e.g. Rack 1, MDF"
+        onCommit={(v) => set({ rack: text(v) })}
       />
       <Field
         label="System"
@@ -183,6 +195,11 @@ function DeviceForm({
       )}
       <datalist id="device-room-options">
         {rooms.map((r) => (
+          <option key={r} value={r} />
+        ))}
+      </datalist>
+      <datalist id="device-rack-options">
+        {racks.map((r) => (
           <option key={r} value={r} />
         ))}
       </datalist>

@@ -23,11 +23,19 @@ import type {
 export interface ReportFilter {
   sheetId: Id | 'all';
   room: string | 'all';
+  /** Devices only (runs have no rack); connections by either end. */
+  rack: string | 'all';
   system: string | 'all';
   trade: Trade | 'all';
 }
 
-export const NO_FILTER: ReportFilter = { sheetId: 'all', room: 'all', system: 'all', trade: 'all' };
+export const NO_FILTER: ReportFilter = {
+  sheetId: 'all',
+  room: 'all',
+  rack: 'all',
+  system: 'all',
+  trade: 'all',
+};
 
 /** What the report needs to know about a symbol. */
 export interface SymbolInfo {
@@ -53,6 +61,7 @@ export function filterDevices(p: Project, f: ReportFilter): Device[] {
     (d) =>
       (f.sheetId === 'all' || d.sheetId === f.sheetId) &&
       matches(d.room, f.room) &&
+      matches(d.rack ?? null, f.rack) &&
       matches(d.system, f.system) &&
       (f.trade === 'all' || d.trade === f.trade),
   );
@@ -82,6 +91,7 @@ export function filterConnections(p: Project, f: ReportFilter): Connection[] {
     const ends = [deviceOf(c.fromBlockId), deviceOf(c.toBlockId)];
     return (
       ends.some((d) => matches(d?.room ?? null, f.room)) &&
+      ends.some((d) => matches(d?.rack ?? null, f.rack)) &&
       ends.some((d) => matches(d?.system ?? null, f.system))
     );
   });
@@ -130,16 +140,23 @@ export function connectionList(
 }
 
 /** Rooms and systems in use, for the filter menus. */
-export function filterOptions(p: Project): { rooms: string[]; systems: string[] } {
+export function filterOptions(p: Project): {
+  rooms: string[];
+  racks: string[];
+  systems: string[];
+} {
   const rooms = new Set<string>();
+  const racks = new Set<string>();
   const systems = new Set<string>();
   for (const x of [...p.devices, ...p.cableRuns]) {
     rooms.add(x.room ?? NONE);
     systems.add(x.system ?? NONE);
   }
+  for (const d of p.devices) racks.add(d.rack ?? NONE);
   const sort = (s: Set<string>) =>
     [...s].sort((a, b) => (a === NONE ? 1 : b === NONE ? -1 : a.localeCompare(b)));
-  return { rooms: sort(rooms), systems: sort(systems) };
+  // No rack filter until some device has a rack.
+  return { rooms: sort(rooms), racks: racks.size > 1 ? sort(racks) : [], systems: sort(systems) };
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -196,6 +213,7 @@ export function deviceList(p: Project, devices: readonly Device[], lookup: Symbo
       'Size',
       'Letters',
       'Room',
+      'Rack',
       'System',
       'Sheet',
       'Manufacturer',
@@ -213,6 +231,7 @@ export function deviceList(p: Project, devices: readonly Device[], lookup: Symbo
         d.size ? formatSize(d.size) : '',
         letters(d),
         d.room ?? '',
+        d.rack ?? '',
         d.system ?? '',
         sheetName(d.sheetId),
         d.manufacturer ?? '',
