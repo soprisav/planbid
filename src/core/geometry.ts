@@ -101,6 +101,44 @@ export function distanceToSegment(p: Point, a: Point, b: Point): number {
   return distance(p, { x: a.x + t * dx, y: a.y + t * dy });
 }
 
+/** Shortest distance from `p` to an open polyline (Infinity when it has no points). */
+export function distanceToPolyline(p: Point, points: readonly Point[]): number {
+  if (points.length === 1) return distance(p, points[0]);
+  let best = Infinity;
+  for (let i = 1; i < points.length; i++) {
+    best = Math.min(best, distanceToSegment(p, points[i - 1], points[i]));
+  }
+  return best;
+}
+
+/**
+ * The path with points dropped wherever the shape stays within `tolerance` of the original
+ * (Ramer–Douglas–Peucker). Keeps the first and last points.
+ */
+export function simplifyPath(points: readonly Point[], tolerance: number): Point[] {
+  if (points.length <= 2) return points.slice();
+  const keep = new Uint8Array(points.length);
+  keep[0] = keep[points.length - 1] = 1;
+  const stack: [number, number][] = [[0, points.length - 1]];
+  while (stack.length) {
+    const [first, last] = stack.pop()!;
+    let worst = -1;
+    let worstDist = tolerance;
+    for (let i = first + 1; i < last; i++) {
+      const d = distanceToSegment(points[i], points[first], points[last]);
+      if (d > worstDist) {
+        worst = i;
+        worstDist = d;
+      }
+    }
+    if (worst >= 0) {
+      keep[worst] = 1;
+      stack.push([first, worst], [worst, last]);
+    }
+  }
+  return points.filter((_, i) => keep[i]);
+}
+
 /** Whether `p` is inside a simple polygon (even-odd rule). */
 export function pointInPolygon(p: Point, poly: readonly Point[]): boolean {
   let inside = false;

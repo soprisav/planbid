@@ -3,7 +3,13 @@
  * testing, moving and reshaping. Pure functions on the data model.
  */
 
-import { distanceToSegment, snapAngle, type Point } from '../core/geometry';
+import {
+  distanceToPolyline,
+  distanceToSegment,
+  simplifyPath,
+  snapAngle,
+  type Point,
+} from '../core/geometry';
 import {
   cloudArcSize,
   distanceToRectEdge,
@@ -27,11 +33,12 @@ export const MARKUP_LABEL: Record<MarkupKind, string> = {
   text: 'Text',
   highlight: 'Highlight',
   callout: 'Callout',
+  pen: 'Pen',
 };
 
 /** Kinds drawn with two clicks (start → end, or corner → corner). */
 export function isTwoPointKind(kind: MarkupKind): boolean {
-  return kind !== 'text' && kind !== 'callout';
+  return kind !== 'text' && kind !== 'callout' && kind !== 'pen';
 }
 
 /** Kinds that carry typed text (size, bold, double-click to edit). */
@@ -67,14 +74,15 @@ export function markupStyle(
 /** Kinds drawn with a line that can be thick, thin, dashed or dotted. */
 export function isLinedKind(
   kind: MarkupKind,
-): kind is 'line' | 'arrow' | 'rect' | 'ellipse' | 'cloud' | 'callout' {
+): kind is 'line' | 'arrow' | 'rect' | 'ellipse' | 'cloud' | 'callout' | 'pen' {
   return (
     kind === 'line' ||
     kind === 'arrow' ||
     kind === 'rect' ||
     kind === 'ellipse' ||
     kind === 'cloud' ||
-    kind === 'callout'
+    kind === 'callout' ||
+    kind === 'pen'
   );
 }
 
@@ -294,7 +302,7 @@ export function constrainMarkupEnd(kind: MarkupKind, a: Point, b: Point, shift: 
 
 /** A two-click markup from its two points. */
 export function createTwoPointMarkup(
-  kind: Exclude<MarkupKind, 'text' | 'callout'>,
+  kind: Exclude<MarkupKind, 'text' | 'callout' | 'pen'>,
   sheetId: Id,
   a: Point,
   b: Point,
@@ -325,6 +333,34 @@ export function createTextMarkup(
   };
 }
 
+/** The box around a pen stroke (for the selection outline). */
+export function penBounds(m: Extract<Markup, { kind: 'pen' }>): Rect {
+  const xs = m.points.map((q) => q.x);
+  const ys = m.points.map((q) => q.y);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+}
+
+/**
+ * A pen markup from the raw points of a stroke, thinned to within `tolerance` (sheet points),
+ * or null when the stroke is too short to be anything but a slip.
+ */
+export function createPenMarkup(
+  sheetId: Id,
+  raw: readonly Point[],
+  tolerance: number,
+  minLength: number,
+  style: MarkupStyle,
+): Markup | null {
+  let length = 0;
+  for (let i = 1; i < raw.length; i++) {
+    length += Math.hypot(raw[i].x - raw[i - 1].x, raw[i].y - raw[i - 1].y);
+  }
+  if (raw.length < 2 || length < minLength) return null;
+  return { id: newId(), sheetId, kind: 'pen', style, points: simplifyPath(raw, tolerance) };
+}
+
 /** Whether a two-click shape is big enough to keep (guards against accidental double-clicks). */
 export function isMeaningful(kind: MarkupKind, a: Point, b: Point, minSize: number): boolean {
   if (kind === 'line' || kind === 'arrow') return Math.hypot(b.x - a.x, b.y - a.y) >= minSize;
@@ -332,7 +368,7 @@ export function isMeaningful(kind: MarkupKind, a: Point, b: Point, minSize: numb
   return r.w >= minSize && r.h >= minSize;
 }
 
-/** The dots you can drag to reshape a markup. Text has none (drag it to move). */
+/** The dots you can drag to reshape a markup. Text and pen strokes have none (drag to move). */
 export function markupHandles(m: Markup): Point[] {
   switch (m.kind) {
     case 'line':
@@ -344,6 +380,7 @@ export function markupHandles(m: Markup): Point[] {
     case 'highlight':
       return rectCorners(m.rect);
     case 'text':
+    case 'pen':
       return [];
     case 'callout': {
       // The tip, and the box's top-left corner (drag it to move just the box).
@@ -387,6 +424,8 @@ export function hitMarkup(m: Markup, p: Point, tolerance: number): boolean {
       return pointInRect(p, m.rect, tolerance);
     case 'text':
       return pointInRect(p, m.style.boxed ? textBoxRect(m) : textMarkupBounds(m), tolerance);
+    case 'pen':
+      return distanceToPolyline(p, m.points) <= tolerance + m.style.strokeWidth / 2;
     case 'callout': {
       const box = textBoxRect(m);
       if (pointInRect(p, box, tolerance)) return true;
@@ -424,6 +463,8 @@ export function translateMarkup(m: Markup, dx: number, dy: number): Markup {
       return { ...m, position: mv(m.position) };
     case 'callout':
       return { ...m, tip: mv(m.tip), position: mv(m.position) };
+    case 'pen':
+      return { ...m, points: m.points.map(mv) };
   }
 }
 
@@ -453,6 +494,7 @@ export function reshapeMarkup(m: Markup, index: number, p: Point, fixed: Point):
     case 'highlight':
       return { ...m, rect: rectFromCorners(fixed, p) };
     case 'text':
+    case 'pen':
       return m;
     case 'callout': {
       if (index === 0) return { ...m, tip: { ...p } };
@@ -471,6 +513,8 @@ export function markupOutline(m: Markup): { points: Point[]; closed: boolean } {
       return { points: m.points, closed: false };
     case 'text':
       return { points: rectCorners(textMarkupBounds(m)), closed: true };
+    case 'pen':
+      return { points: m.points, closed: false };
     case 'callout': {
       const box = textBoxRect(m);
       const start = calloutLeaderStart(box, m.tip);

@@ -188,7 +188,12 @@ function useKeyboardShortcuts() {
       }
 
       // M: the Markup tool; K / T / H jump straight to cloud, text, highlight.
-      const markupKeys: Record<string, MarkupKind> = { k: 'cloud', t: 'text', h: 'highlight' };
+      const markupKeys: Record<string, MarkupKind> = {
+        k: 'cloud',
+        t: 'text',
+        h: 'highlight',
+        f: 'pen',
+      };
       const markupKey = markupKeys[e.key.toLowerCase()];
       if (markupKey || e.key.toLowerCase() === 'm') {
         if (markupKey) ui.pickMarkupKind(markupKey);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createPenMarkup,
   ellipseEdgeDistance,
   calloutLeaderStart,
   createCallout,
@@ -267,5 +268,44 @@ describe('ellipses', () => {
   it('becomes a circle with Shift', () => {
     const end = constrainMarkupEnd('ellipse', { x: 0, y: 0 }, { x: 100, y: 40 }, true);
     expect(Math.abs(end.x)).toBeCloseTo(Math.abs(end.y));
+  });
+});
+
+describe('pen strokes', () => {
+  const style = markupStyle('pen', '#e03131', 2);
+  const raw = Array.from({ length: 40 }, (_, i) => ({ x: i * 5, y: i % 2 ? 0.01 : 0 }));
+
+  it('keeps a stroke, thinned, and drops a slip', () => {
+    const m = createPenMarkup('s1', raw, 0.25, 3, style);
+    expect(m?.kind === 'pen' && m.points.length).toBe(2); // a straight stroke needs two points
+    expect(
+      createPenMarkup(
+        's1',
+        [
+          { x: 0, y: 0 },
+          { x: 1, y: 1 },
+        ],
+        0.25,
+        3,
+        style,
+      ),
+    ).toBeNull();
+    expect(createPenMarkup('s1', [{ x: 0, y: 0 }], 0.25, 0, style)).toBeNull();
+  });
+
+  it('is picked near the stroke, moved whole, and has no dots', () => {
+    const m = createPenMarkup('s1', raw, 0.25, 3, style)!;
+    expect(hitMarkup(m, { x: 100, y: 2 }, 1.5)).toBe(true); // within tolerance + half the width
+    expect(hitMarkup(m, { x: 100, y: 10 }, 1.5)).toBe(false);
+    expect(markupHandles(m)).toEqual([]);
+    const moved = translateMarkup(m, 10, 20);
+    expect(moved.kind === 'pen' && moved.points[0]).toEqual({ x: 10, y: 20 });
+  });
+
+  it('takes weight and dashes but no fill', () => {
+    const m = createPenMarkup('s1', raw, 0.25, 3, style)!;
+    const s = applyStylePatch(m, { width: 4, dash: 'dotted', fill: '#000' }).style;
+    expect(s).toMatchObject({ strokeWidth: 4, dash: 'dotted' });
+    expect(s.fill).toBeUndefined();
   });
 });

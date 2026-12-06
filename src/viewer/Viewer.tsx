@@ -52,7 +52,7 @@ import {
   toolHint,
   undoDraftPoint,
 } from '../tools/drawTools';
-import { handleMarkupClick } from '../tools/markupTool';
+import { finishPenStroke, handleMarkupClick } from '../tools/markupTool';
 import { snapDevicePoint } from '../tools/grid';
 import { pickDevice, placeSymbol } from '../tools/symbolTool';
 import { GridLayer } from './GridLayer';
@@ -111,7 +111,9 @@ type Gesture =
       moved: boolean;
       threshold: number;
     }
-  | { kind: 'pinch'; startView: View; startMid: Point; startDist: number };
+  | { kind: 'pinch'; startView: View; startMid: Point; startDist: number }
+  /** Drawing with the pen: every reported position, in sheet points. */
+  | { kind: 'stroke'; pointerId: number; points: Point[] };
 
 /** Grab radius for dots and lines, in screen pixels. Fingers need more room. */
 const HIT_PX = { mouse: 8, pen: 10, touch: 22 } as Record<string, number>;
@@ -406,12 +408,21 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
     pointers.current.set(e.pointerId, p);
 
     if (pointers.current.size >= 2) {
+      // A second finger means pan/zoom: drop the stroke the first finger had begun.
+      if (gesture.current?.kind === 'stroke') endStroke(false);
       startPinch();
       return;
     }
     // A press while typing text just closes the text box (it saves on blur); it never draws.
     const forcePan = e.button === 1 || spaceHeld || useUiStore.getState().textEdit !== null;
     const threshold = e.pointerType === 'touch' ? 10 : 4;
+    // The pen draws where other tools pan.
+    if (!forcePan && tool === 'markup' && useUiStore.getState().markupKind === 'pen') {
+      const start = screenToSheet(v, p);
+      gesture.current = { kind: 'stroke', pointerId: e.pointerId, points: [start] };
+      useUiStore.getState().setDraft([start]);
+      return;
+    }
     if (!forcePan && tool === 'select') {
       const tol = (HIT_PX[e.pointerType] ?? 8) / v.zoom;
       const device = pickDevice(devicesOn(sheet.id), screenToSheet(v, p), tol);
@@ -523,7 +534,44 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
     if (m) applyMove(m);
   };
 
+  // A pen stroke keeps every position the device reports (smooth curves), but redraws its
+  // preview at most once per screen refresh.
+  const strokeFrame = useRef(0);
+
+  const extendStroke = (g: Extract<Gesture, { kind: 'stroke' }>, e: React.PointerEvent) => {
+    const v = getView();
+    if (!v) return;
+    // Browsers batch fast movement into one event; the in-between positions make curves smooth.
+    const batched = e.nativeEvent.getCoalescedEvents?.() ?? [];
+    for (const ev of batched.length ? batched : [e.nativeEvent]) {
+      g.points.push(screenToSheet(v, localPoint(ev)));
+    }
+    if (!strokeFrame.current) {
+      strokeFrame.current = requestAnimationFrame(() => {
+        strokeFrame.current = 0;
+        if (gesture.current === g) useUiStore.getState().setDraft(g.points.slice());
+      });
+    }
+  };
+
+  /** Finish (save) or drop the stroke being drawn. */
+  const endStroke = (save: boolean) => {
+    const g = gesture.current;
+    if (g?.kind !== 'stroke') return;
+    cancelAnimationFrame(strokeFrame.current);
+    strokeFrame.current = 0;
+    gesture.current = null;
+    useUiStore.getState().setDraft([]);
+    const v = getView();
+    if (save && v) finishPenStroke(sheet.id, g.points, v.zoom);
+  };
+
   const onPointerMove = (e: React.PointerEvent) => {
+    const stroke = gesture.current;
+    if (stroke?.kind === 'stroke' && stroke.pointerId === e.pointerId) {
+      extendStroke(stroke, e);
+      return;
+    }
     const input: MoveInput = {
       p: localPoint(e),
       pointerId: e.pointerId,
@@ -620,6 +668,10 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
     flushMove(); // land the last drag position before finishing the gesture
     const g = gesture.current;
     pointers.current.delete(e.pointerId);
+    if (g?.kind === 'stroke' && g.pointerId === e.pointerId) {
+      endStroke(!cancelled);
+      return;
+    }
     if (g?.kind === 'handle' && g.pointerId === e.pointerId) {
       endHandleDrag();
       gesture.current = null;

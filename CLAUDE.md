@@ -109,7 +109,8 @@ scripts/       Build helpers
 Same on mouse, trackpad, touch and Apple Pencil: drag pans with any tool, and a click or tap that
 doesn't move places a point. Two fingers pinch-zoom. Trackpad pinch (ctrl+wheel, or Safari
 `gesture*` events) zooms. A classic mouse wheel zooms, and trackpad two-finger scroll pans.
-Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
+Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°. The one exception: with
+the freehand pen, a one-finger or mouse drag draws (a second finger cancels the stroke and pinches).
 
 ## Hosting
 
@@ -158,6 +159,9 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
       from the side facing the tip (`calloutLeaderStart`); dots move the tip or just the box.
       Ellipse (schema v7): stored like a box (`rect`), Shift for a circle, fillable; picked by
       its curved edge (`ellipseEdgeDistance`), PDF via `ellipseSegs`.
+      Pen (F, schema v8): drag to draw; every reported position is kept while drawing
+      (coalesced events), then thinned to within ¼ screen px (`simplifyPath`) on release.
+      No dots; select to move or restyle. Not selected after drawing, so strokes flow.
 - [x] **M6** Cable runs: Cable tool (W) draws a run click by click; clicks on a device snap to
       it and a device click ends the run; attached ends follow their device. Project cable
       types (name, label prefix, color, dash; 8 generic defaults), labels D-001/S-001 per

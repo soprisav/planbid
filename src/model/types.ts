@@ -22,7 +22,7 @@ export type { Point, Rect, SheetTag };
 export type Id = string;
 export type Trade = 'av' | 'electrical' | 'custom';
 
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 export interface Project {
   schemaVersion: typeof SCHEMA_VERSION;
@@ -201,6 +201,8 @@ export type Markup = { id: Id; sheetId: Id; style: MarkupStyle } & (
   | { kind: 'text'; position: Point; text: string; fontSize: number }
   /** A note in a white box with a leader arrow to `tip`. `position` is the text's top-left. */
   | { kind: 'callout'; tip: Point; position: Point; text: string; fontSize: number }
+  /** A freehand stroke, already thinned to the points that matter. */
+  | { kind: 'pen'; points: Point[] }
 );
 
 export type MarkupKind = Markup['kind'];

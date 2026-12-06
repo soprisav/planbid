@@ -204,6 +204,28 @@ describe('markup styles in the PDF', () => {
   });
 });
 
+describe('pen strokes in the PDF', () => {
+  it('draws one round-capped open path through every point', () => {
+    const points = [
+      { x: 0, y: 0 },
+      { x: 10, y: 5 },
+      { x: 20, y: 0 },
+    ];
+    const m: Markup = {
+      id: 'm',
+      sheetId: 's1',
+      kind: 'pen',
+      style: { stroke: '#e03131', strokeWidth: 2, opacity: 1 },
+      points,
+    };
+    const [op] = markupOps(m);
+    if (op.kind !== 'path') throw new Error('expected a path');
+    expect(op.stroke?.round).toBe(true);
+    expect(op.fill).toBeUndefined();
+    expect(op.segs.map((s) => ('to' in s ? s.to : null))).toEqual(points);
+  });
+});
+
 describe('ellipses in the PDF', () => {
   it('draws a filled ellipse as curves through the middle of each side', () => {
     const m: Markup = {

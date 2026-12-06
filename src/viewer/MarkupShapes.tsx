@@ -6,12 +6,13 @@
 
 import { memo } from 'react';
 import { Arrow, Circle, Ellipse, Group, Line, Path, Rect, Text } from 'react-konva';
-import { cloudArcSize, cloudPath, TEXT_LINE_HEIGHT } from '../core/shapes';
+import { cloudArcSize, cloudPath, TEXT_LINE_HEIGHT, type Rect as Box } from '../core/shapes';
 import {
   arrowHeadLength,
   arrowHeads,
   calloutLeaderStart,
   dashPattern,
+  penBounds,
   markupFill,
   markupHandles,
   TEXT_BOX_BORDER,
@@ -72,6 +73,19 @@ export function MarkupShape({
           stroke={stroke}
           strokeWidth={strokeWidth}
           lineCap="round"
+          opacity={opacity}
+          dash={dash}
+        />
+      );
+      break;
+    case 'pen':
+      shape = (
+        <Line
+          points={m.points.flatMap((q) => [q.x, q.y])}
+          stroke={stroke}
+          strokeWidth={strokeWidth}
+          lineCap="round"
+          lineJoin="round"
           opacity={opacity}
           dash={dash}
         />
@@ -240,9 +254,13 @@ export function MarkupShape({
   );
 }
 
+function growRect(r: Box, d: number): Box {
+  return { x: r.x - d, y: r.y - d, w: r.w + 2 * d, h: r.h + 2 * d };
+}
+
 function Selection({ m, k }: { m: Markup; k: number }) {
   const handles = markupHandles(m);
-  // Text has no dots; outline it so you can see what's selected.
+  // Text and pen strokes have no dots; outline them so you can see what's selected.
   const box =
     m.kind === 'text'
       ? m.style.boxed
@@ -250,7 +268,9 @@ function Selection({ m, k }: { m: Markup; k: number }) {
         : textMarkupBounds(m)
       : m.kind === 'callout'
         ? textBoxRect(m)
-        : null;
+        : m.kind === 'pen'
+          ? growRect(penBounds(m), m.style.strokeWidth / 2)
+          : null;
   return (
     <>
       {box && (

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   distance,
+  distanceToPolyline,
   distanceToSegment,
+  simplifyPath,
   midpoint,
   pointInPolygon,
   polygonArea,
@@ -157,5 +159,31 @@ describe('pointInPolygon', () => {
   it('handles concave shapes', () => {
     expect(pointInPolygon({ x: 5, y: 15 }, l)).toBe(true);
     expect(pointInPolygon({ x: 15, y: 15 }, l)).toBe(false);
+  });
+});
+
+describe('freehand helpers', () => {
+  it('measures distance to the nearest segment of a polyline', () => {
+    const path = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+    ];
+    expect(distanceToPolyline({ x: 5, y: 3 }, path)).toBeCloseTo(3);
+    expect(distanceToPolyline({ x: 13, y: 8 }, path)).toBeCloseTo(3);
+    expect(distanceToPolyline({ x: 1, y: 1 }, [{ x: 1, y: 4 }])).toBeCloseTo(3);
+  });
+
+  it('thins a path without moving it more than the tolerance', () => {
+    // A nearly straight run of 50 points, then a sharp corner.
+    const raw = [
+      ...Array.from({ length: 50 }, (_, i) => ({ x: i, y: (i % 2) * 0.1 })),
+      { x: 49, y: 30 },
+    ];
+    const thin = simplifyPath(raw, 0.5);
+    expect(thin.length).toBeLessThan(6);
+    expect(thin[0]).toEqual(raw[0]);
+    expect(thin.at(-1)).toEqual(raw.at(-1));
+    for (const p of raw) expect(distanceToPolyline(p, thin)).toBeLessThanOrEqual(0.5);
   });
 });

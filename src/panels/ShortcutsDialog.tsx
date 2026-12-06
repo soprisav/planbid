@@ -70,8 +70,8 @@ export function ShortcutsDialog() {
           ))}
         </div>
         <p className="panel-note">
-          A drag pans with any tool; a click or tap that doesn’t move places a point. Pinch or
-          scroll to zoom.
+          A drag pans with any tool except the pen (it draws); a click or tap that doesn’t move
+          places a point. Pinch or scroll to zoom.
         </p>
       </div>
     </div>

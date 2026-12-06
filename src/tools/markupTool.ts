@@ -8,6 +8,7 @@ import type { Point } from '../core/geometry';
 import {
   constrainMarkupEnd,
   createCallout,
+  createPenMarkup,
   createTextMarkup,
   createTwoPointMarkup,
   isFillableKind,
@@ -45,7 +46,7 @@ export function styleFromDefaults(kind: MarkupKind, d: MarkupDefaults): MarkupSt
 /** The markup that two points would make with the current style (for the preview and commit). */
 export function draftMarkup(sheetId: string, a: Point, b: Point, shift: boolean): Markup | null {
   const { markupKind: kind, markupDefaults: d } = useUiStore.getState();
-  if (kind === 'text') return null;
+  if (kind === 'text' || kind === 'pen') return null;
   // Until the box is placed: an arrow from the cursor to where the callout points.
   if (kind === 'callout') return draftMarkupBetween(sheetId, b, a);
   const end = constrainMarkupEnd(kind, a, b, shift);
@@ -71,6 +72,7 @@ export function handleMarkupClick(p: Point, shift: boolean): void {
     ui.setTextEdit({ sheetId, position: p, markupId: null, text: '' });
     return;
   }
+  if (ui.markupKind === 'pen') return; // the pen draws by dragging (see finishPenStroke)
   if (ui.markupKind === 'callout') {
     // First click: where it points. Second: where the note goes, then type.
     if (ui.draft.length === 0) ui.setDraft([p]);
@@ -93,6 +95,26 @@ export function handleMarkupClick(p: Point, shift: boolean): void {
   if (!m) return;
   useProjectStore.getState().addMarkup(m);
   ui.select(m.id);
+}
+
+/** The stroke being drawn, as it will look (unthinned), for the live preview. */
+export function penPreview(sheetId: string, points: Point[]): Markup | null {
+  if (points.length < 2) return null;
+  const style = styleFromDefaults('pen', useUiStore.getState().markupDefaults);
+  return { id: 'pen-preview', sheetId, kind: 'pen', style, points };
+}
+
+/**
+ * Save a finished pen stroke (one undo step). Points within a quarter of a screen pixel of the drawn line are
+ * dropped, so the saved stroke looks the same but stays small; a tiny stroke is ignored.
+ */
+export function finishPenStroke(sheetId: string, raw: Point[], zoom: number): void {
+  const ui = useUiStore.getState();
+  const style = styleFromDefaults('pen', ui.markupDefaults);
+  const m = createPenMarkup(sheetId, raw, 0.25 / zoom, 3 / zoom, style);
+  // Not selected afterwards: you keep drawing stroke after stroke without a selection box
+  // jumping around. Pick Select to change one.
+  if (m) useProjectStore.getState().addMarkup(m);
 }
 
 /** Save what's in the text box: create, update, or (if emptied) delete the text markup. */
@@ -137,6 +159,10 @@ export function markupHint(kind: MarkupKind, draftLength: number, touch: boolean
   switch (kind) {
     case 'text':
       return `${click} where the text goes, then type · Enter to finish`;
+    case 'pen':
+      return touch
+        ? 'Draw with one finger or the Pencil · two fingers to pan and zoom'
+        : 'Drag to draw · Space+drag or scroll to pan';
     case 'callout':
       return draftLength === 0
         ? `${click} where the callout points`

@@ -34,14 +34,20 @@ const KINDS: { kind: MarkupKind; key?: string; icon: React.ReactNode }[] = [
   { kind: 'ellipse', icon: <ellipse cx="12" cy="12" rx="8.5" ry="6" /> },
   { kind: 'text', key: 'T', icon: <path d="M5 6V4h14v2M12 4v16M9 20h6" /> },
   {
+    kind: 'callout',
+    // A note box with a leader arrow down to the left.
+    icon: <path d="M9 4h12v8H9zM9 12l-5 7M4 19l.4-4.2M4 19l4-1.6" />,
+  },
+  {
     kind: 'highlight',
     key: 'H',
     icon: <rect x="3" y="8" width="18" height="8" fill="#fcc419" stroke="none" />,
   },
   {
-    kind: 'callout',
-    // A note box with a leader arrow down to the left.
-    icon: <path d="M9 4h12v8H9zM9 12l-5 7M4 19l.4-4.2M4 19l4-1.6" />,
+    kind: 'pen',
+    key: 'F',
+    // A freehand squiggle.
+    icon: <path d="M3 17c2-5 4-8 6-8s1 6 3 6 3-9 5-9 2 4 4 4" />,
   },
 ];
 
@@ -154,10 +160,10 @@ function SelectedPanel({ m }: { m: Markup }) {
       <div className="device-actions">
         <span className="panel-note">
           Drag to move
-          {m.kind === 'text'
+          {hasText(m.kind)
             ? ' · double-click to edit'
-            : m.kind === 'callout'
-              ? ' · double-click to edit'
+            : m.kind === 'pen'
+              ? ''
               : ' · drag a dot to reshape'}
         </span>
         <button

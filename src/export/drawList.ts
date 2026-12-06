@@ -250,6 +250,15 @@ export function markupOps(m: Markup): DrawOp[] {
           opacity,
         },
       ];
+    case 'pen':
+      return [
+        {
+          kind: 'path',
+          segs: polySegs(m.points, false),
+          stroke: { ...line, round: true },
+          opacity,
+        },
+      ];
     case 'arrow': {
       const [a, b] = m.points;
       const len = Math.hypot(b.x - a.x, b.y - a.y);
