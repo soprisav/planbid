@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GRID_SIZES } from '../core/grid';
+import { GRID_SIZES, SCHEMATIC_GRID_SIZES } from '../core/grid';
 import { isSchematic } from '../model/schematic';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore } from '../store/uiStore';
@@ -115,21 +115,26 @@ export function StickyFields({ what, roomPlaceholder }: { what: string; roomPlac
   );
 }
 
-/** Snap-to-grid for symbols: on/off (G), grid size, show the lines. */
-function GridControls() {
+/**
+ * Snap-to-grid: on/off (G), grid size, show the lines. On plans the size is
+ * real (1 ft); on schematic pages it's on paper (1/8"), since they have no scale.
+ */
+export function GridControls() {
   const grid = useUiStore((s) => s.grid);
   const setGrid = useUiStore((s) => s.setGrid);
   const sheetId = useUiStore((s) => s.activeSheetId);
-  const hasScale = useProjectStore(
-    (s) => !!s.project?.sheets.find((sh) => sh.id === sheetId)?.scale,
-  );
+  const sheet = useProjectStore((s) => s.project?.sheets.find((sh) => sh.id === sheetId));
+  const schematic = isSchematic(sheet);
+  const hasScale = schematic || !!sheet?.scale;
+  const sizes = schematic ? SCHEMATIC_GRID_SIZES : GRID_SIZES;
+  const size = schematic ? grid.paperInches : grid.inches;
 
   return (
     <div className="grid-controls">
       <div className="grid-row">
         <label
           className="checkbox"
-          title="Snap symbols to a grid (G). Hold Alt/Option to place one off the grid."
+          title={`Snap ${schematic ? 'boxes' : 'symbols'} to a grid (G). Hold Alt/Option to place one off the grid.`}
         >
           <input
             type="checkbox"
@@ -140,10 +145,16 @@ function GridControls() {
         </label>
         <select
           aria-label="Grid size"
-          value={grid.inches}
-          onChange={(e) => setGrid({ inches: Number(e.target.value) })}
+          value={size}
+          onChange={(e) =>
+            setGrid(
+              schematic
+                ? { paperInches: Number(e.target.value) }
+                : { inches: Number(e.target.value) },
+            )
+          }
         >
-          {GRID_SIZES.map((g) => (
+          {sizes.map((g) => (
             <option key={g.inches} value={g.inches}>
               {g.label}
             </option>

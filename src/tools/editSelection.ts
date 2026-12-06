@@ -4,6 +4,7 @@
  * side panel's buttons both call these.
  */
 
+import { pageScale } from './schematicTool';
 import type { Point } from '../core/geometry';
 import { screenToSheet } from '../core/viewport';
 import { nudgeOffset } from '../model/duplicate';
@@ -57,7 +58,8 @@ const prefixFor = (d: Device) => getSymbol(d.symbolId)?.tagPrefix ?? 'DEV';
  * is on. `free` (Alt held while dragging) skips the snap.
  */
 export function snapOffset(items: Items, offset: Point, free = false): Point {
-  const first = items.devices[0];
+  // Boxes snap by their middle, so boxes side by side line up and lines between them run straight.
+  const first = items.devices[0] ?? items.blocks[0];
   if (!first || free || !activeGridStep()) return offset;
   const to = snapDevicePoint({ x: first.position.x + offset.x, y: first.position.y + offset.y });
   return { x: to.x - first.position.x, y: to.y - first.position.y };
@@ -87,7 +89,7 @@ export function nudgeSelection(key: string, shift: boolean): boolean {
   lastNudge = { key: burstKey, at: now };
 
   // With devices on the grid, step one grid square (Shift: 10) and stay on a crossing.
-  const grid = items.devices.length ? activeGridStep() : null;
+  const grid = items.devices.length || items.blocks.length ? activeGridStep() : null;
   let offset = delta;
   if (grid) {
     const n = (shift ? 10 : 1) * grid;
@@ -130,7 +132,7 @@ export function duplicateSelection(): boolean {
   let offset = { x: 12, y: 12 };
   if (items.blocks.length && !first) {
     // Boxes: the copy goes right below, clear of the "Also on" note.
-    offset = { x: 0, y: BLOCK.height + 14 };
+    offset = { x: 0, y: (BLOCK.height + 14) * pageScale(useUiStore.getState().activeSheetId) };
   } else if (first) {
     const width = (getSymbol(first.symbolId)?.paperSize ?? 18) * 2;
     const grid = activeGridStep();

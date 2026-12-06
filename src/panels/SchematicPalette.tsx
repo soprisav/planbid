@@ -4,6 +4,7 @@
  * Click one, then click the page; or drag it onto the page.
  */
 
+import { PageLayout } from './PageLayout';
 import { useMemo, useState } from 'react';
 import { isSchematic } from '../model/schematic';
 import type { Device, Id } from '../model/types';
@@ -25,6 +26,10 @@ export function SchematicPalette() {
     <>
       <GearToolbox />
       <PlanDeviceList sheetId={sheet.id} />
+      <section className="panel">
+        <div className="panel-title">Layout</div>
+        <PageLayout />
+      </section>
     </>
   );
 }

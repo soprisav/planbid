@@ -22,7 +22,7 @@ export type { Point, Rect, SheetTag };
 export type Id = string;
 export type Trade = 'av' | 'electrical' | 'custom';
 
-export const SCHEMA_VERSION = 13;
+export const SCHEMA_VERSION = 14;
 
 export interface Project {
   schemaVersion: typeof SCHEMA_VERSION;
@@ -68,6 +68,8 @@ export interface Sheet {
   id: Id;
   /** Absent: a plan page from a PDF. */
   kind?: 'schematic';
+  /** Schematic pages: size of boxes, lines and their text (1 = normal, 0.5–2). */
+  schematicScale?: number;
   documentId: Id;
   pageIndex: number; // 0-based
   name: string; // "E-101"; defaults to "Page N"
@@ -171,6 +173,9 @@ export interface Connection {
   label: string;
   /** Moves the routed line's middle leg sideways, in points (dragged to untangle lines). */
   offset?: number;
+  /** Port names at each end ("HDMI Out 1", "IR 3"); absent or empty = not named. */
+  fromPort?: string;
+  toPort?: string;
   notes: string;
 }
 

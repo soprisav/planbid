@@ -37,7 +37,8 @@
         "P – Powered",
         "S – Subwoofer",
         "ST – Stereo"
-      ]
+      ],
+      "ports": ["Speaker In"]
     },
     {
       "id": "av.inwall-speaker",
@@ -60,7 +61,8 @@
         "P – Powered",
         "S – Subwoofer",
         "ST – Stereo"
-      ]
+      ],
+      "ports": ["Speaker In"]
     },
     {
       "id": "av.outdoor-speaker",
@@ -83,7 +85,8 @@
         "P – Powered",
         "S – Subwoofer",
         "ST – Stereo"
-      ]
+      ],
+      "ports": ["Speaker In"]
     },
     {
       "id": "av.subwoofer",
@@ -106,7 +109,8 @@
         "P – Powered",
         "S – Subwoofer",
         "ST – Stereo"
-      ]
+      ],
+      "ports": ["Speaker In", "Line In"]
     },
     {
       "id": "av.lcr-speaker",
@@ -129,7 +133,8 @@
         "P – Powered",
         "S – Subwoofer",
         "ST – Stereo"
-      ]
+      ],
+      "ports": ["Speaker In {1-3}"]
     },
     {
       "id": "av.display",
@@ -149,7 +154,8 @@
         "TV – Television",
         "VM – Video monitor",
         "WP – Weatherproof TV"
-      ]
+      ],
+      "ports": ["HDMI In {1-4}", "IR", "RS-232", "LAN", "Power"]
     },
     {
       "id": "av.projector",
@@ -159,7 +165,8 @@
       "tagPrefix": "PJ",
       "defaultLaborHours": 3,
       "defaultSystem": "Video",
-      "techOptions": ["LCD", "DLP", "LED", "LCOS"]
+      "techOptions": ["LCD", "DLP", "LED", "LCOS"],
+      "ports": ["HDMI In {1-2}", "HDBaseT In", "IR", "RS-232", "LAN", "Power"]
     },
     {
       "id": "av.screen",
@@ -323,7 +330,8 @@
         "RX – Receiver",
         "TR – Transceiver",
         "TX – Transmitter"
-      ]
+      ],
+      "ports": ["LAN (PoE)"]
     },
     {
       "id": "av.server",
@@ -382,7 +390,8 @@
       "tagPrefix": "IC",
       "defaultLaborHours": 1,
       "defaultSystem": "Intercom",
-      "techOptions": ["D – Door phone", "M – Master", "S – Substation"]
+      "techOptions": ["D – Door phone", "M – Master", "S – Substation"],
+      "ports": ["LAN (PoE)"]
     },
     {
       "id": "av.equipment-rack",
@@ -411,7 +420,8 @@
       "tagPrefix": "TP",
       "defaultLaborHours": 1,
       "defaultSystem": "Control",
-      "techOptions": ["FT – Flip top", "TT – Tilt", "WLS – Wireless"]
+      "techOptions": ["FT – Flip top", "TT – Tilt", "WLS – Wireless"],
+      "ports": ["LAN (PoE)"]
     },
     {
       "id": "av.keypad",
@@ -427,7 +437,8 @@
         "NUM – Numeric",
         "R – Remote",
         "WLS – Wireless"
-      ]
+      ],
+      "ports": ["Control bus"]
     },
     {
       "id": "av.touch-pad",
@@ -507,7 +518,8 @@
       "attrs": {
         "tech": "IP"
       },
-      "techOptions": ["IP – IP camera", "I – Infrared", "PT – Pan/tilt", "PTZ – Pan/tilt/zoom"]
+      "techOptions": ["IP – IP camera", "I – Infrared", "PT – Pan/tilt", "PTZ – Pan/tilt/zoom"],
+      "ports": ["LAN (PoE)"]
     },
     {
       "id": "av.security-keypad",

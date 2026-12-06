@@ -104,12 +104,25 @@ export function connectionList(
     a.label.localeCompare(b.label, undefined, { numeric: true }),
   );
   return {
-    columns: ['Label', 'Cable', 'From', 'From device', 'To', 'To device', 'Page', 'Notes'],
+    columns: [
+      'Label',
+      'Cable',
+      'From',
+      'From device',
+      'From port',
+      'To',
+      'To device',
+      'To port',
+      'Page',
+      'Notes',
+    ],
     rows: sorted.map((c) => [
       c.label,
       p.cableTypes.find((t) => t.id === c.cableTypeId)?.name ?? '',
       ...end(c.fromBlockId),
+      c.fromPort ?? '',
       ...end(c.toBlockId),
+      c.toPort ?? '',
       p.sheets.find((s) => s.id === c.sheetId)?.name ?? '',
       c.notes,
     ]),

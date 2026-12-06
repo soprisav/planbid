@@ -31,13 +31,13 @@ interface Plan {
 const center = (r: Rect): Point => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 
 /** Which sides of `a` and `b` face each other. */
-function sides(a: Rect, b: Rect): [Side, Side] {
+function sides(a: Rect, b: Rect, lead: number): [Side, Side] {
   const gapX = Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w));
   const gapY = Math.max(b.y - (a.y + a.h), a.y - (b.y + b.h));
   const ca = center(a);
   const cb = center(b);
   // Side by side (or overlapping more up-down than sideways): leave sideways.
-  if (gapX >= 2 * LEAD || (gapX >= gapY && gapX > 0)) {
+  if (gapX >= 2 * lead || (gapX >= gapY && gapX > 0)) {
     return cb.x >= ca.x ? ['right', 'left'] : ['left', 'right'];
   }
   if (gapY > 0) return cb.y >= ca.y ? ['bottom', 'top'] : ['top', 'bottom'];
@@ -69,14 +69,16 @@ const horizontal = (s: Side) => s === 'left' || s === 'right';
 export function routeConnections(
   connections: readonly Connection[],
   blocks: readonly SchematicBlock[],
+  scale = 1,
 ): Map<Id, Point[]> {
-  const rects = new Map(blocks.map((b) => [b.id, blockRect(b)]));
+  const rects = new Map(blocks.map((b) => [b.id, blockRect(b, scale)]));
+  const lead = LEAD * scale;
   const plans: Plan[] = [];
   for (const c of connections) {
     const a = rects.get(c.fromBlockId);
     const b = rects.get(c.toBlockId);
     if (!a || !b || c.fromBlockId === c.toBlockId) continue;
-    const [aSide, bSide] = sides(a, b);
+    const [aSide, bSide] = sides(a, b, lead);
     plans.push({ c, a, b, aSide, bSide });
   }
 
@@ -105,7 +107,7 @@ export function routeConnections(
   for (const plan of plans) {
     const s = at.get(`${plan.c.id}:a`)!;
     const e = at.get(`${plan.c.id}:b`)!;
-    out.set(plan.c.id, elbow(s, e, horizontal(plan.aSide), plan.c.offset ?? 0));
+    out.set(plan.c.id, elbow(s, e, horizontal(plan.aSide), plan.c.offset ?? 0, lead));
   }
   return out;
 }
@@ -114,23 +116,34 @@ export function routeConnections(
  * A right-angle path from `s` to `e`: out, across, in. `sideways` when it leaves
  * through a left/right side. `offset` moves the middle leg (kept clear of the boxes).
  */
-function elbow(s: Point, e: Point, sideways: boolean, offset: number): Point[] {
+function elbow(s: Point, e: Point, sideways: boolean, offset: number, lead: number): Point[] {
   const same = sideways ? Math.abs(s.y - e.y) < 0.01 : Math.abs(s.x - e.x) < 0.01;
   if (same && !offset) return [s, e];
   if (sideways) {
-    const lo = Math.min(s.x, e.x) + LEAD;
-    const hi = Math.max(s.x, e.x) - LEAD;
+    const lo = Math.min(s.x, e.x) + lead;
+    const hi = Math.max(s.x, e.x) - lead;
     const mid = clampMid((s.x + e.x) / 2 + offset, lo, hi);
     return [s, { x: mid, y: s.y }, { x: mid, y: e.y }, e];
   }
-  const lo = Math.min(s.y, e.y) + LEAD;
-  const hi = Math.max(s.y, e.y) - LEAD;
+  const lo = Math.min(s.y, e.y) + lead;
+  const hi = Math.max(s.y, e.y) - lead;
   const mid = clampMid((s.y + e.y) / 2 + offset, lo, hi);
   return [s, { x: s.x, y: mid }, { x: e.x, y: mid }, e];
 }
 
 function clampMid(v: number, lo: number, hi: number): number {
   return lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v));
+}
+
+/**
+ * Which way a line leaves its box at one end: the unit vector from the end
+ * point along the path. `end` 'from' is the start, 'to' the arrow end.
+ */
+export function endDirection(path: readonly Point[], end: 'from' | 'to'): Point {
+  const [p, q] =
+    end === 'from' ? [path[0], path[1]] : [path[path.length - 1], path[path.length - 2]];
+  const len = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+  return { x: (q.x - p.x) / len, y: (q.y - p.y) / len };
 }
 
 /** Where the label sits: the middle of the middle leg. */

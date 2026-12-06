@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { connectionOps, sheetOps, type DrawOp, type MeasureText } from '../export/drawList';
+import {
+  connectionOps,
+  scaleOps,
+  sheetOps,
+  type DrawOp,
+  type MeasureText,
+} from '../export/drawList';
 import { getSymbol } from '../symbols/library';
 import { nextCableLabel } from './cable';
 import {
@@ -91,6 +97,34 @@ describe('routeConnections', () => {
   });
 });
 
+describe('box size per page', () => {
+  it('routes from the edges of bigger boxes, keeping a bigger lead', () => {
+    const blocks = [block('a', 100, 100), block('b', 600, 300)];
+    const path = routeConnections([conn('c', 'a', 'b')], blocks, 2).get('c')!;
+    expect(path[0]).toEqual({ x: 100 + W, y: 100 });
+    expect(path[path.length - 1]).toEqual({ x: 600 - W, y: 300 });
+  });
+
+  it('grows a box drawing about its middle', () => {
+    const ops = scaleOps(
+      [
+        {
+          kind: 'text',
+          text: 'x',
+          at: { x: 110, y: 100 },
+          size: 8,
+          bold: false,
+          color: '#000',
+          align: 'left',
+        },
+      ],
+      { x: 100, y: 100 },
+      2,
+    );
+    expect(ops[0]).toMatchObject({ at: { x: 120, y: 100 }, size: 16 });
+  });
+});
+
 describe('picking and dragging lines', () => {
   const blocks = [block('a', 100, 100), block('b', 400, 300)];
   const c = conn('c', 'a', 'b');
@@ -142,11 +176,21 @@ function project(): Project {
   p.cableTypes = [
     { id: 'hdmi', name: 'HDMI', labelPrefix: 'V', color: '#0c8599', productRef: null },
   ];
-  p.connections = [conn('c', 'a', 'b')];
+  p.connections = [conn('c', 'a', 'b', { fromPort: 'HDMI Out' })];
   return p;
 }
 
 describe('connections in the project', () => {
+  it('gain an IR emitter cable type when upgraded, once', () => {
+    const v13 = { ...createProject('Old'), schemaVersion: 13 } as unknown as Project;
+    v13.cableTypes = v13.cableTypes.filter((t) => t.labelPrefix !== 'IR');
+    const up = migrateProject(v13);
+    expect(up.cableTypes.filter((t) => t.labelPrefix === 'IR')).toHaveLength(1);
+    expect(migrateProject({ ...up, schemaVersion: 13 }).cableTypes).toHaveLength(
+      up.cableTypes.length,
+    );
+  });
+
   it('upgrade older projects with an empty list', () => {
     const old = { ...createProject('Old'), schemaVersion: 12 } as Record<string, unknown>;
     delete old.connections;
@@ -201,8 +245,10 @@ describe('connections in the project', () => {
       'HDMI',
       'STB-01',
       'Cable / satellite box',
+      'HDMI Out',
       'TV-01',
       'Display / TV',
+      '',
       'Video',
       '',
     ]);
@@ -223,6 +269,19 @@ describe('drawing connections', () => {
     expect(texts(ops)).toEqual(['V-001']);
     const head = ops[1];
     expect(head.kind === 'path' && head.fill).toBe('#0c8599');
+  });
+
+  it('writes port names beside each end, past the arrowhead at the far end', () => {
+    const path = [
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+    ];
+    const ops = connectionOps(path, undefined, '', measure, 1, { from: 'IR 1', to: 'IR In' });
+    const at = (t: string) => ops.find((o) => o.kind === 'text' && o.text === t);
+    expect(at('IR 1')).toMatchObject({ align: 'left', at: { x: 2 } });
+    expect(at('IR In')).toMatchObject({ align: 'right' });
+    const inX = (at('IR In') as { at: { x: number } }).at.x;
+    expect(inX).toBeLessThan(100 - 7);
   });
 
   it('draws lines under the boxes on a schematic page', () => {

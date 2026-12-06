@@ -247,7 +247,17 @@ the freehand pen, a one-finger or mouse drag draws (a second finger cancels the 
         at the "to" end. Lines go with their boxes (`reconcileSchematic`); copy keeps a line only when
         both boxes are copied. Side panel Cables tab lists the page's connections; Publish has a
         Connections table + CSV (`connectionList` in `model/report.ts`). Screen and PDF use `connectionsOps`.
-  - [ ] **S3** Named ports; later: suggest connections from plan cable runs (owner: wait on this)
+  - [x] **S3** Ports, IR, box size, grid (schema v14). Symbols may list `ports` (`"IR {1-8}"` expands,
+        `expandPorts` in `model/ports.ts`); a connection has optional `fromPort`/`toPort`, auto-filled on
+        connect with the first free port that suits the cable (`suggestPort`: type-name words + synonyms,
+        Out where it leaves, In where it arrives, blank rather than wrong) and edited with a pick list.
+        Port names print beside each line end. IR emitter cable type (prefix IR, added to old projects by
+        the v13→14 migration) and an IR emitter head-end device. `sheet.schematicScale` (50–200%) sizes
+        boxes, lines and text per page: `blockRect`/`pickBlock`/`routeConnections` take the scale,
+        `blockOps` draws at 100% then `scaleOps`. Snap to grid works on schematic pages with a paper
+        grid (`grid.paperInches`, 1/16"–1/2", `sheetGridStep`); boxes snap by their middle. Zoomed out,
+        the grid draws every 2nd/4th/8th line. Known gap: lines don't route around boxes in their way.
+  - [ ] Later: suggest connections from plan cable runs (owner: wait on this)
 
 v2+: catalog/price list import, symbol→product mapping, labor rules → BOM, D-Tools-friendly
 export, I/O diagrams and system schematics (signal flow), custom symbol uploads, shareable library packs, optional privacy-respecting sync.

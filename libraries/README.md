@@ -83,6 +83,7 @@ Add an object to the `symbols` list. Symbols appear in the palette in this order
 | `attrs`             | Optional starting letters, e.g. `{ "mount": "C" }` or `{ "tech": "S" }`                                  |
 | `techOptions`       | Optional suggested technology codes, e.g. `["S – Subwoofer", "P – Powered"]`                             |
 | `sizeLabel`         | Optional. Devices get a size in inches under this name (e.g. `"Screen size"`), shown after the tag       |
+| `ports`             | Optional. Usual ports, offered when connecting on schematics: `["LAN", "IR {1-8}"]` (`{1-8}` = 1 to 8)   |
 
 A quick pick for a wall-mounted volume control might look like:
 

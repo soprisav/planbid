@@ -70,6 +70,7 @@ import {
   DRAG_DEVICE,
   DRAG_SYMBOL,
   handleConnectClick,
+  pageScale,
   placeDeviceBlock,
   placeGear,
   placeOnSchematic,
@@ -498,7 +499,7 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
         return;
       }
       // A box on a schematic page drags like a one-item group.
-      const block = pickBlock(blocksOn(sheet.id), screenToSheet(v, p), tol);
+      const block = pickBlock(blocksOn(sheet.id), screenToSheet(v, p), tol, pageScale(sheet.id));
       if (block) {
         useUiStore.getState().select(block.id);
         gesture.current = {
@@ -863,7 +864,7 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
         return;
       }
       if (tool === 'symbol') {
-        if (isSchematic(sheet)) placeOnSchematic(sheetPt);
+        if (isSchematic(sheet)) placeOnSchematic(sheetPt, e.altKey);
         else placeSymbol(sheetPt, e.altKey);
         return;
       }
@@ -904,13 +905,14 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
     const base = routeConnections(
       connections.map((x) => (x.id === c.id ? { ...x, offset: 0 } : x)),
       blocks,
+      pageScale(sheet.id),
     ).get(c.id);
     return base ? { id: c.id, base } : null;
   };
 
   /** What a Select click picks, in order: a device, a measurement or cable run, a markup. */
   const pickAny = (sheetPt: Point, tol: number): string | null => {
-    const block = pickBlock(blocksOn(sheet.id), sheetPt, tol);
+    const block = pickBlock(blocksOn(sheet.id), sheetPt, tol, pageScale(sheet.id));
     if (block) return block.id;
     const { connections, routes } = connectionsOn(sheet.id);
     const line = pickConnection(connections, routes, sheetPt, tol);
@@ -934,7 +936,7 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
     const ui = useUiStore.getState();
     const { connections, routes } = connectionsOn(sheet.id);
     const picked =
-      pickBlock(blocksOn(sheet.id), sheetPt, tol) ??
+      pickBlock(blocksOn(sheet.id), sheetPt, tol, pageScale(sheet.id)) ??
       pickConnection(connections, routes, sheetPt, tol);
     if (picked) {
       ui.select(picked.id);
@@ -997,8 +999,8 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
         const at = screenToSheet(v, localPoint(e));
         const deviceId = e.dataTransfer.getData(DRAG_DEVICE);
         const symbolId = e.dataTransfer.getData(DRAG_SYMBOL);
-        if (deviceId) placeDeviceBlock(deviceId, at);
-        else if (symbolId) placeGear(symbolId, at);
+        if (deviceId) placeDeviceBlock(deviceId, at, e.altKey);
+        else if (symbolId) placeGear(symbolId, at, e.altKey);
         useUiStore.getState().pickPlacingDevice(null);
       }}
     >

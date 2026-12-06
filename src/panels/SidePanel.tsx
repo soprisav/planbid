@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { PageLayout } from './PageLayout';
 import { devicesShownOn, isSchematic } from '../model/schematic';
 import { useProjectStore } from '../store/projectStore';
 import { useActiveSheet } from '../store/selectors';
@@ -114,10 +115,12 @@ function SchematicHelp() {
         Show how the system connects: devices from your plans and head-end gear as boxes. Drag a box
         to move it; double-click the page name in the sheet list to rename it.
       </p>
+      <PageLayout />
       <div className="scale-actions">
         <button className="primary" onClick={() => setTool('symbol')}>
           Add devices
         </button>
+        <button onClick={() => setTool('cable')}>Connect</button>
       </div>
     </section>
   );

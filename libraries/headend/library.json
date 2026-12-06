@@ -26,7 +26,8 @@
       "svg": "control-processor.svg",
       "tagPrefix": "CP",
       "defaultLaborHours": 1,
-      "defaultSystem": "Control"
+      "defaultSystem": "Control",
+      "ports": ["LAN", "COM {1-3}", "IR {1-8}", "Relay {1-8}", "I/O {1-8}", "Control bus", "Power"]
     },
     {
       "id": "headend.lighting-processor",
@@ -36,7 +37,8 @@
       "svg": "lighting-processor.svg",
       "tagPrefix": "LP",
       "defaultLaborHours": 1,
-      "defaultSystem": "Lighting"
+      "defaultSystem": "Lighting",
+      "ports": ["LAN", "Control bus", "Power"]
     },
     {
       "id": "headend.wireless-gateway",
@@ -46,7 +48,19 @@
       "svg": "wireless-gateway.svg",
       "tagPrefix": "GW",
       "defaultLaborHours": 0.5,
-      "defaultSystem": "Control"
+      "defaultSystem": "Control",
+      "ports": ["LAN", "Power"]
+    },
+    {
+      "id": "headend.ir-emitter",
+      "name": "IR emitter",
+      "short": "IR emitter",
+      "category": "Control",
+      "svg": "ir-emitter.svg",
+      "tagPrefix": "IRE",
+      "defaultLaborHours": 0.25,
+      "defaultSystem": "Control",
+      "ports": ["IR In"]
     },
     {
       "id": "headend.modem",
@@ -56,7 +70,8 @@
       "svg": "modem.svg",
       "tagPrefix": "MDM",
       "defaultLaborHours": 0.5,
-      "defaultSystem": "Network"
+      "defaultSystem": "Network",
+      "ports": ["RF In", "Fiber In", "LAN {1-4}", "Power"]
     },
     {
       "id": "headend.router",
@@ -65,7 +80,8 @@
       "svg": "router.svg",
       "tagPrefix": "RTR",
       "defaultLaborHours": 0.5,
-      "defaultSystem": "Network"
+      "defaultSystem": "Network",
+      "ports": ["WAN", "LAN {1-8}", "Power"]
     },
     {
       "id": "headend.firewall",
@@ -74,7 +90,8 @@
       "svg": "firewall.svg",
       "tagPrefix": "FW",
       "defaultLaborHours": 0.5,
-      "defaultSystem": "Network"
+      "defaultSystem": "Network",
+      "ports": ["WAN", "LAN {1-8}", "Power"]
     },
     {
       "id": "headend.network-switch",
@@ -85,7 +102,8 @@
       "tagPrefix": "SW",
       "defaultLaborHours": 1,
       "defaultSystem": "Network",
-      "techOptions": ["POE – Power over Ethernet", "F – Fiber", "M – Managed"]
+      "techOptions": ["POE – Power over Ethernet", "F – Fiber", "M – Managed"],
+      "ports": ["Port {1-24}", "SFP {1-4}", "Power"]
     },
     {
       "id": "headend.cable-box",
@@ -95,7 +113,8 @@
       "svg": "cable-box.svg",
       "tagPrefix": "STB",
       "defaultLaborHours": 0.5,
-      "defaultSystem": "Video"
+      "defaultSystem": "Video",
+      "ports": ["RF In", "HDMI Out", "IR", "LAN", "Power"]
     },
     {
       "id": "headend.streaming-player",
@@ -105,7 +124,8 @@
       "svg": "streaming-player.svg",
       "tagPrefix": "STR",
       "defaultLaborHours": 0.25,
-      "defaultSystem": "Video"
+      "defaultSystem": "Video",
+      "ports": ["HDMI Out", "LAN", "IR", "Power"]
     },
     {
       "id": "headend.media-server",
@@ -115,7 +135,8 @@
       "svg": "media-server.svg",
       "tagPrefix": "MS",
       "defaultLaborHours": 0.5,
-      "defaultSystem": "Video"
+      "defaultSystem": "Video",
+      "ports": ["HDMI Out {1-4}", "LAN", "Power"]
     },
     {
       "id": "headend.av-receiver",
@@ -124,7 +145,17 @@
       "svg": "av-receiver.svg",
       "tagPrefix": "AVR",
       "defaultLaborHours": 1,
-      "defaultSystem": "Audio"
+      "defaultSystem": "Audio",
+      "ports": [
+        "HDMI In {1-6}",
+        "HDMI Out {1-2}",
+        "Speaker Out {1-7}",
+        "Sub Out",
+        "LAN",
+        "IR",
+        "RS-232",
+        "Power"
+      ]
     },
     {
       "id": "headend.amplifier",
@@ -133,7 +164,8 @@
       "svg": "amplifier.svg",
       "tagPrefix": "AMP",
       "defaultLaborHours": 0.75,
-      "defaultSystem": "Audio"
+      "defaultSystem": "Audio",
+      "ports": ["Audio In {1-8}", "Speaker Out {1-8}", "LAN", "Power"]
     },
     {
       "id": "headend.dsp",
@@ -143,7 +175,8 @@
       "svg": "dsp.svg",
       "tagPrefix": "DSP",
       "defaultLaborHours": 1,
-      "defaultSystem": "Audio"
+      "defaultSystem": "Audio",
+      "ports": ["Audio In {1-8}", "Audio Out {1-8}", "LAN", "Power"]
     },
     {
       "id": "headend.audio-matrix",
@@ -156,7 +189,13 @@
       "attrs": {
         "tech": "A"
       },
-      "techOptions": ["A – Audio", "V – Video", "AV – Audio and video", "IP – Network (AV over IP)"]
+      "techOptions": [
+        "A – Audio",
+        "V – Video",
+        "AV – Audio and video",
+        "IP – Network (AV over IP)"
+      ],
+      "ports": ["Audio In {1-8}", "Audio Out {1-8}", "LAN", "RS-232", "Power"]
     },
     {
       "id": "headend.video-matrix",
@@ -170,7 +209,21 @@
       "attrs": {
         "tech": "V"
       },
-      "techOptions": ["A – Audio", "V – Video", "AV – Audio and video", "IP – Network (AV over IP)"]
+      "techOptions": [
+        "A – Audio",
+        "V – Video",
+        "AV – Audio and video",
+        "IP – Network (AV over IP)"
+      ],
+      "ports": [
+        "HDMI In {1-8}",
+        "HDMI Out {1-8}",
+        "HDBaseT Out {1-8}",
+        "LAN",
+        "RS-232",
+        "IR",
+        "Power"
+      ]
     },
     {
       "id": "headend.transmitter",
@@ -181,7 +234,8 @@
       "tagPrefix": "TX",
       "defaultLaborHours": 0.5,
       "defaultSystem": "Video",
-      "techOptions": ["IP – Network (AV over IP)", "HDBT – HDBaseT", "F – Fiber", "USB – USB"]
+      "techOptions": ["IP – Network (AV over IP)", "HDBT – HDBaseT", "F – Fiber", "USB – USB"],
+      "ports": ["HDMI In", "HDBaseT Out", "IR", "RS-232", "Power"]
     },
     {
       "id": "headend.receiver",
@@ -192,7 +246,8 @@
       "tagPrefix": "RX",
       "defaultLaborHours": 0.5,
       "defaultSystem": "Video",
-      "techOptions": ["IP – Network (AV over IP)", "HDBT – HDBaseT", "F – Fiber", "USB – USB"]
+      "techOptions": ["IP – Network (AV over IP)", "HDBT – HDBaseT", "F – Fiber", "USB – USB"],
+      "ports": ["HDBaseT In", "HDMI Out", "IR", "RS-232", "Power"]
     },
     {
       "id": "headend.encoder",
@@ -206,7 +261,8 @@
       "attrs": {
         "tech": "IP"
       },
-      "techOptions": ["IP – Network (AV over IP)", "HDBT – HDBaseT", "F – Fiber", "USB – USB"]
+      "techOptions": ["IP – Network (AV over IP)", "HDBT – HDBaseT", "F – Fiber", "USB – USB"],
+      "ports": ["HDMI In", "LAN", "Power"]
     },
     {
       "id": "headend.decoder",
@@ -220,7 +276,8 @@
       "attrs": {
         "tech": "IP"
       },
-      "techOptions": ["IP – Network (AV over IP)", "HDBT – HDBaseT", "F – Fiber", "USB – USB"]
+      "techOptions": ["IP – Network (AV over IP)", "HDBT – HDBaseT", "F – Fiber", "USB – USB"],
+      "ports": ["LAN", "HDMI Out", "Power"]
     },
     {
       "id": "headend.nvr",
@@ -230,7 +287,8 @@
       "svg": "nvr.svg",
       "tagPrefix": "NVR",
       "defaultLaborHours": 1,
-      "defaultSystem": "Security"
+      "defaultSystem": "Security",
+      "ports": ["LAN", "PoE {1-16}", "HDMI Out", "Power"]
     },
     {
       "id": "headend.ups",
@@ -240,7 +298,8 @@
       "svg": "ups.svg",
       "tagPrefix": "UPS",
       "defaultLaborHours": 0.5,
-      "defaultSystem": "Power"
+      "defaultSystem": "Power",
+      "ports": ["Power In", "Outlet {1-8}", "LAN"]
     },
     {
       "id": "headend.power-conditioner",
@@ -250,7 +309,8 @@
       "svg": "power-conditioner.svg",
       "tagPrefix": "PC",
       "defaultLaborHours": 0.5,
-      "defaultSystem": "Power"
+      "defaultSystem": "Power",
+      "ports": ["Power In", "Outlet {1-12}"]
     },
     {
       "id": "headend.pdu",
@@ -260,7 +320,8 @@
       "svg": "pdu.svg",
       "tagPrefix": "PDU",
       "defaultLaborHours": 0.25,
-      "defaultSystem": "Power"
+      "defaultSystem": "Power",
+      "ports": ["Power In", "Outlet {1-8}"]
     },
     {
       "id": "headend.equipment",

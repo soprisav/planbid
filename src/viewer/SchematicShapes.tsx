@@ -59,8 +59,11 @@ export const BlockShapes = memo(function BlockShapes({
   sheets,
   zoom,
   selectedIds,
+  scale,
 }: {
   blocks: readonly SchematicBlock[];
+  /** The page's box size. */
+  scale: number;
   /** Every block in the project, for the "Also on …" notes. */
   allBlocks: readonly SchematicBlock[];
   devices: readonly Device[];
@@ -83,7 +86,7 @@ export const BlockShapes = memo(function BlockShapes({
       {blocks
         .filter((b) => selectedIds.includes(b.id))
         .map((b) => {
-          const r = blockRect(b);
+          const r = blockRect(b, scale);
           return (
             <Rect
               key={b.id}
@@ -91,7 +94,7 @@ export const BlockShapes = memo(function BlockShapes({
               y={r.y - pad}
               width={r.w + pad * 2}
               height={r.h + pad * 2}
-              cornerRadius={BLOCK.corner + pad}
+              cornerRadius={BLOCK.corner * scale + pad}
               stroke={COLORS.selected}
               strokeWidth={2}
               strokeScaleEnabled={false}
@@ -110,7 +113,10 @@ export const ConnectionShapes = memo(function ConnectionShapes({
   blocks,
   cableTypes,
   selectedIds,
+  scale,
 }: {
+  /** The page's box size. */
+  scale: number;
   connections: readonly Connection[];
   /** The boxes on this page. */
   blocks: readonly SchematicBlock[];
@@ -121,14 +127,19 @@ export const ConnectionShapes = memo(function ConnectionShapes({
   const ops = useMemo(
     () =>
       sheetId
-        ? connectionsOps({ connections, schematicBlocks: blocks, cableTypes }, sheetId, labelWidth)
+        ? connectionsOps(
+            { connections, schematicBlocks: blocks, cableTypes },
+            sheetId,
+            labelWidth,
+            scale,
+          )
         : [],
-    [sheetId, connections, blocks, cableTypes],
+    [sheetId, connections, blocks, cableTypes, scale],
   );
   const selected = connections.filter((c) => selectedIds.includes(c.id));
   const routes = useMemo(
-    () => (selected.length ? routeConnections(connections, blocks) : null),
-    [selected.length, connections, blocks],
+    () => (selected.length ? routeConnections(connections, blocks, scale) : null),
+    [selected.length, connections, blocks, scale],
   );
   return (
     <>

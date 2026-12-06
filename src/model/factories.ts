@@ -69,8 +69,21 @@ export function defaultCableTypes(): CableType[] {
     t('RG6 coax', 'V', '#2f9e44'),
     t('HDMI / HDBaseT', 'V', '#0c8599', [8, 4]),
     t('22/4 control', 'C', '#7048e8'),
+    irEmitterType(),
     t('Fiber', 'F', '#9a6700', [2, 3]),
   ];
+}
+
+/** IR emitter cable (control processor IR port to an emitter on the source). */
+export function irEmitterType(): CableType {
+  return {
+    id: newId(),
+    name: 'IR emitter',
+    labelPrefix: 'IR',
+    color: '#862e9c',
+    dash: [3, 3],
+    productRef: null,
+  };
 }
 
 /** A cable run along `points`, with the project's default allowances. */

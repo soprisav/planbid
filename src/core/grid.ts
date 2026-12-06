@@ -16,6 +16,31 @@ export const GRID_SIZES: readonly { inches: number; label: string }[] = [
 
 export const DEFAULT_GRID_INCHES = 12;
 
+/**
+ * Grid sizes on schematic pages, in inches of paper (schematics have no real
+ * scale). 1/8" lines a box's middle up with its neighbors' at every size.
+ */
+export const SCHEMATIC_GRID_SIZES: readonly { inches: number; label: string }[] = [
+  { inches: 1 / 16, label: '1/16"' },
+  { inches: 1 / 8, label: '1/8"' },
+  { inches: 1 / 4, label: '1/4"' },
+  { inches: 1 / 2, label: '1/2"' },
+];
+
+export const DEFAULT_SCHEMATIC_GRID_INCHES = 1 / 8;
+
+/**
+ * Grid spacing in sheet points on any sheet: on a schematic page, its paper
+ * size (72 points to the inch); on a plan, its real size through the scale.
+ */
+export function sheetGridStep(
+  sheet: { kind?: string; scale?: { realInchesPerPoint: number } | null },
+  grid: { inches: number; paperInches: number },
+): number | null {
+  if (sheet.kind === 'schematic') return grid.paperInches > 0 ? grid.paperInches * 72 : null;
+  return gridStepPoints(grid.inches, sheet.scale?.realInchesPerPoint);
+}
+
 /** Below this many screen pixels between lines, the grid isn't drawn (it would be a gray wash). */
 export const MIN_GRID_PX = 6;
 

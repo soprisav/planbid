@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRecognition } from '../app/sheetRecognition';
-import { blockRect, isSchematic } from '../model/schematic';
+import { blockRect, isSchematic, schematicScale } from '../model/schematic';
 import type { Sheet, SheetTag } from '../model/types';
 import { CloseIcon, PlusIcon } from './Icons';
 import { getPage, isRenderCancelled } from '../pdf/pdfjs';
@@ -240,7 +240,7 @@ function SchematicThumb({ sheet }: { sheet: Sheet }) {
           strokeWidth={4}
         />
         {mine.map((b) => {
-          const r = blockRect(b);
+          const r = blockRect(b, schematicScale(sheet));
           return (
             <rect
               key={b.id}

@@ -5,7 +5,7 @@
 
 import { create } from 'zustand';
 import type { Point } from '../core/geometry';
-import { DEFAULT_GRID_INCHES } from '../core/grid';
+import { DEFAULT_GRID_INCHES, DEFAULT_SCHEMATIC_GRID_INCHES } from '../core/grid';
 import type { View } from '../core/viewport';
 import { DEFAULT_FILL_OPACITY, HIGHLIGHT_OPACITY } from '../model/markup';
 import type { ArrowHeads, Id, LineDash, MarkupKind, SheetTag } from '../model/types';
@@ -181,12 +181,19 @@ export interface GridSettings {
   show: boolean;
   /** Grid size in real inches (12 = 1 ft). */
   inches: number;
+  /** Grid size on schematic pages, in inches of paper. */
+  paperInches: number;
 }
 
 const GRID_KEY = 'planbid.grid';
 
 function loadGrid(): GridSettings {
-  const fallback = { snap: false, show: true, inches: DEFAULT_GRID_INCHES };
+  const fallback = {
+    snap: false,
+    show: true,
+    inches: DEFAULT_GRID_INCHES,
+    paperInches: DEFAULT_SCHEMATIC_GRID_INCHES,
+  };
   try {
     const saved = JSON.parse(globalThis.localStorage?.getItem(GRID_KEY) ?? 'null');
     return saved ? { ...fallback, ...saved } : fallback;

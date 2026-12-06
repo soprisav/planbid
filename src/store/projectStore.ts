@@ -48,6 +48,8 @@ interface ProjectState {
   renameProject: (name: string) => void;
   setSheetScale: (sheetIds: Id[], scale: SheetScale | null) => void;
   renameSheet: (sheetId: Id, name: string) => void;
+  /** Box, line and text size on a schematic page (1 = normal). */
+  setSchematicScale: (sheetId: Id, scale: number) => void;
   /** Add a blank schematic page after the last one (at the end of the list). Returns it. */
   addSchematicSheet: () => Sheet | null;
   /** Delete a schematic page with its boxes and markups (plan pages can't be deleted). */
@@ -166,6 +168,18 @@ export const useProjectStore = create<ProjectState>((set, get) => {
         ),
       }));
     },
+
+    setSchematicScale: (sheetId, scale) =>
+      update((p) => ({
+        ...p,
+        sheets: p.sheets.map((s) =>
+          s.id === sheetId && s.kind === 'schematic'
+            ? scale === 1
+              ? { ...s, schematicScale: undefined }
+              : { ...s, schematicScale: scale }
+            : s,
+        ),
+      })),
 
     addSchematicSheet: () => {
       const p = get().project;

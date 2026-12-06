@@ -20,7 +20,7 @@ import { CableLine, CableShapes } from './CableShapes';
 import { COLORS } from './colors';
 import { DeviceShapes } from './DeviceShapes';
 import { BlockShapes, ConnectionShapes, SchematicFrame } from './SchematicShapes';
-import { blockRect, isSchematic } from '../model/schematic';
+import { blockRect, isSchematic, schematicScale } from '../model/schematic';
 import { MarkupShape, MarkupShapes } from './MarkupShapes';
 
 interface Props {
@@ -73,6 +73,7 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
   const blocksOnSheet = useOnSheet(blocks, sheet.id);
   const connectionsOnSheet = useOnSheet(connections, sheet.id);
   const schematic = isSchematic(sheet);
+  const boxScale = schematicScale(sheet);
   const k = 1 / view.zoom; // converts screen pixels to sheet points
   const value = (kind: MeasurementKind, points: Point[]) =>
     measurementValue({ id: '', sheetId: sheet.id, kind, points }, sheet.scale, denominator).text;
@@ -85,7 +86,7 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
     const type = activeCableType();
     const color = type?.color ?? COLORS.measure;
     if (connectFrom) {
-      const r = blockRect(connectFrom);
+      const r = blockRect(connectFrom, boxScale);
       preview = (
         <>
           <Line
@@ -221,6 +222,7 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
               blocks={blocksOnSheet}
               cableTypes={cableTypes ?? NONE}
               selectedIds={selectedIds}
+              scale={boxScale}
             />
           )}
           {schematic ? (
@@ -232,6 +234,7 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
               sheets={sheets ?? NONE}
               zoom={view.zoom}
               selectedIds={selectedIds}
+              scale={boxScale}
             />
           ) : (
             <DeviceShapes devices={devicesOnSheet} zoom={view.zoom} selectedIds={selectedIds} />

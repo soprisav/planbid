@@ -29,8 +29,16 @@ import {
   textBoxRect,
 } from '../model/markup';
 import { measurementValue } from '../model/measure';
-import { alsoOnText, BLOCK, blockLines, blockRect, fitText, isSchematic } from '../model/schematic';
-import { connectionLabelPoint, routeConnections } from '../model/connection';
+import {
+  alsoOnText,
+  BLOCK,
+  blockLines,
+  blockRect,
+  fitText,
+  isSchematic,
+  schematicScale,
+} from '../model/schematic';
+import { connectionLabelPoint, endDirection, routeConnections } from '../model/connection';
 import type {
   CableType,
   Connection,
@@ -642,6 +650,18 @@ export function blockOps(
   sym: (DrawableSymbol & { name?: string }) | undefined,
   measure: MeasureText,
   note: string | null,
+  scale = 1,
+): DrawOp[] {
+  const ops = blockOpsAtFullSize(b, d, sym, measure, note);
+  return scale === 1 ? ops : scaleOps(ops, b.position, scale);
+}
+
+function blockOpsAtFullSize(
+  b: SchematicBlock,
+  d: Device | undefined,
+  sym: (DrawableSymbol & { name?: string }) | undefined,
+  measure: MeasureText,
+  note: string | null,
 ): DrawOp[] {
   const r = blockRect(b);
   const cy = b.position.y;
@@ -709,6 +729,32 @@ export function blockOps(
     );
   }
   return ops.filter((o) => o.kind !== 'text' || o.text);
+}
+
+/** `ops` grown or shrunk by `s` about `c`: points, line widths, dashes and text sizes. */
+export function scaleOps(ops: readonly DrawOp[], c: Point, s: number): DrawOp[] {
+  const pt = (p: Point): Point => ({ x: c.x + (p.x - c.x) * s, y: c.y + (p.y - c.y) * s });
+  return ops.map((o): DrawOp => {
+    if (o.kind === 'text') return { ...o, at: pt(o.at), size: o.size * s };
+    return {
+      ...o,
+      segs: o.segs.map((g): PathSeg => {
+        switch (g.op) {
+          case 'Z':
+            return g;
+          case 'C':
+            return { op: 'C', c1: pt(g.c1), c2: pt(g.c2), to: pt(g.to) };
+          default:
+            return { op: g.op, to: pt(g.to) };
+        }
+      }),
+      stroke: o.stroke && {
+        ...o.stroke,
+        width: o.stroke.width * s,
+        dash: o.stroke.dash?.map((d) => d * s),
+      },
+    };
+  });
 }
 
 function text(
@@ -779,17 +825,20 @@ const CONNECTION_TEXT = 6;
 
 /**
  * A connection: its right-angle line in the cable type's color and dash, an
- * arrowhead where it enters the "to" box, and its label on the middle leg.
+ * arrowhead where it enters the "to" box, its label on the middle leg, and the
+ * port names (if any) small beside each end. `scale` is the page's box size.
  */
 export function connectionOps(
   path: readonly Point[],
   type: Pick<CableType, 'color' | 'dash'> | undefined,
   label: string,
   measure: MeasureText,
+  scale = 1,
+  ports: { from?: string; to?: string } = {},
 ): DrawOp[] {
   if (path.length < 2) return [];
   const color = type?.color ?? SECOND_INK;
-  const w = CONNECTION_LINE;
+  const w = CONNECTION_LINE * scale;
   const tip = path[path.length - 1];
   const prev = path[path.length - 2];
   const len = Math.hypot(tip.x - prev.x, tip.y - prev.y) || 1;
@@ -802,16 +851,30 @@ export function connectionOps(
     {
       kind: 'path',
       segs: polySegs(shaft, false),
-      stroke: { color, width: w, dash: type?.dash?.map((d) => d * CABLE_DASH_SCALE), round: true },
+      stroke: {
+        color,
+        width: w,
+        dash: type?.dash?.map((d) => d * CABLE_DASH_SCALE * scale),
+        round: true,
+      },
     },
     arrowHeadOp(tip, ux, uy, w, color, 1),
   ];
+  for (const end of ['from', 'to'] as const) {
+    const name = ports[end]?.trim();
+    if (!name) continue;
+    // Past the arrowhead at the "to" end; just off the box at the "from" end.
+    const along = end === 'to' ? arrowHeadLength(w) + 1.5 * scale : 2 * scale;
+    ops.push(
+      portTextOp(end === 'from' ? path[0] : tip, endDirection(path, end), name, along, scale),
+    );
+  }
   if (label) {
     ops.push(
       ...labelOps(
         connectionLabelPoint(path),
         label,
-        { size: CONNECTION_TEXT, textColor: LABEL_INK, border: color, pointer: false },
+        { size: CONNECTION_TEXT * scale, textColor: LABEL_INK, border: color, pointer: false },
         measure,
       ),
     );
@@ -819,7 +882,31 @@ export function connectionOps(
   return ops;
 }
 
-/** Every connection on a schematic page (drawn under the boxes). */
+/** Port name text size on paper at 100%, in points. */
+export const PORT_TEXT = 5.5;
+
+/**
+ * A port name beside where a line meets its box: above a line that leaves
+ * sideways, to the right of one that leaves up or down. `dir` points away
+ * from the box.
+ */
+function portTextOp(at: Point, dir: Point, name: string, along: number, scale: number): DrawOp {
+  const size = PORT_TEXT * scale;
+  if (Math.abs(dir.x) >= Math.abs(dir.y)) {
+    return text(
+      name,
+      { x: at.x + dir.x * along, y: at.y - 1.5 * scale },
+      size,
+      false,
+      SECOND_INK,
+      dir.x > 0 ? 'left' : 'right',
+    );
+  }
+  const y = dir.y > 0 ? at.y + along + size * 0.75 : at.y - along;
+  return text(name, { x: at.x + 2 * scale, y }, size, false, SECOND_INK, 'left');
+}
+
+/** Every connection on a schematic page (drawn under the boxes), at the page's box size. */
 export function connectionsOps(
   project: {
     connections: readonly Connection[];
@@ -828,17 +915,21 @@ export function connectionsOps(
   },
   sheetId: string,
   measure: MeasureText,
+  scale = 1,
 ): DrawOp[] {
   const mine = project.connections.filter((c) => c.sheetId === sheetId);
   if (!mine.length) return [];
   const routes = routeConnections(
     mine,
     project.schematicBlocks.filter((b) => b.sheetId === sheetId),
+    scale,
   );
   return mine.flatMap((c) => {
     const path = routes.get(c.id);
     const type = project.cableTypes.find((t) => t.id === c.cableTypeId);
-    return path ? connectionOps(path, type, c.label, measure) : [];
+    return path
+      ? connectionOps(path, type, c.label, measure, scale, { from: c.fromPort, to: c.toPort })
+      : [];
   });
 }
 
@@ -854,11 +945,12 @@ export function blocksOps(
   measure: MeasureText,
 ): DrawOp[] {
   const ops: DrawOp[] = [];
+  const scale = schematicScale(project.sheets.find((s) => s.id === sheetId));
   for (const b of project.schematicBlocks) {
     if (b.sheetId !== sheetId) continue;
     const d = project.devices.find((x) => x.id === b.deviceId);
     const note = alsoOnText(b, project.schematicBlocks, project.sheets);
-    ops.push(...blockOps(b, d, d && symbols(d.symbolId), measure, note));
+    ops.push(...blockOps(b, d, d && symbols(d.symbolId), measure, note, scale));
   }
   return ops;
 }
@@ -879,7 +971,7 @@ export function sheetOps(
     // Head-end gear lives on schematic pages as devices too, but is drawn only as its blocks.
     ops.push(...schematicFrameOps(sheet, project.name, measure));
     for (const m of on(project.markups)) ops.push(...markupOps(m));
-    ops.push(...connectionsOps(project, sheet.id, measure));
+    ops.push(...connectionsOps(project, sheet.id, measure, schematicScale(sheet)));
     ops.push(...blocksOps(project, sheet.id, symbols, measure));
     return ops;
   }

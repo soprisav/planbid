@@ -3,6 +3,7 @@
  * folder with library.json + SVG files (see libraries/README.md).
  */
 
+import { expandPorts } from '../model/ports';
 import { parseSymbolSvg, type ParsedSymbol } from '../core/svgShapes';
 import type { DeviceAttrs, SymbolDef, Trade } from '../model/types';
 import { TILE_DEFAULT_FILL, TILE_INK } from './tile';
@@ -39,6 +40,8 @@ interface LibraryJson {
     techOptions?: string[];
     /** Devices get a size in inches under this name (e.g. "Screen size"), shown after the tag. */
     sizeLabel?: string;
+    /** Usual ports, offered when connecting on schematics. "IR {1-8}" = IR 1 … IR 8. */
+    ports?: string[];
   }[];
 }
 
@@ -63,6 +66,8 @@ export interface LoadedSymbol extends SymbolDef, ParsedSymbol {
   techOptions: string[];
   /** Short palette label. */
   shortName: string;
+  /** Usual ports, expanded ("IR 1" … "IR 8"); empty when the library lists none. */
+  portList: string[];
 }
 
 /** ANSI/J-STD-710 mounting abbreviations (Table 2), offered on every device. */
@@ -163,6 +168,18 @@ export function buildLibraries(
             throw new Error(`"${s.id}": attribute "${v}" should be short capitals`);
           defaultAttrs[k as keyof DeviceAttrs] = v;
         }
+        let portList: string[] = [];
+        try {
+          if (
+            s.ports !== undefined &&
+            !(Array.isArray(s.ports) && s.ports.every((x) => typeof x === 'string'))
+          ) {
+            throw new Error('ports should be a list of names');
+          }
+          portList = expandPorts(s.ports ?? []);
+        } catch (e) {
+          throw new Error(`"${s.id}": ${(e as Error).message}`);
+        }
         if (!/^[A-Z0-9]{1,6}$/.test(s.tagPrefix)) {
           throw new Error(`"${s.id}": tagPrefix should be 1–6 capital letters/digits`);
         }
@@ -184,6 +201,7 @@ export function buildLibraries(
           techOptions: s.techOptions ?? [],
           sizeLabel: s.sizeLabel,
           shortName: s.short ?? s.name,
+          portList,
           ...parsed,
         };
       });

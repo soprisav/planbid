@@ -5,6 +5,8 @@
  * - CableTotals: footage per cable type, this sheet and the whole project.
  */
 
+import { portsInUse } from '../model/ports';
+import { blockPorts } from '../tools/schematicTool';
 import { useState } from 'react';
 import { formatFeetRoundedUp } from '../core/cable';
 import { formatFeetInches } from '../core/units';
@@ -326,6 +328,48 @@ function RunPanel({ run }: { run: CableRun }) {
   );
 }
 
+/**
+ * The port at one end of a connection: type a name, or pick from the device's
+ * usual ports (ones already used on that box are marked).
+ */
+function PortField({
+  label,
+  connection: c,
+  end,
+  onCommit,
+}: {
+  label: string;
+  connection: Connection;
+  end: 'from' | 'to';
+  onCommit: (v: string) => void;
+}) {
+  const blockId = end === 'from' ? c.fromBlockId : c.toBlockId;
+  const ports = blockPorts(blockId);
+  const connections = useProjectStore((s) => s.project?.connections ?? []);
+  const used = portsInUse(connections, blockId, c.id);
+  const listId = `ports-${c.id}-${end}`;
+  return (
+    <>
+      <Field
+        label={label}
+        value={(end === 'from' ? c.fromPort : c.toPort) ?? ''}
+        placeholder={ports.length ? 'Pick or type' : 'e.g. HDMI In 1'}
+        list={ports.length ? listId : undefined}
+        onCommit={onCommit}
+      />
+      {ports.length > 0 && (
+        <datalist id={listId}>
+          {ports.map((p) => (
+            <option key={p} value={p}>
+              {used.has(p.toLowerCase()) ? 'in use' : ''}
+            </option>
+          ))}
+        </datalist>
+      )}
+    </>
+  );
+}
+
 /** A line between two boxes on a schematic page. */
 function ConnectionPanel({ connection: c }: { connection: Connection }) {
   const sectionRef = useRevealDetails<HTMLElement>();
@@ -344,6 +388,20 @@ function ConnectionPanel({ connection: c }: { connection: Connection }) {
       <div className="panel-title">Selected connection</div>
       <div className="cable-ends panel-note">
         From <strong>{tagOf(c.fromBlockId)}</strong> to <strong>{tagOf(c.toBlockId)}</strong>
+      </div>
+      <div className="field-row">
+        <PortField
+          label={`${tagOf(c.fromBlockId)} port`}
+          connection={c}
+          end="from"
+          onCommit={(v) => set({ fromPort: v.trim() || undefined })}
+        />
+        <PortField
+          label={`${tagOf(c.toBlockId)} port`}
+          connection={c}
+          end="to"
+          onCommit={(v) => set({ toPort: v.trim() || undefined })}
+        />
       </div>
       <Field
         label="Label"
@@ -364,7 +422,13 @@ function ConnectionPanel({ connection: c }: { connection: Connection }) {
       <div className="device-actions">
         <button
           onClick={() =>
-            set({ fromBlockId: c.toBlockId, toBlockId: c.fromBlockId, offset: undefined })
+            set({
+              fromBlockId: c.toBlockId,
+              toBlockId: c.fromBlockId,
+              fromPort: c.toPort,
+              toPort: c.fromPort,
+              offset: undefined,
+            })
           }
           title="Swap which end the signal comes from (the arrow points the other way)"
         >
@@ -405,6 +469,7 @@ export function ConnectionList() {
     .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
   const block = (id: string) => project.schematicBlocks.find((b) => b.id === id);
   const tag = (id: string) => project.devices.find((d) => d.id === block(id)?.deviceId)?.tag || '?';
+  const end = (id: string, port?: string) => (port ? `${tag(id)} ${port}` : tag(id));
   return (
     <section className="panel">
       <div className="panel-title">Connections on this page</div>
@@ -428,7 +493,8 @@ export function ConnectionList() {
                   <span className="measure-value">
                     {c.label || 'No label'}
                     <span className="measure-detail">
-                      {tag(c.fromBlockId)} → {tag(c.toBlockId)} · {type?.name ?? 'cable'}
+                      {end(c.fromBlockId, c.fromPort)} → {end(c.toBlockId, c.toPort)} ·{' '}
+                      {type?.name ?? 'cable'}
                     </span>
                   </span>
                 </button>

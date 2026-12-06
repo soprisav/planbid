@@ -35,14 +35,27 @@ export const BLOCK = {
   noteSize: 6,
 };
 
-/** The box a block covers. */
-export function blockRect(b: Pick<SchematicBlock, 'position'>): Rect {
-  return {
-    x: b.position.x - BLOCK.width / 2,
-    y: b.position.y - BLOCK.height / 2,
-    w: BLOCK.width,
-    h: BLOCK.height,
-  };
+/** Box sizes offered per schematic page (1 = normal). */
+export const SCHEMATIC_SCALES: readonly { value: number; label: string }[] = [
+  { value: 0.5, label: '50%' },
+  { value: 0.75, label: '75%' },
+  { value: 1, label: '100%' },
+  { value: 1.25, label: '125%' },
+  { value: 1.5, label: '150%' },
+  { value: 2, label: '200%' },
+];
+
+/** How big boxes, lines and their text are drawn on a schematic page. */
+export function schematicScale(sheet: Pick<Sheet, 'schematicScale'> | undefined | null): number {
+  const s = sheet?.schematicScale;
+  return s && Number.isFinite(s) && s > 0 ? s : 1;
+}
+
+/** The box a block covers, on a page drawn at `scale`. */
+export function blockRect(b: Pick<SchematicBlock, 'position'>, scale = 1): Rect {
+  const w = BLOCK.width * scale;
+  const h = BLOCK.height * scale;
+  return { x: b.position.x - w / 2, y: b.position.y - h / 2, w, h };
 }
 
 /** Top-most block under `p` (sheet points), with `tolerance` extra grab room. */
@@ -50,9 +63,10 @@ export function pickBlock(
   blocks: readonly SchematicBlock[],
   p: Point,
   tolerance: number,
+  scale = 1,
 ): SchematicBlock | null {
   for (let i = blocks.length - 1; i >= 0; i--) {
-    const r = blockRect(blocks[i]);
+    const r = blockRect(blocks[i], scale);
     if (
       p.x >= r.x - tolerance &&
       p.x <= r.x + r.w + tolerance &&

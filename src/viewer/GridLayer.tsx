@@ -6,7 +6,7 @@
  * symbols as you panned.) Lines start at the sheet's top-left, the snapping origin.
  */
 
-import { gridLines, gridStepPoints, MIN_GRID_PX } from '../core/grid';
+import { gridLines, MIN_GRID_PX, sheetGridStep } from '../core/grid';
 import type { View } from '../core/viewport';
 import type { Sheet } from '../model/types';
 import { useUiStore } from '../store/uiStore';
@@ -22,8 +22,13 @@ interface Props {
 export function GridLayer({ sheet, view, size }: Props) {
   const grid = useUiStore((s) => s.grid);
   if (!grid.snap || !grid.show) return null;
-  const step = gridStepPoints(grid.inches, sheet.scale?.realInchesPerPoint);
-  if (!step || step * view.zoom < MIN_GRID_PX) return null; // too dense: a gray wash
+  const snapStep = sheetGridStep(sheet, grid);
+  if (!snapStep) return null;
+  // Zoomed out, every line would be a gray wash: draw every 2nd, 4th… line instead
+  // (still on crossings you snap to). Up to 8×, then hide it.
+  let step = snapStep;
+  while (step * view.zoom < MIN_GRID_PX && step < snapStep * 8) step *= 2;
+  if (step * view.zoom < MIN_GRID_PX) return null;
 
   const d = gridLines(sheet, view, size, step);
   if (!d) return null;
