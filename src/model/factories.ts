@@ -67,7 +67,7 @@ export function defaultCableTypes(): CableType[] {
     t('16/4 speaker', 'S', '#d6336c'),
     t('14/4 speaker', 'S', '#c92a2a'),
     t('RG6 coax', 'V', '#2f9e44'),
-    t('HDMI / HDBaseT', 'V', '#0c8599', [8, 4]),
+    t('HDMI', 'V', '#0c8599', [8, 4]),
     t('22/4 control', 'C', '#7048e8'),
     irEmitterType(),
     t('Fiber', 'F', '#9a6700', [2, 3]),

@@ -95,6 +95,17 @@ const STEPS: Record<number, (p: Raw) => Raw> = {
       cableTypes: hasIr ? types : [...types, irEmitterType()],
     };
   },
+  // v14 → v15: the default "HDMI / HDBaseT" cable type is just "HDMI" (HDBaseT runs over
+  // Cat6). Only the untouched default name changes; a renamed type is left alone.
+  14: (p) => ({
+    ...p,
+    schemaVersion: 15,
+    cableTypes: Array.isArray(p.cableTypes)
+      ? (p.cableTypes as { name?: string }[]).map((t) =>
+          t.name === 'HDMI / HDBaseT' ? { ...t, name: 'HDMI' } : t,
+        )
+      : p.cableTypes,
+  }),
 };
 
 const EMPTY = { mount: '', tech: '', ref: '', tech2: '' };

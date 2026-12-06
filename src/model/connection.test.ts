@@ -191,6 +191,18 @@ describe('connections in the project', () => {
     );
   });
 
+  it('rename the old default "HDMI / HDBaseT" cable to "HDMI", leaving renamed ones', () => {
+    const v14 = { ...createProject('Old'), schemaVersion: 14 } as unknown as Project;
+    v14.cableTypes = [
+      { ...v14.cableTypes[0], name: 'HDMI / HDBaseT' },
+      { ...v14.cableTypes[1], name: 'HDMI / HDBaseT 4K' },
+    ];
+    expect(migrateProject(v14).cableTypes.map((t) => t.name)).toEqual([
+      'HDMI',
+      'HDMI / HDBaseT 4K',
+    ]);
+  });
+
   it('upgrade older projects with an empty list', () => {
     const old = { ...createProject('Old'), schemaVersion: 12 } as Record<string, unknown>;
     delete old.connections;

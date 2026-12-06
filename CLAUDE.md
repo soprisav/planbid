@@ -169,7 +169,7 @@ the freehand pen, a one-finger or mouse drag draws (a second finger cancels the 
       four-corner case.
 - [x] **M6** Cable runs: Cable tool (W) draws a run click by click; clicks on a device snap to
       it and a device click ends the run; attached ends follow their device. Project cable
-      types (name, label prefix, color, dash; 8 generic defaults), labels D-001/S-001 per
+      types (name, label prefix, color, dash; 9 generic defaults, incl. HDMI and IR emitter; HDBaseT counts as Cat6), labels D-001/S-001 per
       prefix, quantity, slack %, per-run allowance (defaults 10% + 10 ft). Footage is derived
       (`core/cable.ts`): (path × (1 + slack) + allowance) × qty. Cable totals panel. Schema v4.
       Toolbar: Length/Polyline/Area grouped under Measure.

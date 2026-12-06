@@ -47,8 +47,13 @@ describe('suggestPort', () => {
   });
 
   it('picks an output where the signal leaves and an input where it arrives', () => {
-    expect(suggestPort(matrix, new Set(), 'HDMI / HDBaseT', 'from')).toBe('HDMI Out 1');
-    expect(suggestPort(matrix, new Set(), 'HDMI / HDBaseT', 'to')).toBe('HDMI In 1');
+    expect(suggestPort(matrix, new Set(), 'HDMI', 'from')).toBe('HDMI Out 1');
+    expect(suggestPort(matrix, new Set(), 'HDMI', 'to')).toBe('HDMI In 1');
+  });
+
+  it('keeps HDMI off HDBaseT ports (HDBaseT runs over Cat6)', () => {
+    expect(suggestPort(['HDBaseT In', 'HDMI Out'], new Set(), 'HDMI', 'to')).toBeNull();
+    expect(suggestPort(['HDBaseT In', 'HDMI Out'], new Set(), 'Cat6', 'to')).toBe('HDBaseT In');
   });
 
   it('knows Cat6 means network and HDBaseT ports', () => {

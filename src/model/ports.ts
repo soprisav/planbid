@@ -51,8 +51,9 @@ const words = (s: string) =>
     .filter(Boolean);
 
 /**
- * Port words a cable type's name points at. "HDMI / HDBaseT" → hdmi, hdbaset;
- * "Cat6" also means LAN and HDBaseT ports; speaker wire means speaker outputs.
+ * Port words a cable type's name points at. "HDMI" → HDMI ports only; HDBaseT
+ * runs over Cat6, so "Cat6" means LAN and HDBaseT ports; speaker wire means
+ * speaker outputs.
  */
 const ALSO: Record<string, string[]> = {
   cat5e: ['lan', 'ethernet', 'poe', 'hdbaset', 'network', 'port', 'wan'],
@@ -64,7 +65,6 @@ const ALSO: Record<string, string[]> = {
   speaker: ['speaker', 'spk', 'zone'],
   control: ['com', 'rs', '232', 'relay', 'io', 'control', 'ir'],
   emitter: ['ir'],
-  hdbaset: ['hdbaset', 'hdmi'],
 };
 
 function typeWords(typeName: string): Set<string> {
