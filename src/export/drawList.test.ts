@@ -204,6 +204,27 @@ describe('markup styles in the PDF', () => {
   });
 });
 
+describe('polygon clouds in the PDF', () => {
+  it('draws the fill under a bumpy outline that starts at the first corner', () => {
+    const m: Markup = {
+      id: 'm',
+      sheetId: 's1',
+      kind: 'polycloud',
+      style: { stroke: '#e03131', strokeWidth: 1, opacity: 1, fill: '#1971c2', fillOpacity: 0.2 },
+      points: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+        { x: 50, y: 80 },
+      ],
+    };
+    const [fill, outline] = markupOps(m);
+    if (fill.kind !== 'path' || outline.kind !== 'path') throw new Error('expected paths');
+    expect(fill.fill).toBe('#1971c2');
+    expect(outline.segs[0]).toEqual({ op: 'M', to: { x: 0, y: 0 } });
+    expect(outline.segs.filter((s) => s.op === 'C').length).toBeGreaterThan(10);
+  });
+});
+
 describe('pen strokes in the PDF', () => {
   it('draws one round-capped open path through every point', () => {
     const points = [

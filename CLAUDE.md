@@ -162,6 +162,9 @@ the freehand pen, a one-finger or mouse drag draws (a second finger cancels the 
       Pen (F, schema v8): drag to draw; every reported position is kept while drawing
       (coalesced events), then thinned to within ¼ screen px (`simplifyPath`) on release.
       No dots; select to move or restyle. Not selected after drawing, so strokes flow.
+      Polygon cloud (schema v9): click corners, close on the first corner or Enter; a dot per
+      corner. `cloudPolygonPath` bulges outward either way round; the box cloud is its
+      four-corner case.
 - [x] **M6** Cable runs: Cable tool (W) draws a run click by click; clicks on a device snap to
       it and a device click ends the run; attached ends follow their device. Project cable
       types (name, label prefix, color, dash; 8 generic defaults), labels D-001/S-001 per

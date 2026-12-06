@@ -708,7 +708,7 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
         return;
       }
       if (tool === 'markup') {
-        handleMarkupClick(sheetPt, e.shiftKey);
+        handleMarkupClick(sheetPt, e.shiftKey, tol * 1.5);
         return;
       }
       if (tool === 'symbol') {

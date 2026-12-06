@@ -6,7 +6,13 @@
 
 import { memo } from 'react';
 import { Arrow, Circle, Ellipse, Group, Line, Path, Rect, Text } from 'react-konva';
-import { cloudArcSize, cloudPath, TEXT_LINE_HEIGHT, type Rect as Box } from '../core/shapes';
+import {
+  cloudArcSize,
+  cloudPath,
+  cloudPolygonPath,
+  TEXT_LINE_HEIGHT,
+  type Rect as Box,
+} from '../core/shapes';
 import {
   arrowHeadLength,
   arrowHeads,
@@ -140,6 +146,20 @@ export function MarkupShape({
           strokeWidth={strokeWidth}
           fill={fillColor}
           lineCap={cap}
+          opacity={opacity}
+          dash={dash}
+        />
+      );
+      break;
+    case 'polycloud':
+      shape = (
+        <Path
+          data={cloudPolygonPath(m.points, cloudArcSize(strokeWidth))}
+          stroke={stroke}
+          strokeWidth={strokeWidth}
+          fill={fillColor}
+          lineCap={cap}
+          lineJoin="round"
           opacity={opacity}
           dash={dash}
         />

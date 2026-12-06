@@ -6,6 +6,7 @@
 import {
   distanceToPolyline,
   distanceToSegment,
+  pointInPolygon,
   simplifyPath,
   snapAngle,
   type Point,
@@ -34,11 +35,12 @@ export const MARKUP_LABEL: Record<MarkupKind, string> = {
   highlight: 'Highlight',
   callout: 'Callout',
   pen: 'Pen',
+  polycloud: 'Polygon cloud',
 };
 
 /** Kinds drawn with two clicks (start → end, or corner → corner). */
 export function isTwoPointKind(kind: MarkupKind): boolean {
-  return kind !== 'text' && kind !== 'callout' && kind !== 'pen';
+  return kind !== 'text' && kind !== 'callout' && kind !== 'pen' && kind !== 'polycloud';
 }
 
 /** Kinds that carry typed text (size, bold, double-click to edit). */
@@ -74,7 +76,7 @@ export function markupStyle(
 /** Kinds drawn with a line that can be thick, thin, dashed or dotted. */
 export function isLinedKind(
   kind: MarkupKind,
-): kind is 'line' | 'arrow' | 'rect' | 'ellipse' | 'cloud' | 'callout' | 'pen' {
+): kind is 'line' | 'arrow' | 'rect' | 'ellipse' | 'cloud' | 'callout' | 'pen' | 'polycloud' {
   return (
     kind === 'line' ||
     kind === 'arrow' ||
@@ -82,13 +84,16 @@ export function isLinedKind(
     kind === 'ellipse' ||
     kind === 'cloud' ||
     kind === 'callout' ||
-    kind === 'pen'
+    kind === 'pen' ||
+    kind === 'polycloud'
   );
 }
 
 /** Kinds that can be filled. */
-export function isFillableKind(kind: MarkupKind): kind is 'rect' | 'ellipse' | 'cloud' {
-  return kind === 'rect' || kind === 'ellipse' || kind === 'cloud';
+export function isFillableKind(
+  kind: MarkupKind,
+): kind is 'rect' | 'ellipse' | 'cloud' | 'polycloud' {
+  return kind === 'rect' || kind === 'ellipse' || kind === 'cloud' || kind === 'polycloud';
 }
 
 /**
@@ -295,14 +300,14 @@ function setOrDrop<K extends 'dash' | 'heads' | 'bold' | 'boxed'>(
  */
 export function constrainMarkupEnd(kind: MarkupKind, a: Point, b: Point, shift: boolean): Point {
   if (!shift) return b;
-  if (kind === 'line' || kind === 'arrow') return snapAngle(a, b);
+  if (kind === 'line' || kind === 'arrow' || kind === 'polycloud') return snapAngle(a, b);
   if (isRectKind(kind)) return squareCorner(a, b);
   return b;
 }
 
 /** A two-click markup from its two points. */
 export function createTwoPointMarkup(
-  kind: Exclude<MarkupKind, 'text' | 'callout' | 'pen'>,
+  kind: Exclude<MarkupKind, 'text' | 'callout' | 'pen' | 'polycloud'>,
   sheetId: Id,
   a: Point,
   b: Point,
@@ -361,6 +366,11 @@ export function createPenMarkup(
   return { id: newId(), sheetId, kind: 'pen', style, points: simplifyPath(raw, tolerance) };
 }
 
+/** A polygon cloud through `points` (at least three), in click order. */
+export function createPolyCloud(sheetId: Id, points: readonly Point[], style: MarkupStyle): Markup {
+  return { id: newId(), sheetId, kind: 'polycloud', style, points: points.map((q) => ({ ...q })) };
+}
+
 /** Whether a two-click shape is big enough to keep (guards against accidental double-clicks). */
 export function isMeaningful(kind: MarkupKind, a: Point, b: Point, minSize: number): boolean {
   if (kind === 'line' || kind === 'arrow') return Math.hypot(b.x - a.x, b.y - a.y) >= minSize;
@@ -373,6 +383,7 @@ export function markupHandles(m: Markup): Point[] {
   switch (m.kind) {
     case 'line':
     case 'arrow':
+    case 'polycloud':
       return m.points;
     case 'rect':
     case 'ellipse':
@@ -426,6 +437,12 @@ export function hitMarkup(m: Markup, p: Point, tolerance: number): boolean {
       return pointInRect(p, m.style.boxed ? textBoxRect(m) : textMarkupBounds(m), tolerance);
     case 'pen':
       return distanceToPolyline(p, m.points) <= tolerance + m.style.strokeWidth / 2;
+    case 'polycloud': {
+      if (m.style.fill && pointInPolygon(p, m.points)) return true;
+      // Like the box cloud: near the outline, give or take half a bump.
+      const ring = [...m.points, m.points[0]];
+      return distanceToPolyline(p, ring) <= tolerance + cloudArcSize(m.style.strokeWidth) / 2;
+    }
     case 'callout': {
       const box = textBoxRect(m);
       if (pointInRect(p, box, tolerance)) return true;
@@ -464,6 +481,7 @@ export function translateMarkup(m: Markup, dx: number, dy: number): Markup {
     case 'callout':
       return { ...m, tip: mv(m.tip), position: mv(m.position) };
     case 'pen':
+    case 'polycloud':
       return { ...m, points: m.points.map(mv) };
   }
 }
@@ -476,6 +494,8 @@ export function fixedPointForHandle(m: Markup, index: number): Point | null {
   const handles = markupHandles(m);
   if (index < 0 || index >= handles.length) return null;
   if (m.kind === 'line' || m.kind === 'arrow' || m.kind === 'callout') return handles[1 - index];
+  // A polygon corner snaps (Shift) against the corner before it.
+  if (m.kind === 'polycloud') return handles[(index + handles.length - 1) % handles.length];
   return handles[(index + 2) % 4];
 }
 
@@ -496,6 +516,8 @@ export function reshapeMarkup(m: Markup, index: number, p: Point, fixed: Point):
     case 'text':
     case 'pen':
       return m;
+    case 'polycloud':
+      return { ...m, points: m.points.map((q, i) => (i === index ? { ...p } : q)) };
     case 'callout': {
       if (index === 0) return { ...m, tip: { ...p } };
       // The handle is the box's corner; the text sits a margin inside it.
@@ -515,6 +537,8 @@ export function markupOutline(m: Markup): { points: Point[]; closed: boolean } {
       return { points: rectCorners(textMarkupBounds(m)), closed: true };
     case 'pen':
       return { points: m.points, closed: false };
+    case 'polycloud':
+      return { points: m.points, closed: true };
     case 'callout': {
       const box = textBoxRect(m);
       const start = calloutLeaderStart(box, m.tip);

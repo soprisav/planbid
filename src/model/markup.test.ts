@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createPenMarkup,
+  createPolyCloud,
   ellipseEdgeDistance,
   calloutLeaderStart,
   createCallout,
@@ -307,5 +308,46 @@ describe('pen strokes', () => {
     const s = applyStylePatch(m, { width: 4, dash: 'dotted', fill: '#000' }).style;
     expect(s).toMatchObject({ strokeWidth: 4, dash: 'dotted' });
     expect(s.fill).toBeUndefined();
+  });
+});
+
+describe('polygon clouds', () => {
+  const corners = [
+    { x: 0, y: 0 },
+    { x: 100, y: 0 },
+    { x: 100, y: 50 },
+    { x: 50, y: 50 },
+    { x: 50, y: 100 },
+    { x: 0, y: 100 },
+  ];
+  const cloud = createPolyCloud('s1', corners, markupStyle('polycloud', '#e03131', 1));
+
+  it('is picked on its outline, not in the empty middle unless filled', () => {
+    expect(hitMarkup(cloud, { x: 75, y: 1 }, 1)).toBe(true);
+    expect(hitMarkup(cloud, { x: 25, y: 25 }, 1)).toBe(false);
+    expect(hitMarkup(cloud, { x: 80, y: 80 }, 1)).toBe(false); // the notch of the L
+    const filled = applyStylePatch(cloud, { fill: '#1971c2' });
+    expect(hitMarkup(filled, { x: 25, y: 25 }, 1)).toBe(true);
+    expect(hitMarkup(filled, { x: 80, y: 80 }, 1)).toBe(false);
+  });
+
+  it('has a dot per corner; dragging one moves only that corner', () => {
+    expect(markupHandles(cloud)).toEqual(corners);
+    expect(fixedPointForHandle(cloud, 0)).toEqual(corners[5]); // Shift snaps against the one before
+    const moved = reshapeMarkup(cloud, 3, { x: 60, y: 60 }, corners[2]);
+    expect(moved.kind === 'polycloud' && moved.points[3]).toEqual({ x: 60, y: 60 });
+    expect(moved.kind === 'polycloud' && moved.points[2]).toEqual(corners[2]);
+  });
+
+  it('moves whole and takes a fill', () => {
+    const moved = translateMarkup(cloud, 5, 5);
+    expect(moved.kind === 'polycloud' && moved.points[0]).toEqual({ x: 5, y: 5 });
+    expect(applyStylePatch(cloud, { fill: '#fff' }).style.fill).toBe('#fff');
+  });
+
+  it('snaps a corner to 0/45/90° from the previous one with Shift', () => {
+    expect(constrainMarkupEnd('polycloud', { x: 0, y: 0 }, { x: 100, y: 3 }, true).y).toBeCloseTo(
+      0,
+    );
   });
 });

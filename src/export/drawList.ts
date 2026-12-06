@@ -9,7 +9,13 @@
  */
 
 import { polygonCentroid, polylineMidpoint, type Point } from '../core/geometry';
-import { cloudArcSize, cloudPath, TEXT_LINE_HEIGHT, type Rect } from '../core/shapes';
+import {
+  cloudArcSize,
+  cloudPath,
+  cloudPolygonPath,
+  TEXT_LINE_HEIGHT,
+  type Rect,
+} from '../core/shapes';
 import { parseSvgPath, transformPath, type Matrix, type PathSeg } from '../core/svgPath';
 import { runLabel } from '../model/cable';
 import {
@@ -290,6 +296,11 @@ export function markupOps(m: Markup): DrawOp[] {
       return filledOutline(ellipseSegs(m.rect), true);
     case 'cloud':
       return filledOutline(parseSvgPath(cloudPath(m.rect, cloudArcSize(strokeWidth))), true);
+    case 'polycloud':
+      return filledOutline(
+        parseSvgPath(cloudPolygonPath(m.points, cloudArcSize(strokeWidth))),
+        true,
+      );
     case 'highlight':
       return [
         {

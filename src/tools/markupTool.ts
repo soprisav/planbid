@@ -9,6 +9,7 @@ import {
   constrainMarkupEnd,
   createCallout,
   createPenMarkup,
+  createPolyCloud,
   createTextMarkup,
   createTwoPointMarkup,
   isFillableKind,
@@ -46,7 +47,7 @@ export function styleFromDefaults(kind: MarkupKind, d: MarkupDefaults): MarkupSt
 /** The markup that two points would make with the current style (for the preview and commit). */
 export function draftMarkup(sheetId: string, a: Point, b: Point, shift: boolean): Markup | null {
   const { markupKind: kind, markupDefaults: d } = useUiStore.getState();
-  if (kind === 'text' || kind === 'pen') return null;
+  if (kind === 'text' || kind === 'pen' || kind === 'polycloud') return null;
   // Until the box is placed: an arrow from the cursor to where the callout points.
   if (kind === 'callout') return draftMarkupBetween(sheetId, b, a);
   const end = constrainMarkupEnd(kind, a, b, shift);
@@ -63,7 +64,11 @@ export function draftMarkupBetween(sheetId: string, from: Point, tip: Point): Ma
   });
 }
 
-export function handleMarkupClick(p: Point, shift: boolean): void {
+/**
+ * A click with the Markup tool. `closeTolerance` (sheet points) is how near the first corner
+ * a click must land to close a polygon cloud.
+ */
+export function handleMarkupClick(p: Point, shift: boolean, closeTolerance = 0): void {
   const ui = useUiStore.getState();
   const sheetId = ui.activeSheetId;
   if (!sheetId) return;
@@ -73,6 +78,19 @@ export function handleMarkupClick(p: Point, shift: boolean): void {
     return;
   }
   if (ui.markupKind === 'pen') return; // the pen draws by dragging (see finishPenStroke)
+  if (ui.markupKind === 'polycloud') {
+    const draft = ui.draft;
+    const first = draft[0];
+    if (draft.length >= 3 && Math.hypot(p.x - first.x, p.y - first.y) <= closeTolerance) {
+      finishPolyCloud();
+      return;
+    }
+    const last = draft.at(-1);
+    const q = last ? constrainMarkupEnd('polycloud', last, p, shift) : p;
+    if (last && Math.hypot(q.x - last.x, q.y - last.y) < MIN_SIZE) return; // a double-click
+    ui.setDraft([...draft, q]);
+    return;
+  }
   if (ui.markupKind === 'callout') {
     // First click: where it points. Second: where the note goes, then type.
     if (ui.draft.length === 0) ui.setDraft([p]);
@@ -95,6 +113,40 @@ export function handleMarkupClick(p: Point, shift: boolean): void {
   if (!m) return;
   useProjectStore.getState().addMarkup(m);
   ui.select(m.id);
+}
+
+/** Close the polygon cloud being drawn (3+ corners). Returns whether it did. */
+export function finishPolyCloud(): boolean {
+  const ui = useUiStore.getState();
+  if (ui.tool !== 'markup' || ui.markupKind !== 'polycloud') return false;
+  if (!ui.activeSheetId || ui.draft.length < 3) return false;
+  const m = createPolyCloud(
+    ui.activeSheetId,
+    ui.draft,
+    styleFromDefaults('polycloud', ui.markupDefaults),
+  );
+  ui.setDraft([]);
+  useProjectStore.getState().addMarkup(m);
+  ui.select(m.id);
+  return true;
+}
+
+/**
+ * The polygon cloud being drawn, through the corners so far and the cursor (for the preview),
+ * or null until there are three corners to show.
+ */
+export function polyCloudPreview(
+  sheetId: string,
+  draft: Point[],
+  cursor: Point | null,
+  shift: boolean,
+): Markup | null {
+  const last = draft.at(-1);
+  const points =
+    last && cursor ? [...draft, constrainMarkupEnd('polycloud', last, cursor, shift)] : draft;
+  if (points.length < 3) return null;
+  const style = styleFromDefaults('polycloud', useUiStore.getState().markupDefaults);
+  return { id: 'polycloud-preview', sheetId, kind: 'polycloud', style, points };
 }
 
 /** The stroke being drawn, as it will look (unthinned), for the live preview. */
@@ -159,6 +211,12 @@ export function markupHint(kind: MarkupKind, draftLength: number, touch: boolean
   switch (kind) {
     case 'text':
       return `${click} where the text goes, then type · Enter to finish`;
+    case 'polycloud':
+      if (draftLength === 0) return `${click} the first corner`;
+      if (draftLength < 3) return `${click} the next corner${shift} · Esc to cancel`;
+      return touch
+        ? 'Tap the next corner, or the first one to close'
+        : 'Click the next corner · click the first one or press Enter to close';
     case 'pen':
       return touch
         ? 'Draw with one finger or the Pencil · two fingers to pan and zoom'

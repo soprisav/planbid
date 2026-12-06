@@ -13,7 +13,7 @@ import { createCableRun, createMeasurement } from '../model/factories';
 import type { MeasurementKind } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore, type ToolId } from '../store/uiStore';
-import { markupHint } from './markupTool';
+import { finishPolyCloud, markupHint } from './markupTool';
 import { pickDevice } from './symbolTool';
 
 /** Below this many points apart, a click is treated as an accidental double-click. */
@@ -105,6 +105,7 @@ export function handleToolClick(raw: Point, shift: boolean, closeTolerance: numb
 export function finishDraft(): boolean {
   const ui = useUiStore.getState();
   if (ui.tool === 'cable') return finishCable();
+  if (ui.tool === 'markup') return finishPolyCloud();
   const kind = KIND_FOR_TOOL[ui.tool];
   const min = MIN_POINTS[ui.tool] ?? Infinity;
   if (!ui.activeSheetId || !kind || !isMultiPointTool(ui.tool) || ui.draft.length < min) {

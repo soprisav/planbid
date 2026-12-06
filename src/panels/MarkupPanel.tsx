@@ -20,7 +20,8 @@ import type { ArrowHeads, LineDash, Markup, MarkupKind } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore, type MarkupDefaults } from '../store/uiStore';
 
-const KINDS: { kind: MarkupKind; key?: string; icon: React.ReactNode }[] = [
+/** `short` labels a button where the full name doesn't fit. */
+const KINDS: { kind: MarkupKind; key?: string; short?: string; icon: React.ReactNode }[] = [
   {
     kind: 'cloud',
     key: 'K',
@@ -42,6 +43,14 @@ const KINDS: { kind: MarkupKind; key?: string; icon: React.ReactNode }[] = [
     kind: 'highlight',
     key: 'H',
     icon: <rect x="3" y="8" width="18" height="8" fill="#fcc419" stroke="none" />,
+  },
+  {
+    kind: 'polycloud',
+    short: 'Poly cloud',
+    // A cloud around an L shape (made with cloudPolygonPath).
+    icon: (
+      <path d="M4 4a2 2 0 0 1 4 0 2 2 0 0 1 4 0 2 2 0 0 1 0 4 2 2 0 0 1 0 4 2 2 0 0 1 4 0 2 2 0 0 1 4 0 2 2 0 0 1 0 4 2 2 0 0 1 0 4 2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1 0-4 2 2 0 0 1 0-4 2 2 0 0 1 0-4 2 2 0 0 1 0-4z" />
+    ),
   },
   {
     kind: 'pen',
@@ -108,7 +117,7 @@ function DrawPanel() {
             <svg viewBox="0 0 24 24" aria-hidden="true">
               {k.icon}
             </svg>
-            {MARKUP_LABEL[k.kind]}
+            {k.short ?? MARKUP_LABEL[k.kind]}
           </button>
         ))}
       </div>

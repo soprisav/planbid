@@ -1047,8 +1047,9 @@ button.danger {
   justify-items: center;
   gap: 2px;
   min-width: 0;
-  padding: 6px 1px;
+  padding: 6px 0;
   font-size: 11px;
+  white-space: nowrap;
 }
 
 .markup-kinds svg {

@@ -74,19 +74,35 @@ export function cloudArcSize(strokeWidth: number): number {
  * to `arc` points long as possible, so the corners always line up.
  */
 export function cloudPath(r: Rect, arc: number): string {
-  const corners = rectCorners(r);
-  let d = `M ${fmt(corners[0].x)} ${fmt(corners[0].y)}`;
-  for (let i = 0; i < 4; i++) {
-    const a = corners[i];
-    const b = corners[(i + 1) % 4];
+  return cloudPolygonPath(rectCorners(r), arc);
+}
+
+/**
+ * The same bumps around any closed polygon, clicked in either direction: they always bulge
+ * outward. Each edge gets a whole number of equal bumps, so every corner lines up.
+ */
+export function cloudPolygonPath(points: readonly Point[], arc: number): string {
+  const n = points.length;
+  if (n < 2) return '';
+  // Shoelace sum: positive means clockwise on a y-down screen, where sweep-flag 1 bulges out.
+  let twiceArea = 0;
+  for (let i = 0; i < n; i++) {
+    const a = points[i];
+    const b = points[(i + 1) % n];
+    twiceArea += a.x * b.y - b.x * a.y;
+  }
+  const sweep = twiceArea >= 0 ? 1 : 0;
+  let d = `M ${fmt(points[0].x)} ${fmt(points[0].y)}`;
+  for (let i = 0; i < n; i++) {
+    const a = points[i];
+    const b = points[(i + 1) % n];
     const len = Math.hypot(b.x - a.x, b.y - a.y);
     if (len === 0) continue;
-    const n = Math.max(1, Math.round(len / arc));
-    const radius = len / n / 2;
-    for (let j = 1; j <= n; j++) {
-      const t = j / n;
-      // Clockwise traversal on a y-down screen: sweep-flag 1 bulges outward.
-      d += ` A ${fmt(radius)} ${fmt(radius)} 0 0 1 ${fmt(a.x + (b.x - a.x) * t)} ${fmt(a.y + (b.y - a.y) * t)}`;
+    const bumps = Math.max(1, Math.round(len / arc));
+    const radius = len / bumps / 2;
+    for (let j = 1; j <= bumps; j++) {
+      const t = j / bumps;
+      d += ` A ${fmt(radius)} ${fmt(radius)} 0 0 ${sweep} ${fmt(a.x + (b.x - a.x) * t)} ${fmt(a.y + (b.y - a.y) * t)}`;
     }
   }
   return `${d} Z`;

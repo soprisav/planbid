@@ -13,7 +13,7 @@ import type { Measurement, MeasurementKind, Sheet } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore } from '../store/uiStore';
 import { constrainPoint } from '../tools/drawTools';
-import { draftMarkup, draftMarkupBetween, penPreview } from '../tools/markupTool';
+import { draftMarkup, draftMarkupBetween, penPreview, polyCloudPreview } from '../tools/markupTool';
 import { activeCableType } from '../tools/drawTools';
 import { formatFeetRoundedUp, cableFootage } from '../core/cable';
 import { CableLine, CableShapes } from './CableShapes';
@@ -96,6 +96,25 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
   } else if (tool === 'markup' && markupKind === 'pen') {
     const m = penPreview(sheet.id, draft);
     preview = m && <MarkupShape m={m} zoom={view.zoom} selected={false} />;
+  } else if (tool === 'markup' && markupKind === 'polycloud' && draft.length > 0) {
+    const cloud = polyCloudPreview(sheet.id, draft, cursor, shiftHeld);
+    const guide = cloud?.kind === 'polycloud' ? cloud.points : cursor ? [...draft, cursor] : draft;
+    preview = (
+      <>
+        {cloud && <MarkupShape m={cloud} zoom={view.zoom} selected={false} dashed />}
+        {/* The corners clicked so far; the first one is bigger once clicking it would close. */}
+        <Line
+          points={guide.flatMap((q) => [q.x, q.y])}
+          stroke={COLORS.selected}
+          strokeWidth={1}
+          strokeScaleEnabled={false}
+          dash={[4 * k, 4 * k]}
+        />
+        {draft.map((q, i) => (
+          <Dot key={i} p={q} k={k} color={COLORS.selected} large={i === 0 && draft.length >= 3} />
+        ))}
+      </>
+    );
   } else if (tool === 'markup' && draft.length > 0) {
     const m = cursor ? draftMarkup(sheet.id, draft[0], cursor, shiftHeld) : null;
     preview = (

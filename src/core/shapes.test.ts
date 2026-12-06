@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   cloudPath,
+  cloudPolygonPath,
   distanceToRectEdge,
   rectCorners,
   rectFromCorners,
@@ -69,5 +70,45 @@ describe('textBounds', () => {
     const two = textBounds({ x: 0, y: 0 }, 'abcd\nabcdefgh', 10);
     expect(two.w).toBeCloseTo(one.w * 2);
     expect(two.h).toBeCloseTo(one.h * 2);
+  });
+});
+
+describe('cloudPolygonPath', () => {
+  const L = [
+    { x: 0, y: 0 },
+    { x: 40, y: 0 },
+    { x: 40, y: 20 },
+    { x: 20, y: 20 },
+    { x: 20, y: 40 },
+    { x: 0, y: 40 },
+  ];
+  const sweeps = (d: string) => [...d.matchAll(/A \S+ \S+ 0 0 (\d)/g)].map((m) => m[1]);
+
+  it('puts whole bumps on every edge, ending back at the start', () => {
+    const d = cloudPolygonPath(L, 10);
+    expect(d.startsWith('M 0 0')).toBe(true);
+    expect(d.endsWith('A 5 5 0 0 1 0 0 Z')).toBe(true);
+    // Edges of 40, 20, 20, 20, 20, 40 at 10 per bump.
+    expect(sweeps(d)).toHaveLength(16);
+  });
+
+  it('bulges outward whichever way the corners were clicked', () => {
+    expect(new Set(sweeps(cloudPolygonPath(L, 10)))).toEqual(new Set(['1']));
+    expect(new Set(sweeps(cloudPolygonPath([...L].reverse(), 10)))).toEqual(new Set(['0']));
+  });
+
+  it('draws the box cloud as the four-corner case', () => {
+    const r = { x: 0, y: 0, w: 120, h: 60 };
+    expect(cloudPath(r, 20)).toBe(
+      cloudPolygonPath(
+        [
+          { x: 0, y: 0 },
+          { x: 120, y: 0 },
+          { x: 120, y: 60 },
+          { x: 0, y: 60 },
+        ],
+        20,
+      ),
+    );
   });
 });

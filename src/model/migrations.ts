@@ -67,6 +67,8 @@ const STEPS: Record<number, (p: Raw) => Raw> = {
   6: (p) => ({ ...p, schemaVersion: 7 }),
   // v7 → v8: freehand pen markups. Nothing to convert.
   7: (p) => ({ ...p, schemaVersion: 8 }),
+  // v8 → v9: polygon clouds. Nothing to convert.
+  8: (p) => ({ ...p, schemaVersion: 9 }),
 };
 
 const EMPTY = { mount: '', tech: '', ref: '', tech2: '' };

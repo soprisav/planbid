@@ -22,7 +22,7 @@ export type { Point, Rect, SheetTag };
 export type Id = string;
 export type Trade = 'av' | 'electrical' | 'custom';
 
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 
 export interface Project {
   schemaVersion: typeof SCHEMA_VERSION;
@@ -203,6 +203,8 @@ export type Markup = { id: Id; sheetId: Id; style: MarkupStyle } & (
   | { kind: 'callout'; tip: Point; position: Point; text: string; fontSize: number }
   /** A freehand stroke, already thinned to the points that matter. */
   | { kind: 'pen'; points: Point[] }
+  /** A revision cloud around a closed polygon (3+ corners, in click order). */
+  | { kind: 'polycloud'; points: Point[] }
 );
 
 export type MarkupKind = Markup['kind'];
