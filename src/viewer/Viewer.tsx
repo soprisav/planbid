@@ -761,8 +761,7 @@ function LoupeHost({ view }: { view: View }) {
 }
 
 /**
- * Zoom controls floating in the corner of the drawing. Shown on tablets
- * (where the toolbar has no room for them) via CSS; desktop uses the toolbar.
+ * Zoom controls floating in the bottom-right corner of the drawing.
  */
 function ZoomPill() {
   const zoom = useUiStore((s) => (s.activeSheetId ? s.views[s.activeSheetId]?.zoom : undefined));

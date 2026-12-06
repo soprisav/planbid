@@ -12,6 +12,9 @@ import type { Id, MarkupKind, SheetTag } from '../model/types';
 export type ToolId =
   'select' | 'calibrate' | 'length' | 'polyline' | 'area' | 'symbol' | 'markup' | 'cable';
 
+/** Summary tabs at the bottom of the right-hand panel. */
+export type SideTab = 'counts' | 'cables' | 'measure' | 'checks';
+
 /** Tools that place points on the sheet. */
 export const DRAWING_TOOLS: readonly ToolId[] = [
   'calibrate',
@@ -116,6 +119,9 @@ interface UiState {
   /** Right-hand panel (tools, properties, totals) folded to a thin rail. */
   panelCollapsed: boolean;
   setPanelCollapsed: (collapsed: boolean) => void;
+  /** Which summary tab shows at the bottom of the right-hand panel. */
+  sideTab: SideTab;
+  setSideTab: (tab: SideTab) => void;
   setTakeoffOpen: (open: boolean) => void;
   requestFit: () => void;
   /** Asks the viewer to center on a point (bumped `n` each time). */
@@ -184,6 +190,7 @@ const initial = {
   sheetsCollapsed:
     typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 900px)').matches,
   panelCollapsed: false,
+  sideTab: 'counts' as SideTab,
 };
 
 export const useUiStore = create<UiState>((set) => ({
@@ -208,6 +215,7 @@ export const useUiStore = create<UiState>((set) => ({
   setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
   setSheetsCollapsed: (sheetsCollapsed) => set({ sheetsCollapsed }),
   setPanelCollapsed: (panelCollapsed) => set({ panelCollapsed }),
+  setSideTab: (sideTab) => set({ sideTab }),
   requestFit: () => set((s) => ({ fitRequest: s.fitRequest + 1 })),
   focusDevice: (sheetId, deviceId, at) =>
     set((s) => ({
@@ -233,5 +241,6 @@ export const useUiStore = create<UiState>((set) => ({
       ...initial,
       sheetsCollapsed: s.sheetsCollapsed,
       panelCollapsed: s.panelCollapsed,
+      sideTab: s.sideTab,
     })),
 }));

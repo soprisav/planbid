@@ -193,6 +193,11 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
         jump. Label boxes = the white backing (`backingRect` in `export/drawList.ts`, shared by
         screen, PDF export and the check); plan text from PDF.js as turned boxes; overlap math in
         `core/clearSpace.ts`. Scanned sheets are skipped and named.
+  - [x] Layout: slim top bar (project, save status, Open/Export/Publish, help), left tool rail
+        (`panels/ToolRail.tsx`: Sheets button that opens/closes the sheet list, the tools, undo/redo),
+        zoom floats bottom-right of the drawing. Right panel (`panels/SidePanel.tsx`): on top
+        the selection or the tool's options (Scale when nothing applies), below it summary tabs
+        Counts / Cables / Measure / Checks; picking a tool brings its tab forward.
 
 v2+: catalog/price list import, symbol→product mapping, labor rules → BOM, D-Tools-friendly
 export, I/O diagrams and system schematics (signal flow), custom symbol uploads, shareable library packs, optional privacy-respecting sync.

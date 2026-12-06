@@ -1,15 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CalibrateDialog } from '../panels/CalibrateDialog';
-import { CablePanel, CableTotals } from '../panels/CablePanel';
-import { DeviceCounts } from '../panels/DeviceCounts';
-import { DevicePanel } from '../panels/DevicePanel';
-import { LabelCheckPanel } from '../panels/LabelCheckPanel';
-import { MarkupPanel } from '../panels/MarkupPanel';
-import { MeasurementsPanel } from '../panels/MeasurementsPanel';
-import { ScalePanel } from '../panels/ScalePanel';
-import { Chevron, SheetNavigator } from '../panels/SheetNavigator';
-import { SymbolPalette } from '../panels/SymbolPalette';
+import { SheetNavigator } from '../panels/SheetNavigator';
+import { SidePanel } from '../panels/SidePanel';
 import { Toolbar } from '../panels/Toolbar';
+import { ToolRail } from '../panels/ToolRail';
 import { useProjectStore } from '../store/projectStore';
 import { useActiveSheet } from '../store/selectors';
 import { useUiStore, type ToolId } from '../store/uiStore';
@@ -30,7 +24,6 @@ export function App() {
   const hasProject = useProjectStore((s) => s.project !== null);
   const sheetsCollapsed = useUiStore((s) => s.sheetsCollapsed);
   const panelCollapsed = useUiStore((s) => s.panelCollapsed);
-  const setPanelCollapsed = useUiStore((s) => s.setPanelCollapsed);
   const sheet = useActiveSheet();
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -108,45 +101,10 @@ export function App() {
         <main
           className={`workspace ${sheetsCollapsed ? 'sheets-collapsed' : ''} ${panelCollapsed ? 'panel-collapsed' : ''}`}
         >
-          <SheetNavigator />
+          <ToolRail />
+          {!sheetsCollapsed && <SheetNavigator />}
           <div className="viewer-wrap">{sheet && <Viewer key={sheet.id} sheet={sheet} />}</div>
-          {panelCollapsed ? (
-            <aside className="side-panel side-rail" aria-label="Tools and details">
-              <button
-                className="rail-toggle"
-                onClick={() => setPanelCollapsed(false)}
-                title="Show the side panel"
-                aria-label="Show the side panel"
-                aria-expanded="false"
-              >
-                <Chevron dir="left" />
-              </button>
-              <div className="rail-sheet">Tools &amp; details</div>
-            </aside>
-          ) : (
-            <aside className="side-panel">
-              <div className="side-panel-header">
-                <button
-                  className="rail-toggle"
-                  onClick={() => setPanelCollapsed(true)}
-                  title="Hide the side panel (more room for the drawing)"
-                  aria-label="Hide the side panel"
-                  aria-expanded="true"
-                >
-                  <Chevron dir="right" />
-                </button>
-              </div>
-              <DevicePanel />
-              <MarkupPanel />
-              <CablePanel />
-              <SymbolPalette />
-              <ScalePanel />
-              <DeviceCounts />
-              <LabelCheckPanel />
-              <CableTotals />
-              <MeasurementsPanel />
-            </aside>
-          )}
+          <SidePanel />
         </main>
       ) : (
         <StartScreen onOpenFile={open} onOpenSaved={openSaved} onOpenSample={trySample} />

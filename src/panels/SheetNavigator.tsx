@@ -51,7 +51,6 @@ export function SheetNavigator() {
   const filter = useUiStore((s) => s.sheetFilter);
   const setFilter = useUiStore((s) => s.setSheetFilter);
   const { done, total } = useRecognition();
-  const collapsed = useUiStore((s) => s.sheetsCollapsed);
   const setCollapsed = useUiStore((s) => s.setSheetsCollapsed);
 
   const counts = new Map<SheetTag, number>();
@@ -59,25 +58,6 @@ export function SheetNavigator() {
   const available = FILTERS.filter((f) => counts.has(f.tag));
   const active = filter !== 'all' && counts.has(filter) ? filter : 'all';
   const shown = active === 'all' ? sheets : sheets.filter((s) => s.tags.includes(active));
-
-  if (collapsed) {
-    const current = sheets.find((s) => s.id === activeId);
-    return (
-      <nav className="sheet-nav sheet-rail" aria-label="Sheets">
-        <button
-          className="rail-toggle"
-          onClick={() => setCollapsed(false)}
-          title="Show the sheet list"
-          aria-label="Show the sheet list"
-          aria-expanded="false"
-        >
-          <Chevron dir="right" />
-        </button>
-        {current && <div className="rail-sheet">{current.name}</div>}
-        <div className="rail-count">{sheets.length}</div>
-      </nav>
-    );
-  }
 
   return (
     <nav className="sheet-nav" aria-label="Sheets">

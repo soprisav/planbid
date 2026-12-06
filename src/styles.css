@@ -144,7 +144,7 @@ button.active,
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 260px;
+  max-width: min(420px, 30vw);
 }
 
 .toolbar-group {
@@ -165,17 +165,18 @@ button.active,
 }
 
 .workspace {
-  /* Column widths; each side folds to a 40px rail on its own. */
+  /* Columns: tool rail, sheet list (opened from the rail), drawing, side panel (folds to 40px). */
+  --rail-w: 64px;
   --nav-w: 200px;
   --side-w: 260px;
   flex: 1;
   display: grid;
-  grid-template-columns: var(--nav-w) 1fr var(--side-w);
+  grid-template-columns: var(--rail-w) var(--nav-w) 1fr var(--side-w);
   min-height: 0;
 }
 
 .workspace.sheets-collapsed {
-  --nav-w: 40px;
+  grid-template-columns: var(--rail-w) 1fr var(--side-w);
 }
 
 .workspace.panel-collapsed {
@@ -332,7 +333,11 @@ button.active,
 .side-panel {
   border-left: 1px solid var(--border);
   background: var(--panel);
-  overflow-y: auto;
+  /* Top: what you're working on (scrolls on its own); bottom: summary tabs. */
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .panel {
@@ -738,13 +743,6 @@ button.danger {
   font-weight: 600;
 }
 
-/* Keep the toolbar on one line on iPad-width screens. */
-@media (max-width: 1300px) {
-  .toolbar kbd {
-    display: none;
-  }
-}
-
 /* M3.5: sheet recognition — labels, filters, progress */
 
 .sheet-label {
@@ -810,6 +808,7 @@ button.danger {
 @media (min-width: 1300px) {
   .workspace {
     --nav-w: 230px;
+    --side-w: 290px;
   }
 }
 
@@ -1361,8 +1360,8 @@ button.danger {
   background: #f59f00;
 }
 
-/* Toolbar on tablets: tighter spacing, fixed-width project name, no − / + (pinch and scroll zoom) */
-@media (max-width: 1440px) {
+/* Top bar on narrow screens (phone, small iPad portrait): tighter, name capped, no "Saved" word */
+@media (max-width: 700px) {
   .toolbar {
     gap: 6px;
   }
@@ -1375,19 +1374,14 @@ button.danger {
   .project-name {
     max-width: 130px;
   }
-  /* "PlanBid" already leads back to the project list, where files are opened. */
-  .open-in-project {
-    display: none;
-  }
-  .save-text,
-  .zoom-group {
+  .save-text {
     display: none;
   }
 }
 
-/* Floating zoom (tablets) */
+/* Floating zoom, bottom-right of the drawing */
 .viewer-zoom {
-  display: none;
+  display: flex;
   position: absolute;
   right: 12px;
   bottom: 12px;
@@ -1416,20 +1410,12 @@ button.danger {
   font-size: 13px;
 }
 
-@media (max-width: 1440px) {
-  .viewer-zoom {
-    display: flex;
-  }
-}
-
-@media (max-width: 1440px) {
-  /* Keep the hint clear of the floating zoom control */
-  .viewer-hint {
-    left: 12px;
-    transform: none;
-    max-width: calc(100% - 230px);
-    white-space: normal;
-  }
+/* Keep the hint clear of the floating zoom control */
+.viewer-hint {
+  left: 12px;
+  transform: none;
+  max-width: calc(100% - 230px);
+  white-space: normal;
 }
 
 /* Brand mark */
@@ -1489,26 +1475,12 @@ button.danger {
   color: var(--text);
 }
 
-.sheet-rail {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 4px;
-  overflow: hidden;
-}
-
 .rail-sheet {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
   font-weight: 700;
   font-size: 12px;
   white-space: nowrap;
-}
-
-.rail-count {
-  font-size: 11px;
-  color: var(--muted);
 }
 
 /* Side panel: fold button on top, rail when folded */
@@ -1549,16 +1521,6 @@ button.danger {
 
 .project-name:hover .pencil {
   opacity: 1;
-}
-
-/* Keep the desktop toolbar on one row: name capped, slightly tighter spacing. */
-@media (min-width: 1441px) {
-  .toolbar {
-    gap: 8px;
-  }
-  .project-name {
-    max-width: 200px;
-  }
 }
 
 /* Keyboard shortcut cheat sheet */
@@ -1629,20 +1591,6 @@ kbd {
   text-align: center;
 }
 
-/* Shortcut letters on toolbar buttons: a quiet outline in the button's own text color,
-   so they read on a plain button and on the orange selected one alike. */
-.toolbar button kbd {
-  min-width: 0;
-  margin: 0 0 0 2px;
-  padding: 0 4px;
-  border-color: currentColor;
-  border-bottom-width: 1px;
-  background: transparent;
-  color: inherit;
-  font-size: 11px;
-  opacity: 0.8;
-}
-
 .shortcuts-button {
   font-weight: 700;
 }
@@ -1679,7 +1627,6 @@ kbd {
 
 /* Feedback link: start-screen toolbar (in a project it's an icon next to ?) */
 .toolbar-feedback {
-  margin-left: auto;
   text-decoration: none;
   color: var(--muted);
 }
@@ -1755,4 +1702,159 @@ a.icon-tool {
 .crash-screen pre {
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+/* Left tool rail: Sheets, the tools, undo/redo. Icon over a short label. */
+.tool-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 6px 4px;
+  border-right: 1px solid var(--border);
+  background: var(--panel);
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.rail-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rail-button {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 4px 2px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.rail-button:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.rail-button.active,
+.rail-button.active:hover:not(:disabled) {
+  background: var(--accent);
+  color: white;
+}
+
+/* Sheets: shaded while the list is open (a panel toggle, not a tool) */
+.rail-button.rail-sheets.open {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.rail-label {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.rail-current {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.rail-divider {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--border);
+  flex: none;
+}
+
+.rail-history {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.rail-button.rail-small {
+  min-height: 36px;
+}
+
+/* Right panel: context on top, summary tabs below. Each part scrolls on its own; the tabs keep
+   at least ~200px even under the tall symbol palette. */
+.side-context {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.side-tabs {
+  flex: 1 1 240px;
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border-strong);
+}
+
+.side-tab-list {
+  display: flex;
+  flex: none;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.side-tab-list button {
+  flex: 1;
+  justify-content: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 4px 2px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.side-tab-list button:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.side-tab-list button.selected {
+  border-bottom-color: var(--accent);
+  background: var(--panel);
+  color: var(--text);
+}
+
+.side-tab-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--border);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.side-tab-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* The tab already names the list. */
+.side-tab-body > .panel > .panel-title:first-child {
+  display: none;
+}
+
+.side-tab-body > .panel {
+  border-bottom: none;
 }
