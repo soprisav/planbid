@@ -3,9 +3,11 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { ErrorBoundary } from './app/ErrorBoundary';
+import { startTheme } from './app/theme';
 import { startAutosave } from './persistence/autosave';
 import './styles.css';
 
+startTheme();
 startAutosave();
 
 // Development only (or a build with VITE_PERF_HOOK=1; never the deployed app): lets test scripts reach the stores,

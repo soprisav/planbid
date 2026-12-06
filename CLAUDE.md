@@ -202,6 +202,11 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
         zoom floats bottom-right of the drawing. Right panel (`panels/SidePanel.tsx`): on top
         the selection or the tool's options (Scale when nothing applies), below it summary tabs
         Counts / Cables / Measure / Checks; picking a tool brings its tab forward.
+  - [x] Dark mode: top-bar button cycles Auto (system) → Light → Dark; a browser preference
+        (`app/theme.ts`, plus an inline script in index.html so there's no white flash). Sets
+        `<html data-theme>`; styles.css has one dark block of the same color variables. Use
+        variables, never raw colors, in new CSS. The plan sheet, thumbnails and symbol icons
+        stay on white paper (`.symbol-icon` gets a white chip in dark).
 
 v2+: catalog/price list import, symbol→product mapping, labor rules → BOM, D-Tools-friendly
 export, I/O diagrams and system schematics (signal flow), custom symbol uploads, shareable library packs, optional privacy-respecting sync.

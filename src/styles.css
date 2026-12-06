@@ -11,6 +11,21 @@
   --accent-soft: #fbeee4;
   --danger: #c92a2a;
   --viewer-bg: #8a919c;
+  /* Brand orange as text/links (a lighter orange in dark mode, so it reads on charcoal). */
+  --accent-text: #bf5700;
+  --hover-border: #b5bcc6;
+  /* A second, slightly recessed surface (thumbnail wells, table row lines). */
+  --surface-2: #eef0f3;
+  /* The selected item's details panel. */
+  --panel-tint: #fffaf5;
+  --danger-soft: #fff5f5;
+  /* "Set the scale" banner. */
+  --warn-bg: #fff8e6;
+  --warn-border: #f0c36d;
+  /* Floating controls over the drawing (zoom, draft actions) and page overlays. */
+  --float: rgb(255 255 255 / 0.95);
+  --overlay: rgb(244 245 247 / 0.8);
+  --drop: rgb(230 240 251 / 0.9);
   --radius: 6px;
   --toolbar-h: 48px;
   font-family:
@@ -21,7 +36,37 @@
     sans-serif;
   font-size: 14px;
   color: var(--text);
+  color-scheme: light;
   -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * Dark mode: the app's chrome turns charcoal; the plan sheet, thumbnails and symbol icons stay
+ * on white paper, because drawings, device colors and the PDF all assume white paper.
+ * app/theme.ts (and a tiny script in index.html, so there's no white flash) sets data-theme to
+ * light or dark: the user's choice, or the system setting on Auto.
+ */
+:root[data-theme='dark'] {
+  --bg: #1b1f24;
+  --panel: #22272e;
+  --border: #373e47;
+  --border-strong: #768390;
+  --text: #e1e6ec;
+  --muted: #9ba6b2;
+  --accent-soft: #3b2a1e;
+  --accent-text: #f0883e;
+  --danger: #ff7b72;
+  --viewer-bg: #15181c;
+  --hover-border: #545d68;
+  --surface-2: #2d333b;
+  --panel-tint: #262b32;
+  --danger-soft: #3b2023;
+  --warn-bg: #3a3120;
+  --warn-border: #8a6d2b;
+  --float: rgb(34 39 46 / 0.95);
+  --overlay: rgb(27 31 36 / 0.8);
+  --drop: rgb(28 50 77 / 0.9);
+  color-scheme: dark;
 }
 
 * {
@@ -64,7 +109,7 @@ select {
 
 button:hover:not(:disabled),
 .button:hover {
-  border-color: #b5bcc6;
+  border-color: var(--hover-border);
 }
 
 button:disabled {
@@ -84,7 +129,7 @@ button.active,
   background: none;
   padding: 0;
   min-height: 0;
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: underline;
 }
 
@@ -113,7 +158,7 @@ button.active,
   place-items: center;
   border: 3px dashed var(--accent);
   border-radius: 12px;
-  background: rgb(230 240 251 / 0.9);
+  background: var(--drop);
   font-size: 20px;
   font-weight: 600;
   pointer-events: none;
@@ -217,7 +262,7 @@ button.active,
 
 .thumb {
   width: 100%;
-  background: #eef0f3;
+  background: var(--surface-2);
   border: 1px solid var(--border);
 }
 
@@ -397,7 +442,7 @@ button.active,
 }
 
 .measure-list li.selected {
-  background: #fff0e6;
+  background: var(--accent-soft);
 }
 
 .measure-row {
@@ -466,7 +511,7 @@ button.active,
 }
 
 .banner.error {
-  background: #fff5f5;
+  background: var(--danger-soft);
   color: var(--danger);
 }
 
@@ -475,7 +520,7 @@ button.active,
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgb(244 245 247 / 0.8);
+  background: var(--overlay);
   font-size: 16px;
   font-weight: 600;
   z-index: 50;
@@ -560,7 +605,7 @@ button.active,
   gap: 6px;
   padding: 6px;
   border-radius: 10px;
-  background: rgb(255 255 255 / 0.95);
+  background: var(--float);
   box-shadow: 0 2px 12px rgb(0 0 0 / 0.25);
 }
 
@@ -908,7 +953,7 @@ button.danger {
 }
 
 .device-panel {
-  background: #fffaf5;
+  background: var(--panel-tint);
 }
 
 .device-heading {
@@ -1004,7 +1049,7 @@ button.danger {
 .markup-kinds button.active {
   border-color: var(--accent);
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .swatches {
@@ -1019,7 +1064,7 @@ button.danger {
   min-height: 0;
   padding: 0;
   border-radius: 50%;
-  border: 2px solid white;
+  border: 2px solid var(--panel);
   box-shadow: 0 0 0 1px var(--border);
 }
 
@@ -1152,7 +1197,7 @@ button.danger {
 }
 
 .symbol-button.active .symbol-label {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
 }
 
@@ -1251,7 +1296,7 @@ button.danger {
 
 .report-table td {
   padding: 5px 8px;
-  border-bottom: 1px solid #eef0f3;
+  border-bottom: 1px solid var(--surface-2);
   vertical-align: middle;
 }
 
@@ -1389,7 +1434,7 @@ button.danger {
   gap: 2px;
   padding: 4px;
   border-radius: 10px;
-  background: rgb(255 255 255 / 0.95);
+  background: var(--float);
   box-shadow: 0 2px 10px rgb(0 0 0 / 0.25);
 }
 
@@ -1448,8 +1493,8 @@ button.danger {
   max-width: calc(100% - 24px);
   padding: 8px 10px 8px 14px;
   border-radius: 10px;
-  background: #fff8e6;
-  border: 1px solid #f0c36d;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
   box-shadow: 0 2px 10px rgb(0 0 0 / 0.15);
   font-size: 13px;
 }
@@ -1632,14 +1677,14 @@ kbd {
 }
 .toolbar-feedback:hover,
 a.icon-tool:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 a.icon-tool {
   color: inherit;
   text-decoration: none;
 }
 .start-feedback a {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* Backup reminder: a floating card, so the drawing doesn't jump */
@@ -1765,7 +1810,7 @@ a.icon-tool {
   white-space: nowrap;
   font-size: 10px;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .rail-divider {
@@ -1985,4 +2030,13 @@ a.icon-tool {
   justify-content: center;
   min-height: 30px;
   font-size: 12px;
+}
+
+/* Symbols are drawn for white paper: in the panels they sit on a white chip, so the red
+   electrical line symbols read in dark mode too. */
+.symbol-icon {
+  border-radius: 4px;
+}
+:root[data-theme='dark'] .symbol-icon {
+  background: white;
 }

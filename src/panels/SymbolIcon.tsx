@@ -91,6 +91,7 @@ export function SymbolIcon({
   );
   return (
     <svg
+      className="symbol-icon"
       width={size}
       height={size}
       viewBox={`${cx - side / 2 - pad} ${cy - side / 2 - pad} ${side + pad * 2} ${side + pad * 2}`}
