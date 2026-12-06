@@ -129,7 +129,11 @@ export function commitTextEdit(): void {
 export function markupHint(kind: MarkupKind, draftLength: number, touch: boolean): string {
   const click = touch ? 'Tap' : 'Click';
   const shift = touch ? '' : ' · Shift for straight lines';
-  const square = touch ? '' : ' · Shift for a square';
+  const square = touch
+    ? ''
+    : kind === 'ellipse'
+      ? ' · Shift for a circle'
+      : ' · Shift for a square';
   switch (kind) {
     case 'text':
       return `${click} where the text goes, then type · Enter to finish`;

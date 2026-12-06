@@ -22,7 +22,7 @@ export type { Point, Rect, SheetTag };
 export type Id = string;
 export type Trade = 'av' | 'electrical' | 'custom';
 
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 export interface Project {
   schemaVersion: typeof SCHEMA_VERSION;
@@ -197,7 +197,7 @@ export type ArrowHeads = 'end' | 'both' | 'none';
  */
 export type Markup = { id: Id; sheetId: Id; style: MarkupStyle } & (
   | { kind: 'line' | 'arrow'; points: [Point, Point] }
-  | { kind: 'rect' | 'cloud' | 'highlight'; rect: Rect }
+  | { kind: 'rect' | 'ellipse' | 'cloud' | 'highlight'; rect: Rect }
   | { kind: 'text'; position: Point; text: string; fontSize: number }
   /** A note in a white box with a leader arrow to `tip`. `position` is the text's top-left. */
   | { kind: 'callout'; tip: Point; position: Point; text: string; fontSize: number }

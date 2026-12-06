@@ -5,7 +5,7 @@
  */
 
 import { memo } from 'react';
-import { Arrow, Circle, Group, Line, Path, Rect, Text } from 'react-konva';
+import { Arrow, Circle, Ellipse, Group, Line, Path, Rect, Text } from 'react-konva';
 import { cloudArcSize, cloudPath, TEXT_LINE_HEIGHT } from '../core/shapes';
 import {
   arrowHeadLength,
@@ -110,6 +110,22 @@ export function MarkupShape({
           fill={fillColor}
           lineCap={cap}
           lineJoin={cap}
+          opacity={opacity}
+          dash={dash}
+        />
+      );
+      break;
+    case 'ellipse':
+      shape = (
+        <Ellipse
+          x={m.rect.x + m.rect.w / 2}
+          y={m.rect.y + m.rect.h / 2}
+          radiusX={m.rect.w / 2}
+          radiusY={m.rect.h / 2}
+          stroke={stroke}
+          strokeWidth={strokeWidth}
+          fill={fillColor}
+          lineCap={cap}
           opacity={opacity}
           dash={dash}
         />

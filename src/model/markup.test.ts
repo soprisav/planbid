@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ellipseEdgeDistance,
   calloutLeaderStart,
   createCallout,
   applyStylePatch,
@@ -241,5 +242,30 @@ describe('callouts', () => {
     expect(c.style).toMatchObject({ bold: true, strokeWidth: 2, dash: 'dashed' });
     expect(c.style.fill).toBeUndefined();
     expect(c.style.boxed).toBeUndefined();
+  });
+});
+
+describe('ellipses', () => {
+  const oval = createTwoPointMarkup('ellipse', 's1', { x: 0, y: 0 }, { x: 200, y: 100 }, red);
+  const r = { x: 0, y: 0, w: 200, h: 100 };
+
+  it('measures distance to the curved edge', () => {
+    expect(ellipseEdgeDistance(r, { x: 200, y: 50 }).distance).toBeCloseTo(0); // right end
+    expect(ellipseEdgeDistance(r, { x: 100, y: 0 }).distance).toBeCloseTo(0); // top
+    expect(ellipseEdgeDistance(r, { x: 100, y: 50 }).inside).toBe(true);
+    // The box corner is well outside the curve.
+    expect(ellipseEdgeDistance(r, { x: 0, y: 0 }).distance).toBeGreaterThan(20);
+  });
+
+  it('is picked on its outline, or anywhere inside when filled', () => {
+    expect(hitMarkup(oval, { x: 199, y: 50 }, 2)).toBe(true);
+    expect(hitMarkup(oval, { x: 100, y: 50 }, 2)).toBe(false);
+    expect(hitMarkup(oval, { x: 2, y: 2 }, 2)).toBe(false); // box corner, not the curve
+    expect(hitMarkup(applyStylePatch(oval, { fill: '#fff' }), { x: 100, y: 50 }, 2)).toBe(true);
+  });
+
+  it('becomes a circle with Shift', () => {
+    const end = constrainMarkupEnd('ellipse', { x: 0, y: 0 }, { x: 100, y: 40 }, true);
+    expect(Math.abs(end.x)).toBeCloseTo(Math.abs(end.y));
   });
 });

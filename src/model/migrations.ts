@@ -63,6 +63,8 @@ const STEPS: Record<number, (p: Raw) => Raw> = {
   // v5 → v6: callout markups. Nothing to convert; the bump keeps an older PlanBid from
   // opening a file with a kind of markup it can't draw.
   5: (p) => ({ ...p, schemaVersion: 6 }),
+  // v6 → v7: ellipse markups (stored like boxes). Nothing to convert.
+  6: (p) => ({ ...p, schemaVersion: 7 }),
 };
 
 const EMPTY = { mount: '', tech: '', ref: '', tech2: '' };

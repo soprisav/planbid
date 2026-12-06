@@ -31,6 +31,7 @@ const KINDS: { kind: MarkupKind; key?: string; icon: React.ReactNode }[] = [
   { kind: 'arrow', icon: <path d="M4 20 19 5M11 5h8v8" /> },
   { kind: 'line', icon: <path d="M4 20 20 4" /> },
   { kind: 'rect', icon: <rect x="4" y="6" width="16" height="12" /> },
+  { kind: 'ellipse', icon: <ellipse cx="12" cy="12" rx="8.5" ry="6" /> },
   { kind: 'text', key: 'T', icon: <path d="M5 6V4h14v2M12 4v16M9 20h6" /> },
   {
     kind: 'highlight',

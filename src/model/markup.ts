@@ -23,6 +23,7 @@ export const MARKUP_LABEL: Record<MarkupKind, string> = {
   arrow: 'Arrow',
   line: 'Line',
   rect: 'Box',
+  ellipse: 'Ellipse',
   text: 'Text',
   highlight: 'Highlight',
   callout: 'Callout',
@@ -42,8 +43,8 @@ type TextMarkup = Extract<Markup, { kind: 'text' | 'callout' }>;
 type Callout = Extract<Markup, { kind: 'callout' }>;
 
 /** Kinds stored as a rectangle. */
-export function isRectKind(kind: MarkupKind): kind is 'rect' | 'cloud' | 'highlight' {
-  return kind === 'rect' || kind === 'cloud' || kind === 'highlight';
+export function isRectKind(kind: MarkupKind): kind is 'rect' | 'ellipse' | 'cloud' | 'highlight' {
+  return kind === 'rect' || kind === 'ellipse' || kind === 'cloud' || kind === 'highlight';
 }
 
 /** Highlights are see-through so the drawing shows through. */
@@ -66,15 +67,36 @@ export function markupStyle(
 /** Kinds drawn with a line that can be thick, thin, dashed or dotted. */
 export function isLinedKind(
   kind: MarkupKind,
-): kind is 'line' | 'arrow' | 'rect' | 'cloud' | 'callout' {
+): kind is 'line' | 'arrow' | 'rect' | 'ellipse' | 'cloud' | 'callout' {
   return (
-    kind === 'line' || kind === 'arrow' || kind === 'rect' || kind === 'cloud' || kind === 'callout'
+    kind === 'line' ||
+    kind === 'arrow' ||
+    kind === 'rect' ||
+    kind === 'ellipse' ||
+    kind === 'cloud' ||
+    kind === 'callout'
   );
 }
 
 /** Kinds that can be filled. */
-export function isFillableKind(kind: MarkupKind): kind is 'rect' | 'cloud' {
-  return kind === 'rect' || kind === 'cloud';
+export function isFillableKind(kind: MarkupKind): kind is 'rect' | 'ellipse' | 'cloud' {
+  return kind === 'rect' || kind === 'ellipse' || kind === 'cloud';
+}
+
+/**
+ * About how far `p` is from the edge of the ellipse inscribed in `r` (measured along the line
+ * from the center, which is close enough for picking), and whether it's inside.
+ */
+export function ellipseEdgeDistance(r: Rect, p: Point): { distance: number; inside: boolean } {
+  const rx = r.w / 2;
+  const ry = r.h / 2;
+  const dx = p.x - (r.x + rx);
+  const dy = p.y - (r.y + ry);
+  const fromCenter = Math.hypot(dx, dy);
+  if (rx <= 0 || ry <= 0) return { distance: fromCenter, inside: false };
+  const d = Math.hypot(dx / rx, dy / ry); // 1 on the edge
+  if (d === 0) return { distance: Math.min(rx, ry), inside: true };
+  return { distance: fromCenter * Math.abs(1 - 1 / d), inside: d <= 1 };
 }
 
 /**
@@ -317,6 +339,7 @@ export function markupHandles(m: Markup): Point[] {
     case 'arrow':
       return m.points;
     case 'rect':
+    case 'ellipse':
     case 'cloud':
     case 'highlight':
       return rectCorners(m.rect);
@@ -336,7 +359,7 @@ export function textMarkupBounds(m: TextMarkup): Rect {
 }
 
 /**
- * Whether `p` touches the markup. Lines, boxes and clouds are picked by their
+ * Whether `p` touches the markup. Lines, boxes, ellipses and clouds are picked by their
  * outline (so a cloud around a room doesn't swallow clicks inside it);
  * highlights and text by their whole area.
  */
@@ -348,6 +371,11 @@ export function hitMarkup(m: Markup, p: Point, tolerance: number): boolean {
     case 'rect':
       if (m.style.fill && pointInRect(p, m.rect, tolerance)) return true;
       return distanceToRectEdge(p, m.rect) <= tolerance + m.style.strokeWidth / 2;
+    case 'ellipse': {
+      const e = ellipseEdgeDistance(m.rect, p);
+      if (m.style.fill && e.inside) return true;
+      return e.distance <= tolerance + m.style.strokeWidth / 2;
+    }
     case 'cloud':
       if (m.style.fill && pointInRect(p, m.rect, tolerance)) return true;
       // Bumps reach out about half an arc beyond the rectangle.
@@ -388,6 +416,7 @@ export function translateMarkup(m: Markup, dx: number, dy: number): Markup {
     case 'arrow':
       return { ...m, points: [mv(m.points[0]), mv(m.points[1])] };
     case 'rect':
+    case 'ellipse':
     case 'cloud':
     case 'highlight':
       return { ...m, rect: { ...m.rect, x: m.rect.x + dx, y: m.rect.y + dy } };
@@ -419,6 +448,7 @@ export function reshapeMarkup(m: Markup, index: number, p: Point, fixed: Point):
         points: index === 0 ? [{ ...p }, { ...fixed }] : [{ ...fixed }, { ...p }],
       };
     case 'rect':
+    case 'ellipse':
     case 'cloud':
     case 'highlight':
       return { ...m, rect: rectFromCorners(fixed, p) };

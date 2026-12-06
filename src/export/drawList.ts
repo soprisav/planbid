@@ -167,8 +167,16 @@ export function polySegs(points: readonly Point[], closed: boolean): PathSeg[] {
 }
 
 export function circleSegs(c: Point, r: number): PathSeg[] {
+  return ellipseSegs({ x: c.x - r, y: c.y - r, w: 2 * r, h: 2 * r });
+}
+
+/** The ellipse inscribed in `r`, as two half arcs (turned into curves). */
+export function ellipseSegs(r: Rect): PathSeg[] {
+  const rx = r.w / 2;
+  const ry = r.h / 2;
+  const cy = r.y + ry;
   return parseSvgPath(
-    `M${c.x - r} ${c.y} A${r} ${r} 0 1 0 ${c.x + r} ${c.y} A${r} ${r} 0 1 0 ${c.x - r} ${c.y} Z`,
+    `M${r.x} ${cy} A${rx} ${ry} 0 1 0 ${r.x + r.w} ${cy} A${rx} ${ry} 0 1 0 ${r.x} ${cy} Z`,
   );
 }
 
@@ -269,6 +277,8 @@ export function markupOps(m: Markup): DrawOp[] {
     }
     case 'rect':
       return filledOutline(rectSegs(m.rect), false);
+    case 'ellipse':
+      return filledOutline(ellipseSegs(m.rect), true);
     case 'cloud':
       return filledOutline(parseSvgPath(cloudPath(m.rect, cloudArcSize(strokeWidth))), true);
     case 'highlight':

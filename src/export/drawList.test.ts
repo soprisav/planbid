@@ -204,6 +204,25 @@ describe('markup styles in the PDF', () => {
   });
 });
 
+describe('ellipses in the PDF', () => {
+  it('draws a filled ellipse as curves through the middle of each side', () => {
+    const m: Markup = {
+      id: 'm',
+      sheetId: 's1',
+      kind: 'ellipse',
+      style: { stroke: '#e03131', strokeWidth: 1, opacity: 1, fill: '#1971c2' },
+      rect: { x: 0, y: 0, w: 200, h: 100 },
+    };
+    const [fill, outline] = markupOps(m);
+    if (fill.kind !== 'path' || outline.kind !== 'path') throw new Error('expected paths');
+    expect(fill.fill).toBe('#1971c2');
+    expect(outline.segs[0]).toEqual({ op: 'M', to: { x: 0, y: 50 } });
+    expect(outline.segs.some((s) => s.op === 'C')).toBe(true);
+    const ends = outline.segs.flatMap((s) => (s.op === 'C' ? [s.to] : []));
+    expect(ends.some((p) => Math.abs(p.x - 200) < 1e-6 && Math.abs(p.y - 50) < 1e-6)).toBe(true);
+  });
+});
+
 describe('callouts in the PDF', () => {
   it('draws the leader to the tip, a white box, then the text', () => {
     const m: Markup = {
