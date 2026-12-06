@@ -19,8 +19,8 @@ import { formatFeetRoundedUp, cableFootage } from '../core/cable';
 import { CableLine, CableShapes } from './CableShapes';
 import { COLORS } from './colors';
 import { DeviceShapes } from './DeviceShapes';
-import { BlockShapes, SchematicFrame } from './SchematicShapes';
-import { isSchematic } from '../model/schematic';
+import { BlockShapes, ConnectionShapes, SchematicFrame } from './SchematicShapes';
+import { blockRect, isSchematic } from '../model/schematic';
 import { MarkupShape, MarkupShapes } from './MarkupShapes';
 
 interface Props {
@@ -46,6 +46,8 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
   const cableRuns = useProjectStore((s) => s.project?.cableRuns);
   const cableTypes = useProjectStore((s) => s.project?.cableTypes);
   const blocks = useProjectStore((s) => s.project?.schematicBlocks);
+  const connections = useProjectStore((s) => s.project?.connections);
+  const connectFromId = useUiStore((s) => s.connectFromId);
   const sheets = useProjectStore((s) => s.project?.sheets);
   const projectName = useProjectStore((s) => s.project?.name ?? '');
   const settings = useProjectStore((s) => s.project?.settings);
@@ -69,6 +71,7 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
   const runsOnSheet = useOnSheet(cableRuns, sheet.id);
   const devicesOnSheet = useOnSheet(devices, sheet.id);
   const blocksOnSheet = useOnSheet(blocks, sheet.id);
+  const connectionsOnSheet = useOnSheet(connections, sheet.id);
   const schematic = isSchematic(sheet);
   const k = 1 / view.zoom; // converts screen pixels to sheet points
   const value = (kind: MeasurementKind, points: Point[]) =>
@@ -76,7 +79,44 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
 
   // The shape being drawn, plus a rubber band to the cursor.
   let preview: React.ReactNode = null;
-  if (tool === 'cable' && draft.length > 0) {
+  const connectFrom = blocksOnSheet.find((b) => b.id === connectFromId);
+  if (tool === 'cable' && schematic) {
+    // Connecting: the box it starts from is outlined; a dashed line follows the pointer.
+    const type = activeCableType();
+    const color = type?.color ?? COLORS.measure;
+    if (connectFrom) {
+      const r = blockRect(connectFrom);
+      preview = (
+        <>
+          <Line
+            points={[
+              r.x - 3,
+              r.y - 3,
+              r.x + r.w + 3,
+              r.y - 3,
+              r.x + r.w + 3,
+              r.y + r.h + 3,
+              r.x - 3,
+              r.y + r.h + 3,
+            ]}
+            closed
+            stroke={color}
+            strokeWidth={2}
+            strokeScaleEnabled={false}
+          />
+          {cursor && (
+            <Line
+              points={[connectFrom.position.x, connectFrom.position.y, cursor.x, cursor.y]}
+              stroke={color}
+              strokeWidth={2}
+              strokeScaleEnabled={false}
+              dash={[6 * k, 4 * k]}
+            />
+          )}
+        </>
+      );
+    }
+  } else if (tool === 'cable' && draft.length > 0) {
     const type = activeCableType();
     const points = cursor ? [...draft, constrainPoint(cursor, shiftHeld)] : draft;
     // Running total as you draw, with the default allowances.
@@ -175,6 +215,14 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
             zoom={view.zoom}
             selectedIds={selectedIds}
           />
+          {schematic && (
+            <ConnectionShapes
+              connections={connectionsOnSheet}
+              blocks={blocksOnSheet}
+              cableTypes={cableTypes ?? NONE}
+              selectedIds={selectedIds}
+            />
+          )}
           {schematic ? (
             // Head-end gear lives on this page as devices, but is drawn only as its boxes.
             <BlockShapes

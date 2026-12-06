@@ -138,7 +138,7 @@ function finishCable(): boolean {
     ui.activeSheetId,
     type,
     points,
-    nextCableLabel(type, project.cableRuns),
+    nextCableLabel(type, [...project.cableRuns, ...project.connections]),
     project.settings,
     // The run belongs to the room of the device it starts from (not the Symbols panel's room).
     { ...ends, room: runRoom(project.devices, ends) },
@@ -160,6 +160,11 @@ function commit(sheetId: string, kind: MeasurementKind, points: Point[]) {
   const m = createMeasurement(sheetId, kind, points);
   useProjectStore.getState().addMeasurement(m);
   useUiStore.getState().select(m.id);
+}
+
+function onSchematicPage(): boolean {
+  const p = useProjectStore.getState().project;
+  return isSchematic(p?.sheets.find((s) => s.id === useUiStore.getState().activeSheetId));
 }
 
 function symbolHint(click: string, touch: boolean): string {
@@ -203,6 +208,11 @@ export function toolHint(tool: ToolId, draftLength: number, touch: boolean): str
     case 'cable': {
       const type = activeCableType();
       if (!type) return 'Add a cable type in the panel on the right';
+      if (onSchematicPage()) {
+        return useUiStore.getState().connectFromId
+          ? `${click} the box the ${type.name} goes to · Esc to cancel`
+          : `${click} the box the ${type.name} comes from`;
+      }
       return draftLength === 0
         ? `${click} a device or the start of the ${type.name} run`
         : `${click} each turn${shift} · ${click.toLowerCase()} a device to end there · ${touch ? 'Finish' : 'Enter'} to end anywhere`;

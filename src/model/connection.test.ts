@@ -1,0 +1,235 @@
+import { describe, expect, it } from 'vitest';
+import { connectionOps, sheetOps, type DrawOp, type MeasureText } from '../export/drawList';
+import { getSymbol } from '../symbols/library';
+import { nextCableLabel } from './cable';
+import {
+  connectionLabelPoint,
+  offsetThrough,
+  pickConnection,
+  routeConnections,
+} from './connection';
+import { createProject, createSchematicSheet } from './factories';
+import { migrateProject } from './migrations';
+import { connectionList, filterConnections, NO_FILTER } from './report';
+import { BLOCK, reconcileSchematic } from './schematic';
+import { copyItems, NO_ITEMS } from './selection';
+import type { Connection, Device, Project, SchematicBlock } from './types';
+
+const measure: MeasureText = (t, size) => t.length * size * 0.5;
+const W = BLOCK.width;
+const H = BLOCK.height;
+
+function block(id: string, x: number, y: number, deviceId = id): SchematicBlock {
+  return { id, sheetId: 'S', deviceId, position: { x, y } };
+}
+
+function conn(id: string, from: string, to: string, over: Partial<Connection> = {}): Connection {
+  return {
+    id,
+    sheetId: 'S',
+    fromBlockId: from,
+    toBlockId: to,
+    cableTypeId: 'hdmi',
+    label: 'V-001',
+    notes: '',
+    ...over,
+  };
+}
+
+describe('routeConnections', () => {
+  it('runs straight between boxes side by side at the same height', () => {
+    const r = routeConnections([conn('c', 'a', 'b')], [block('a', 100, 100), block('b', 400, 100)]);
+    expect(r.get('c')).toEqual([
+      { x: 100 + W / 2, y: 100 },
+      { x: 400 - W / 2, y: 100 },
+    ]);
+  });
+
+  it('elbows between boxes at different heights, turning halfway', () => {
+    const r = routeConnections([conn('c', 'a', 'b')], [block('a', 100, 100), block('b', 400, 300)]);
+    const s = 100 + W / 2;
+    const e = 400 - W / 2;
+    const mid = (s + e) / 2;
+    expect(r.get('c')).toEqual([
+      { x: s, y: 100 },
+      { x: mid, y: 100 },
+      { x: mid, y: 300 },
+      { x: e, y: 300 },
+    ]);
+  });
+
+  it('leaves through the bottom when boxes are stacked', () => {
+    const r = routeConnections([conn('c', 'a', 'b')], [block('a', 100, 100), block('b', 120, 300)]);
+    const path = r.get('c')!;
+    expect(path[0]).toEqual({ x: 100, y: 100 + H / 2 });
+    expect(path[path.length - 1]).toEqual({ x: 120, y: 300 - H / 2 });
+  });
+
+  it('spreads lines on the same side, ordered by where they go, so they do not cross', () => {
+    const blocks = [block('src', 100, 300), block('up', 400, 100), block('down', 400, 500)];
+    const r = routeConnections([conn('d', 'src', 'down'), conn('u', 'src', 'up')], blocks);
+    const top = 300 - H / 2;
+    expect(r.get('u')![0].y).toBeCloseTo(top + H / 3);
+    expect(r.get('d')![0].y).toBeCloseTo(top + (2 * H) / 3);
+  });
+
+  it('skips lines whose box is missing, and moves the middle leg by the offset', () => {
+    const blocks = [block('a', 100, 100), block('b', 400, 300)];
+    const r = routeConnections(
+      [conn('x', 'a', 'gone'), conn('c', 'a', 'b', { offset: 20 })],
+      blocks,
+    );
+    expect(r.has('x')).toBe(false);
+    const mid = (100 + W / 2 + 400 - W / 2) / 2 + 20;
+    expect(r.get('c')![1].x).toBeCloseTo(mid);
+  });
+
+  it('keeps the middle leg clear of the boxes however far it is dragged', () => {
+    const blocks = [block('a', 100, 100), block('b', 400, 300)];
+    const r = routeConnections([conn('c', 'a', 'b', { offset: -1000 })], blocks);
+    expect(r.get('c')![1].x).toBeGreaterThan(100 + W / 2);
+  });
+});
+
+describe('picking and dragging lines', () => {
+  const blocks = [block('a', 100, 100), block('b', 400, 300)];
+  const c = conn('c', 'a', 'b');
+  const routes = routeConnections([c], blocks);
+  const path = routes.get('c')!;
+
+  it('picks a line near the pointer', () => {
+    expect(pickConnection([c], routes, { x: path[1].x + 2, y: 200 }, 3)?.id).toBe('c');
+    expect(pickConnection([c], routes, { x: path[1].x + 10, y: 200 }, 3)).toBeNull();
+  });
+
+  it('turns a drag of the middle leg into an offset', () => {
+    expect(offsetThrough(path, { x: path[1].x + 25, y: 200 })).toBeCloseTo(25);
+    expect(offsetThrough(path.slice(0, 2), { x: 0, y: 0 })).toBeNull();
+  });
+
+  it('puts the label in the middle of the middle leg', () => {
+    expect(connectionLabelPoint(path)).toEqual({ x: path[1].x, y: 200 });
+  });
+});
+
+function project(): Project {
+  const p = createProject('House');
+  p.sheets = [{ ...createSchematicSheet('Video'), id: 'S' }];
+  const dev = (id: string, tag: string, symbolId: string, room: string | null): Device => ({
+    id,
+    symbolId,
+    trade: 'av',
+    sheetId: 'S',
+    position: { x: 0, y: 0 },
+    rotation: 0,
+    tag,
+    attrs: { mount: '', tech: '', ref: '', tech2: '' },
+    room,
+    system: null,
+    productRef: null,
+    manufacturer: null,
+    model: null,
+    quantity: 1,
+    laborHours: null,
+    notes: '',
+    custom: {},
+  });
+  p.devices = [
+    dev('stb', 'STB-01', 'headend.cable-box', 'Rack'),
+    dev('tv', 'TV-01', 'av.display', 'Den'),
+  ];
+  p.schematicBlocks = [block('a', 100, 100, 'stb'), block('b', 400, 300, 'tv')];
+  p.cableTypes = [
+    { id: 'hdmi', name: 'HDMI', labelPrefix: 'V', color: '#0c8599', productRef: null },
+  ];
+  p.connections = [conn('c', 'a', 'b')];
+  return p;
+}
+
+describe('connections in the project', () => {
+  it('upgrade older projects with an empty list', () => {
+    const old = { ...createProject('Old'), schemaVersion: 12 } as Record<string, unknown>;
+    delete old.connections;
+    expect(migrateProject(old).connections).toEqual([]);
+  });
+
+  it('go with either of their boxes', () => {
+    const p = project();
+    const out = reconcileSchematic({ ...p, schematicBlocks: [p.schematicBlocks[0]] });
+    expect(out.connections).toEqual([]);
+  });
+
+  it('share label numbering with plan cable runs', () => {
+    const p = project();
+    expect(nextCableLabel(p.cableTypes[0], [...p.cableRuns, ...p.connections])).toBe('V-002');
+  });
+
+  it('are copied when both boxes are, with the next label', () => {
+    const p = project();
+    const out = copyItems(
+      { ...NO_ITEMS, blocks: p.schematicBlocks, connections: p.connections },
+      p,
+      'S',
+      { x: 0, y: 100 },
+      () => 'X',
+    );
+    expect(out.connections).toHaveLength(1);
+    expect(out.connections[0]).toMatchObject({
+      fromBlockId: out.blocks[0].id,
+      toBlockId: out.blocks[1].id,
+      label: 'V-002',
+    });
+    const alone = copyItems(
+      { ...NO_ITEMS, blocks: [p.schematicBlocks[0]], connections: p.connections },
+      p,
+      'S',
+      { x: 0, y: 100 },
+      () => 'X',
+    );
+    expect(alone.connections).toEqual([]);
+  });
+
+  it('list with both ends in the takeoff, and filter by either end’s room', () => {
+    const p = project();
+    const lookup = (id: string) => {
+      const s = getSymbol(id);
+      return s ? { def: s, techOptions: s.techOptions } : undefined;
+    };
+    const t = connectionList(p, p.connections, lookup);
+    expect(t.rows[0]).toEqual([
+      'V-001',
+      'HDMI',
+      'STB-01',
+      'Cable / satellite box',
+      'TV-01',
+      'Display / TV',
+      'Video',
+      '',
+    ]);
+    expect(filterConnections(p, { ...NO_FILTER, room: 'Den' })).toHaveLength(1);
+    expect(filterConnections(p, { ...NO_FILTER, room: 'Kitchen' })).toHaveLength(0);
+  });
+});
+
+describe('drawing connections', () => {
+  const texts = (ops: DrawOp[]) => ops.flatMap((o) => (o.kind === 'text' ? [o.text] : []));
+
+  it('draws the line, an arrowhead at the "to" end and the label', () => {
+    const path = [
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+    ];
+    const ops = connectionOps(path, { color: '#0c8599' }, 'V-001', measure);
+    expect(texts(ops)).toEqual(['V-001']);
+    const head = ops[1];
+    expect(head.kind === 'path' && head.fill).toBe('#0c8599');
+  });
+
+  it('draws lines under the boxes on a schematic page', () => {
+    const p = project();
+    const ops = sheetOps(p, p.sheets[0], getSymbol, measure);
+    const t = texts(ops);
+    expect(t.indexOf('V-001')).toBeGreaterThan(-1);
+    expect(t.indexOf('V-001')).toBeLessThan(t.indexOf('STB-01'));
+  });
+});

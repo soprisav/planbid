@@ -119,7 +119,8 @@ export function fitText(text: string, maxWidth: number, width: (t: string) => nu
  * (blocks, devices or a schematic page):
  * - blocks whose device or page is gone are dropped;
  * - head-end gear with no block left is deleted;
- * - head-end gear whose home page no longer shows it moves home to a page that does.
+ * - head-end gear whose home page no longer shows it moves home to a page that does;
+ * - connections lose nothing silently: one whose box is gone is removed.
  * Returns `p` itself when nothing needed fixing.
  */
 export function reconcileSchematic(p: Project): Project {
@@ -156,11 +157,18 @@ export function reconcileSchematic(p: Project): Project {
   }
 
   const blocksChanged = blocks.length !== p.schematicBlocks.length;
-  if (!blocksChanged && !devicesChanged) return p;
+  // Lines go with either of their boxes.
+  const blockIds = new Set(blocks.map((b) => b.id));
+  const connections = p.connections.filter(
+    (c) => blockIds.has(c.fromBlockId) && blockIds.has(c.toBlockId),
+  );
+  const connectionsChanged = connections.length !== p.connections.length;
+  if (!blocksChanged && !devicesChanged && !connectionsChanged) return p;
   return {
     ...p,
     devices,
     schematicBlocks: blocksChanged ? blocks : p.schematicBlocks,
+    connections: connectionsChanged ? connections : p.connections,
     // Runs never attach to head-end gear today, but stay safe if one did.
     cableRuns: gone.size
       ? p.cableRuns.map((r) =>

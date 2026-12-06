@@ -2265,3 +2265,8 @@ input[type='checkbox'] {
   flex-wrap: wrap;
   gap: 4px;
 }
+
+.connection-row {
+  gap: 8px;
+  text-align: left;
+}

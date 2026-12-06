@@ -238,7 +238,15 @@ the freehand pen, a one-finger or mouse drag draws (a second finger cancels the 
         note. Side panel (Devices tool): head-end toolbox + every device grouped by room/system; click
         then click the page, or drag in. Measure/Scale/Cable are hidden there. Screen and PDF draw
         from the same `blockOps`/`schematicFrameOps` (`viewer/SchematicShapes.tsx` renders DrawOps).
-  - [ ] **S2** Connections between boxes (signal types, labels, list + CSV)
+  - [x] **S2** Connections (schema v13): `project.connections` (fromBlockId → toBlockId, cableTypeId,
+        label, optional `offset`, notes). On schematic pages the Cable tool is "Connect" (W): click the
+        box the signal comes from, then where it goes (`handleConnectClick`; `connectFromId` in uiStore,
+        Esc cancels). Project cable types are the signal types; labels share the series with plan runs.
+        Routes are derived, never stored (`routeConnections` in `model/connection.ts`): right angles,
+        facing sides, spread per side; dragging the selected line's middle leg sets `offset`. Arrowhead
+        at the "to" end. Lines go with their boxes (`reconcileSchematic`); copy keeps a line only when
+        both boxes are copied. Side panel Cables tab lists the page's connections; Publish has a
+        Connections table + CSV (`connectionList` in `model/report.ts`). Screen and PDF use `connectionsOps`.
   - [ ] **S3** Named ports; later: suggest connections from plan cable runs (owner: wait on this)
 
 v2+: catalog/price list import, symbol→product mapping, labor rules → BOM, D-Tools-friendly

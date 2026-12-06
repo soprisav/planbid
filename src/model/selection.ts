@@ -12,6 +12,7 @@ import { translateMarkup } from './markup';
 import type {
   CableRun,
   CableType,
+  Connection,
   Device,
   Id,
   Markup,
@@ -28,6 +29,8 @@ export interface Items {
   measurements: Measurement[];
   /** Boxes on schematic pages. */
   blocks: SchematicBlock[];
+  /** Lines between boxes. */
+  connections: Connection[];
 }
 
 export const NO_ITEMS: Items = {
@@ -36,6 +39,7 @@ export const NO_ITEMS: Items = {
   cableRuns: [],
   measurements: [],
   blocks: [],
+  connections: [],
 };
 
 /** The project's items whose ids are in `ids` (unknown ids are skipped). */
@@ -47,6 +51,7 @@ export function itemsByIds(p: Project, ids: readonly Id[]): Items {
     cableRuns: p.cableRuns.filter((r) => set.has(r.id)),
     measurements: p.measurements.filter((m) => set.has(m.id)),
     blocks: p.schematicBlocks.filter((b) => set.has(b.id)),
+    connections: p.connections.filter((c) => set.has(c.id)),
   };
 }
 
@@ -56,7 +61,8 @@ export function itemCount(items: Items): number {
     items.markups.length +
     items.cableRuns.length +
     items.measurements.length +
-    items.blocks.length
+    items.blocks.length +
+    items.connections.length
   );
 }
 
@@ -67,6 +73,7 @@ export function itemIds(items: Items): Id[] {
     ...items.cableRuns.map((r) => r.id),
     ...items.measurements.map((m) => m.id),
     ...items.blocks.map((b) => b.id),
+    ...items.connections.map((c) => c.id),
   ];
 }
 
@@ -143,6 +150,8 @@ export function translateItems(
       points: m.points.map((q) => shift(q, dx, dy)),
     })),
     blocks: items.blocks.map((b) => ({ ...b, position: shift(b.position, dx, dy) })),
+    // Lines are routed from their boxes; nothing of theirs moves.
+    connections: items.connections,
   };
 }
 
@@ -155,7 +164,8 @@ export function translateItems(
  */
 export function copyItems(
   items: Items,
-  project: Pick<Project, 'devices' | 'cableRuns' | 'cableTypes'>,
+  project: Pick<Project, 'devices' | 'cableRuns' | 'cableTypes'> &
+    Partial<Pick<Project, 'connections'>>,
   sheetId: Id,
   offset: Point,
   prefixFor: (d: Device) => string,
@@ -171,7 +181,11 @@ export function copyItems(
     return copy;
   });
 
-  const runs: CableRun[] = [...project.cableRuns];
+  // Labels already used, by runs and connections alike.
+  const runs: { label: string; cableTypeId: Id }[] = [
+    ...project.cableRuns,
+    ...(project.connections ?? []),
+  ];
   const cableRuns = items.cableRuns.map((r) => {
     const copy: CableRun = {
       ...r,
@@ -202,18 +216,39 @@ export function copyItems(
       }
       deviceId = copy.id;
     }
-    return {
+    const copy = {
       ...b,
       id: newId(),
       sheetId,
       deviceId,
       position: shift(b.position, offset.x, offset.y),
     };
+    newIdFor.set(b.id, copy.id);
+    return copy;
   });
+
+  // A line comes along only when both of its boxes do.
+  const connections: Connection[] = [];
+  for (const c of items.connections) {
+    const from = newIdFor.get(c.fromBlockId);
+    const to = newIdFor.get(c.toBlockId);
+    if (!from || !to) continue;
+    const copy = {
+      ...c,
+      id: newId(),
+      sheetId,
+      fromBlockId: from,
+      toBlockId: to,
+      label: nextRunLabel(c, project.cableTypes, runs),
+    };
+    runs.push(copy);
+    connections.push(copy);
+  }
 
   return {
     devices,
     blocks,
+    connections,
     markups: items.markups.map((m) => ({ ...duplicateMarkup(m, offset), sheetId })),
     cableRuns,
     measurements: items.measurements.map((m) => ({
@@ -226,7 +261,11 @@ export function copyItems(
 }
 
 /** The next label in the run's own series (D-004 → the next D number). */
-function nextRunLabel(r: CableRun, types: readonly CableType[], runs: readonly CableRun[]): string {
+function nextRunLabel(
+  r: { label: string; cableTypeId: Id },
+  types: readonly CableType[],
+  runs: readonly { label: string }[],
+): string {
   const type = types.find((t) => t.id === r.cableTypeId);
   const prefix =
     /^([A-Z0-9]+)-\d+$/.exec(r.label)?.[1] ?? (type?.labelPrefix.trim().toUpperCase() || 'C');

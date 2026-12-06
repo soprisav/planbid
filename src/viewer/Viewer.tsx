@@ -41,6 +41,7 @@ import {
 } from '../model/markup';
 import { NO_ITEMS, type Items } from '../model/selection';
 import { isSchematic, pickBlock } from '../model/schematic';
+import { offsetThrough, pickConnection, routeConnections } from '../model/connection';
 import type { CableRun, Device, Markup, Measurement, SchematicBlock, Sheet } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { DRAWING_TOOLS, useUiStore } from '../store/uiStore';
@@ -65,8 +66,10 @@ import { OverlayLayer } from './OverlayLayer';
 import { PdfLayer } from './PdfLayer';
 import { PaperLayer } from './SchematicShapes';
 import {
+  connectionsOn,
   DRAG_DEVICE,
   DRAG_SYMBOL,
+  handleConnectClick,
   placeDeviceBlock,
   placeGear,
   placeOnSchematic,
@@ -132,6 +135,17 @@ type Gesture =
       threshold: number;
     }
   | { kind: 'pinch'; startView: View; startMid: Point; startDist: number }
+  /** Dragging a selected connection's middle leg sideways (its offset). */
+  | {
+      kind: 'connectionOffset';
+      pointerId: number;
+      start: Point;
+      connectionId: string;
+      /** Its path with no offset, which the drag measures from. */
+      base: Point[];
+      moved: boolean;
+      threshold: number;
+    }
   /** Drawing with the pen: every reported position, in sheet points. */
   | { kind: 'stroke'; pointerId: number; points: Point[] };
 
@@ -220,6 +234,7 @@ const COALESCED = new Set<Gesture['kind']>([
   'markupHandle',
   'device',
   'groupMove',
+  'connectionOffset',
 ]);
 
 export function Viewer({ sheet }: { sheet: Sheet }) {
@@ -234,6 +249,8 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
   useUiStore((s) => s.markupKind);
   useUiStore((s) => s.activeSymbolId);
   useUiStore((s) => s.placingDeviceId);
+  useUiStore((s) => s.connectFromId);
+  useUiStore((s) => s.activeCableTypeId);
   const [shiftHeld, setShiftHeld] = useState(false);
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -494,6 +511,20 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
         };
         return;
       }
+      // The selected connection's middle leg drags sideways, to untangle lines.
+      const leg = selectedConnectionLeg(screenToSheet(v, p), tol);
+      if (leg) {
+        gesture.current = {
+          kind: 'connectionOffset',
+          pointerId: e.pointerId,
+          start: p,
+          connectionId: leg.id,
+          base: leg.base,
+          moved: false,
+          threshold,
+        };
+        return;
+      }
       const device = pickDevice(devicesOn(sheet.id), screenToSheet(v, p), tol);
       if (device) {
         useUiStore.getState().select(device.id);
@@ -724,6 +755,20 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       useProjectStore.getState().moveDevice(g.deviceId, snapDevicePoint(to, e.altKey), true);
       return;
     }
+    if (g?.kind === 'connectionOffset' && g.pointerId === e.pointerId) {
+      if (!g.moved) {
+        if (Math.hypot(p.x - g.start.x, p.y - g.start.y) <= g.threshold) return;
+        g.moved = true;
+        useProjectStore.getState().checkpoint(); // the whole drag is one undo step
+      }
+      const offset = offsetThrough(g.base, screenToSheet(v, p));
+      if (offset !== null) {
+        useProjectStore
+          .getState()
+          .updateConnection(g.connectionId, { offset: Math.round(offset * 10) / 10 }, true);
+      }
+      return;
+    }
     if (g?.kind === 'groupMove' && g.pointerId === e.pointerId) {
       if (!g.moved) {
         if (Math.hypot(p.x - g.start.x, p.y - g.start.y) <= g.threshold) return;
@@ -773,6 +818,10 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       }
       return;
     }
+    if (g?.kind === 'connectionOffset' && g.pointerId === e.pointerId) {
+      gesture.current = null;
+      return;
+    }
     if ((g?.kind === 'device' || g?.kind === 'groupMove') && g.pointerId === e.pointerId) {
       gesture.current = null;
       // A group pressed but not dragged: a plain click picks just that one item.
@@ -808,6 +857,11 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
         handleMarkupClick(sheetPt, e.shiftKey, tol * 1.5);
         return;
       }
+      if (tool === 'cable' && isSchematic(sheet)) {
+        const id = handleConnectClick(sheetPt, tol);
+        if (id) useUiStore.getState().select(id);
+        return;
+      }
       if (tool === 'symbol') {
         if (isSchematic(sheet)) placeOnSchematic(sheetPt);
         else placeSymbol(sheetPt, e.altKey);
@@ -835,10 +889,32 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
     }
   };
 
+  /**
+   * The selected connection, when `p` is on its middle leg (the one a drag
+   * moves), with its path as if it had no offset.
+   */
+  const selectedConnectionLeg = (p: Point, tol: number): { id: string; base: Point[] } | null => {
+    const id = useUiStore.getState().selectedId;
+    const { connections, routes } = connectionsOn(sheet.id);
+    const c = connections.find((x) => x.id === id);
+    const path = c && routes.get(c.id);
+    if (!c || !path || path.length < 4) return null;
+    if (pickConnection([c], new Map([[c.id, path.slice(1, 3)]]), p, tol) === null) return null;
+    const blocks = blocksOn(sheet.id);
+    const base = routeConnections(
+      connections.map((x) => (x.id === c.id ? { ...x, offset: 0 } : x)),
+      blocks,
+    ).get(c.id);
+    return base ? { id: c.id, base } : null;
+  };
+
   /** What a Select click picks, in order: a device, a measurement or cable run, a markup. */
   const pickAny = (sheetPt: Point, tol: number): string | null => {
     const block = pickBlock(blocksOn(sheet.id), sheetPt, tol);
     if (block) return block.id;
+    const { connections, routes } = connectionsOn(sheet.id);
+    const line = pickConnection(connections, routes, sheetPt, tol);
+    if (line) return line.id;
     const device = pickDevice(devicesOn(sheet.id), sheetPt, tol);
     const hit = device ? null : pickShape(editableShapes(sheet.id), sheetPt, tol);
     const markup = device || hit ? null : pickMarkup(markupsOn(sheet.id), sheetPt, tol);
@@ -856,9 +932,12 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
     const tol = (HIT_PX[lastPointerType] ?? 8) / v.zoom;
     const sheetPt = screenToSheet(v, screen);
     const ui = useUiStore.getState();
-    const block = pickBlock(blocksOn(sheet.id), sheetPt, tol);
-    if (block) {
-      ui.select(block.id);
+    const { connections, routes } = connectionsOn(sheet.id);
+    const picked =
+      pickBlock(blocksOn(sheet.id), sheetPt, tol) ??
+      pickConnection(connections, routes, sheetPt, tol);
+    if (picked) {
+      ui.select(picked.id);
       ui.revealDetails();
       return;
     }

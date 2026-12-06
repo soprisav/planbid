@@ -16,6 +16,8 @@ import {
   filterDevices,
   filterOptions,
   filterRuns,
+  filterConnections,
+  connectionList,
   legend,
   legendTable,
   type ReportFilter,
@@ -34,7 +36,7 @@ const lookup: SymbolLookup = (id) => {
   return s ? { def: s, techOptions: s.techOptions } : undefined;
 };
 
-type Tab = 'devices' | 'cables' | 'legend' | 'pdf';
+type Tab = 'devices' | 'cables' | 'connections' | 'legend' | 'pdf';
 
 export function TakeoffView() {
   const open = useUiStore((s) => s.takeoffOpen);
@@ -61,6 +63,7 @@ export function TakeoffView() {
 
   const devices = filterDevices(project, filter);
   const runs = filterRuns(project, filter);
+  const connections = filterConnections(project, filter);
   const { rooms, systems } = filterOptions(project);
   const set = (patch: Partial<ReportFilter>) => setFilter((f) => ({ ...f, ...patch }));
   const filtered = JSON.stringify(filter) !== JSON.stringify(NO_FILTER);
@@ -111,6 +114,25 @@ export function TakeoffView() {
           <p className="panel-note">
             Footage includes each run's slack and per-run allowance, rounded up to whole feet.
           </p>
+        )}
+      </>
+    );
+  } else if (tab === 'connections') {
+    const t = connectionList(project, connections, lookup);
+    body = (
+      <>
+        <div className="takeoff-actions">
+          <span className="panel-note">
+            Lines between boxes on schematic pages, with the cable label to write on each.
+          </span>
+          <button onClick={() => save('connections', t)} disabled={connections.length === 0}>
+            Download CSV
+          </button>
+        </div>
+        {connections.length ? (
+          <DataTable table={t} />
+        ) : (
+          <Empty what="connections" filtered={filtered} />
         )}
       </>
     );
@@ -272,6 +294,10 @@ export function TakeoffView() {
               ['pdf', 'PDF'],
               ['devices', `Devices (${devices.reduce((n, d) => n + d.quantity, 0)})`],
               ['cables', `Cables (${runs.length})`],
+              // Only once a schematic has lines.
+              ...(project.connections.length
+                ? [['connections', `Connections (${connections.length})`] as const]
+                : []),
               ['legend', 'Legend'],
             ] as const
           ).map(([id, label]) => (

@@ -82,6 +82,8 @@ const STEPS: Record<number, (p: Raw) => Raw> = {
   10: (p) => ({ ...p, schemaVersion: 11 }),
   // v11 → v12: schematic pages (sheets with kind 'schematic') and the blocks on them.
   11: (p) => ({ ...p, schemaVersion: 12, schematicBlocks: [] }),
+  // v12 → v13: connections between boxes on schematic pages.
+  12: (p) => ({ ...p, schemaVersion: 13, connections: [] }),
 };
 
 const EMPTY = { mount: '', tech: '', ref: '', tech2: '' };
@@ -134,6 +136,7 @@ export function migrateProject(input: unknown): Project {
     'markups',
     'cableTypes',
     'schematicBlocks',
+    'connections',
   ]) {
     if (!Array.isArray(p[key])) p[key] = [];
   }

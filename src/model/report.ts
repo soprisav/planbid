@@ -11,6 +11,7 @@ import { formatSize } from './deviceLabel';
 import type {
   CableRun,
   CableType,
+  Connection,
   Device,
   DeviceAttrs,
   Id,
@@ -65,6 +66,54 @@ export function filterRuns(p: Project, f: ReportFilter): CableRun[] {
       matches(r.room, f.room) &&
       matches(r.system, f.system),
   );
+}
+
+/**
+ * Schematic connections for a filter: on the chosen page, with either end's
+ * device in the chosen room / system. A trade filter doesn't apply.
+ */
+export function filterConnections(p: Project, f: ReportFilter): Connection[] {
+  const deviceOf = (blockId: Id) => {
+    const b = p.schematicBlocks.find((x) => x.id === blockId);
+    return p.devices.find((d) => d.id === b?.deviceId);
+  };
+  return p.connections.filter((c) => {
+    if (f.sheetId !== 'all' && c.sheetId !== f.sheetId) return false;
+    const ends = [deviceOf(c.fromBlockId), deviceOf(c.toBlockId)];
+    return (
+      ends.some((d) => matches(d?.room ?? null, f.room)) &&
+      ends.some((d) => matches(d?.system ?? null, f.system))
+    );
+  });
+}
+
+/** Every connection: label, cable, from and to (tag and what it is), page, notes. */
+export function connectionList(
+  p: Project,
+  connections: readonly Connection[],
+  lookup: SymbolLookup,
+): Table {
+  const end = (blockId: Id): [string, string] => {
+    const b = p.schematicBlocks.find((x) => x.id === blockId);
+    const d = p.devices.find((x) => x.id === b?.deviceId);
+    if (!d) return ['', ''];
+    const what = [d.manufacturer, d.model].filter(Boolean).join(' ');
+    return [d.tag, what || (lookup(d.symbolId)?.def.name ?? d.symbolId)];
+  };
+  const sorted = [...connections].sort((a, b) =>
+    a.label.localeCompare(b.label, undefined, { numeric: true }),
+  );
+  return {
+    columns: ['Label', 'Cable', 'From', 'From device', 'To', 'To device', 'Page', 'Notes'],
+    rows: sorted.map((c) => [
+      c.label,
+      p.cableTypes.find((t) => t.id === c.cableTypeId)?.name ?? '',
+      ...end(c.fromBlockId),
+      ...end(c.toBlockId),
+      p.sheets.find((s) => s.id === c.sheetId)?.name ?? '',
+      c.notes,
+    ]),
+  };
 }
 
 /** Rooms and systems in use, for the filter menus. */

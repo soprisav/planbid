@@ -133,11 +133,18 @@ export function ToolRail() {
         {TOOLS.filter((t) => !onSchematic || !PLAN_ONLY_TOOLS.includes(t.tools[0])).map((t) => {
           const active = t.tools.includes(tool);
           // On a schematic page the Symbols button adds devices and head-end gear.
-          const label = onSchematic && t.id === 'symbol' ? 'Devices' : t.label;
+          const label =
+            onSchematic && t.id === 'symbol'
+              ? 'Devices'
+              : onSchematic && t.id === 'cable'
+                ? 'Connect'
+                : t.label;
           const title =
             onSchematic && t.id === 'symbol'
               ? 'Add devices from your plans and head-end gear to this page'
-              : t.title;
+              : onSchematic && t.id === 'cable'
+                ? 'Connect boxes: click where the signal comes from, then where it goes'
+                : t.title;
           return (
             <button
               key={t.id}

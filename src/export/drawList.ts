@@ -30,7 +30,17 @@ import {
 } from '../model/markup';
 import { measurementValue } from '../model/measure';
 import { alsoOnText, BLOCK, blockLines, blockRect, fitText, isSchematic } from '../model/schematic';
-import type { Device, Markup, Measurement, Project, SchematicBlock, Sheet } from '../model/types';
+import { connectionLabelPoint, routeConnections } from '../model/connection';
+import type {
+  CableType,
+  Connection,
+  Device,
+  Markup,
+  Measurement,
+  Project,
+  SchematicBlock,
+  Sheet,
+} from '../model/types';
 import type { LoadedSymbol } from '../symbols/library';
 import type { LabelBox, SymbolBody } from '../core/clearSpace';
 import {
@@ -763,6 +773,75 @@ export function schematicFrameOps(
   ];
 }
 
+/** Line weight of a connection on paper, in points. */
+export const CONNECTION_LINE = 1;
+const CONNECTION_TEXT = 6;
+
+/**
+ * A connection: its right-angle line in the cable type's color and dash, an
+ * arrowhead where it enters the "to" box, and its label on the middle leg.
+ */
+export function connectionOps(
+  path: readonly Point[],
+  type: Pick<CableType, 'color' | 'dash'> | undefined,
+  label: string,
+  measure: MeasureText,
+): DrawOp[] {
+  if (path.length < 2) return [];
+  const color = type?.color ?? SECOND_INK;
+  const w = CONNECTION_LINE;
+  const tip = path[path.length - 1];
+  const prev = path[path.length - 2];
+  const len = Math.hypot(tip.x - prev.x, tip.y - prev.y) || 1;
+  const ux = (tip.x - prev.x) / len;
+  const uy = (tip.y - prev.y) / len;
+  // The shaft stops inside the head, so its round cap can't poke past the tip.
+  const back = arrowHeadLength(w) * 0.5;
+  const shaft = [...path.slice(0, -1), { x: tip.x - ux * back, y: tip.y - uy * back }];
+  const ops: DrawOp[] = [
+    {
+      kind: 'path',
+      segs: polySegs(shaft, false),
+      stroke: { color, width: w, dash: type?.dash?.map((d) => d * CABLE_DASH_SCALE), round: true },
+    },
+    arrowHeadOp(tip, ux, uy, w, color, 1),
+  ];
+  if (label) {
+    ops.push(
+      ...labelOps(
+        connectionLabelPoint(path),
+        label,
+        { size: CONNECTION_TEXT, textColor: LABEL_INK, border: color, pointer: false },
+        measure,
+      ),
+    );
+  }
+  return ops;
+}
+
+/** Every connection on a schematic page (drawn under the boxes). */
+export function connectionsOps(
+  project: {
+    connections: readonly Connection[];
+    schematicBlocks: readonly SchematicBlock[];
+    cableTypes: readonly CableType[];
+  },
+  sheetId: string,
+  measure: MeasureText,
+): DrawOp[] {
+  const mine = project.connections.filter((c) => c.sheetId === sheetId);
+  if (!mine.length) return [];
+  const routes = routeConnections(
+    mine,
+    project.schematicBlocks.filter((b) => b.sheetId === sheetId),
+  );
+  return mine.flatMap((c) => {
+    const path = routes.get(c.id);
+    const type = project.cableTypes.find((t) => t.id === c.cableTypeId);
+    return path ? connectionOps(path, type, c.label, measure) : [];
+  });
+}
+
 /** Every block on a schematic page, with its "Also on …" note where it applies. */
 export function blocksOps(
   project: {
@@ -800,6 +879,7 @@ export function sheetOps(
     // Head-end gear lives on schematic pages as devices too, but is drawn only as its blocks.
     ops.push(...schematicFrameOps(sheet, project.name, measure));
     for (const m of on(project.markups)) ops.push(...markupOps(m));
+    ops.push(...connectionsOps(project, sheet.id, measure));
     ops.push(...blocksOps(project, sheet.id, symbols, measure));
     return ops;
   }

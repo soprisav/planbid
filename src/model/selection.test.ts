@@ -76,6 +76,7 @@ describe('copyItems', () => {
       cableRuns: [r],
       measurements: [length],
       blocks: [],
+      connections: [],
     };
     const out = copyItems(items, project, 's2', { x: 10, y: 5 }, () => 'SPK');
     expect(out.devices.map((d) => d.tag)).toEqual(['SPK-03', 'SPK-04']);
@@ -90,7 +91,14 @@ describe('copyItems', () => {
 
   it('attaches a copied run to the copied devices', () => {
     const out = copyItems(
-      { devices: [a, b], markups: [], cableRuns: [r], measurements: [], blocks: [] },
+      {
+        devices: [a, b],
+        markups: [],
+        cableRuns: [r],
+        measurements: [],
+        blocks: [],
+        connections: [],
+      },
       project,
       's1',
       { x: 0, y: 0 },
@@ -102,7 +110,7 @@ describe('copyItems', () => {
 
   it('leaves a run end free when its device was not copied', () => {
     const out = copyItems(
-      { devices: [a], markups: [], cableRuns: [r], measurements: [], blocks: [] },
+      { devices: [a], markups: [], cableRuns: [r], measurements: [], blocks: [], connections: [] },
       project,
       's1',
       { x: 0, y: 0 },
@@ -115,7 +123,14 @@ describe('copyItems', () => {
   it('numbers several copied runs one after another', () => {
     const r2 = run('r2', 'S-007', null, null);
     const out = copyItems(
-      { devices: [], markups: [], cableRuns: [r, r2], measurements: [], blocks: [] },
+      {
+        devices: [],
+        markups: [],
+        cableRuns: [r, r2],
+        measurements: [],
+        blocks: [],
+        connections: [],
+      },
       { ...project, cableRuns: [r, r2] },
       's1',
       { x: 0, y: 0 },
@@ -131,7 +146,14 @@ describe('translateItems', () => {
     const b = device('b', 'SPK-02', 100, 0);
     const r = run('r', 'S-001', 'a', 'b');
     const out = translateItems(
-      { devices: [a], markups: [cloud], cableRuns: [r], measurements: [length], blocks: [] },
+      {
+        devices: [a],
+        markups: [cloud],
+        cableRuns: [r],
+        measurements: [length],
+        blocks: [],
+        connections: [],
+      },
       5,
       7,
       [a, b],
@@ -156,10 +178,18 @@ describe('itemsCenter', () => {
         cableRuns: [],
         measurements: [length],
         blocks: [],
+        connections: [],
       }),
     ).toEqual({ x: 30, y: 25 });
     expect(
-      itemsCenter({ devices: [], markups: [], cableRuns: [], measurements: [], blocks: [] }),
+      itemsCenter({
+        devices: [],
+        markups: [],
+        cableRuns: [],
+        measurements: [],
+        blocks: [],
+        connections: [],
+      }),
     ).toBeNull();
   });
 });

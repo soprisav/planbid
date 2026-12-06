@@ -27,13 +27,7 @@ export const DRAWING_TOOLS: readonly ToolId[] = [
 ];
 
 /** Tools that need a plan's scale or symbols: not offered on schematic pages. */
-export const PLAN_ONLY_TOOLS: readonly ToolId[] = [
-  'calibrate',
-  'length',
-  'polyline',
-  'area',
-  'cable',
-];
+export const PLAN_ONLY_TOOLS: readonly ToolId[] = ['calibrate', 'length', 'polyline', 'area'];
 
 /** Magnifier shown while dragging a point, so a finger or cursor doesn't hide it. */
 export interface Loupe {
@@ -103,6 +97,9 @@ interface UiState {
   activeSymbolId: string | null;
   /** On a schematic page: the plan device the next click adds a box for (then cleared). */
   placingDeviceId: Id | null;
+  /** Connect tool: the box a new connection starts from, once clicked. */
+  connectFromId: Id | null;
+  setConnectFrom: (id: Id | null) => void;
   /** Room/system applied to newly placed devices (blank = none / the symbol's default). */
   stickyRoom: string;
   stickySystem: string;
@@ -211,6 +208,7 @@ const initial = {
   sheetFilter: 'all' as SheetTag | 'all',
   activeSymbolId: null as string | null,
   placingDeviceId: null as Id | null,
+  connectFromId: null as Id | null,
   stickyRoom: '',
   stickySystem: '',
   fitRequest: 0,
@@ -251,8 +249,16 @@ function selectionOf(ids: readonly Id[]): Pick<UiState, 'selectedId' | 'selected
 export const useUiStore = create<UiState>((set) => ({
   ...initial,
   setActiveSheet: (activeSheetId) =>
-    set({ activeSheetId, draft: [], selectedId: null, selectedIds: NONE, placingDeviceId: null }),
-  setTool: (tool) => set({ tool, draft: [], placingDeviceId: null }),
+    set({
+      activeSheetId,
+      draft: [],
+      selectedId: null,
+      selectedIds: NONE,
+      placingDeviceId: null,
+      connectFromId: null,
+    }),
+  setTool: (tool) => set({ tool, draft: [], placingDeviceId: null, connectFromId: null }),
+  setConnectFrom: (connectFromId) => set({ connectFromId }),
   setDraft: (draft) => set({ draft }),
   setCursor: (cursor) => set({ cursor }),
   select: (id) => set(selectionOf(id ? [id] : NONE)),

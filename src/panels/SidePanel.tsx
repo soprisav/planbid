@@ -3,7 +3,7 @@ import { devicesShownOn, isSchematic } from '../model/schematic';
 import { useProjectStore } from '../store/projectStore';
 import { useActiveSheet } from '../store/selectors';
 import { useUiStore, type SideTab, type ToolId } from '../store/uiStore';
-import { CablePanel, CableTotals } from './CablePanel';
+import { CablePanel, CableTotals, ConnectionList } from './CablePanel';
 import { DeviceCounts } from './DeviceCounts';
 import { SelectionPanel } from './SelectionPanel';
 import { DevicePanel } from './DevicePanel';
@@ -81,7 +81,8 @@ function ContextPanels() {
       p.devices.some((d) => d.id === selectedId) ||
       p.markups.some((m) => m.id === selectedId) ||
       p.cableRuns.some((r) => r.id === selectedId) ||
-      p.schematicBlocks.some((b) => b.id === selectedId)
+      p.schematicBlocks.some((b) => b.id === selectedId) ||
+      p.connections.some((c) => c.id === selectedId)
     );
   });
   const group = useUiStore((s) => s.selectedIds.length > 1);
@@ -141,8 +142,13 @@ function SummaryTabs() {
     s.project && sheetId ? devicesShownOn(s.project, [sheetId]).length : 0,
   );
   const anyDevices = useProjectStore((s) => (s.project?.devices.length ?? 0) > 0);
+  const onSchematic = isSchematic(sheet);
+  // On a schematic page the tab lists its connections; on a plan, its cable runs.
   const runCount = useProjectStore(
-    (s) => s.project?.cableRuns.filter((r) => r.sheetId === sheetId).length ?? 0,
+    (s) =>
+      (onSchematic ? s.project?.connections : s.project?.cableRuns)?.filter(
+        (r) => r.sheetId === sheetId,
+      ).length ?? 0,
   );
   const anyRuns = useProjectStore((s) => (s.project?.cableRuns.length ?? 0) > 0);
   const measureCount = useProjectStore(
@@ -198,7 +204,9 @@ function SummaryTabs() {
           ) : (
             <Empty>No devices yet. Pick Symbols (S) and click on the sheet.</Empty>
           ))}
+        {tab === 'cables' && onSchematic && <ConnectionList />}
         {tab === 'cables' &&
+          !onSchematic &&
           (anyRuns ? (
             <CableTotals />
           ) : (

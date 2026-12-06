@@ -76,7 +76,8 @@ export function nudgeSelection(key: string, shift: boolean): boolean {
   const delta = nudgeOffset(key, shift, view?.zoom ?? 1);
   const all = selectionItems();
   if (!all || !delta) return false;
-  const items: Items = itemCount(all) > 1 ? all : { ...all, cableRuns: [], measurements: [] };
+  const items: Items =
+    itemCount(all) > 1 ? all : { ...all, cableRuns: [], measurements: [], connections: [] };
   if (!itemCount(items)) return false;
 
   // The first nudge of a burst records the undo step; the rest join it.
@@ -198,6 +199,7 @@ export function selectAllOnSheet(): boolean {
   const schematic = isSchematic(p.sheets.find((s) => s.id === sheetId));
   ui.setSelection([
     ...(schematic ? on(p.schematicBlocks) : on(p.devices)),
+    ...on(p.connections),
     ...on(p.markups),
     ...on(p.cableRuns),
     ...on(p.measurements),

@@ -20,6 +20,7 @@ import {
 import type {
   CableRun,
   CableType,
+  Connection,
   Device,
   Id,
   Markup,
@@ -76,9 +77,11 @@ interface ProjectState {
   /** Move one corner of a run. `live` skips the undo snapshot (use after `checkpoint`). */
   moveCableRunPoint: (id: Id, index: number, p: Point, live?: boolean) => void;
   removeCableRun: (id: Id) => void;
+  /** Edit a connection (type, label, notes, offset). `live` skips the undo snapshot. */
+  updateConnection: (id: Id, patch: Partial<Omit<Connection, 'id'>>, live?: boolean) => void;
   addCableType: (t: CableType) => void;
   updateCableType: (id: Id, patch: Partial<Omit<CableType, 'id'>>) => void;
-  /** Remove a cable type. Refused (returns false) while runs still use it. */
+  /** Remove a cable type. Refused (returns false) while runs or connections still use it. */
   removeCableType: (id: Id) => boolean;
   updateSettings: (patch: Partial<ProjectSettings>) => void;
   /** Add pasted or duplicated things. One undo step. */
@@ -333,6 +336,24 @@ export const useProjectStore = create<ProjectState>((set, get) => {
           : p,
       ),
 
+    updateConnection: (id, patch, live = false) =>
+      update(
+        (p) => {
+          const c = p.connections.find((x) => x.id === id);
+          if (!c) return p;
+          const changed = (Object.keys(patch) as (keyof typeof patch)[]).some(
+            (k) => patch[k] !== c[k],
+          );
+          return changed
+            ? {
+                ...p,
+                connections: p.connections.map((x) => (x.id === id ? { ...x, ...patch } : x)),
+              }
+            : p;
+        },
+        { history: !live },
+      ),
+
     addCableType: (t) => update((p) => ({ ...p, cableTypes: [...p.cableTypes, t] })),
 
     updateCableType: (id, patch) =>
@@ -343,7 +364,13 @@ export const useProjectStore = create<ProjectState>((set, get) => {
 
     removeCableType: (id) => {
       const p = get().project;
-      if (!p || p.cableRuns.some((r) => r.cableTypeId === id)) return false;
+      if (
+        !p ||
+        p.cableRuns.some((r) => r.cableTypeId === id) ||
+        p.connections.some((c) => c.cableTypeId === id)
+      ) {
+        return false;
+      }
       update((q) => ({ ...q, cableTypes: q.cableTypes.filter((t) => t.id !== id) }));
       return true;
     },
@@ -358,19 +385,28 @@ export const useProjectStore = create<ProjectState>((set, get) => {
         cableRuns: [...p.cableRuns, ...items.cableRuns],
         measurements: [...p.measurements, ...items.measurements],
         schematicBlocks: [...p.schematicBlocks, ...items.blocks],
+        connections: [...p.connections, ...items.connections],
       })),
 
     removeItems: (ids) =>
       update((p) => {
         const gone = new Set(ids);
         const has = (x: { id: Id }) => gone.has(x.id);
-        const lists = [p.devices, p.markups, p.cableRuns, p.measurements, p.schematicBlocks];
+        const lists = [
+          p.devices,
+          p.markups,
+          p.cableRuns,
+          p.measurements,
+          p.schematicBlocks,
+          p.connections,
+        ];
         if (!lists.some((l: readonly { id: Id }[]) => l.some(has))) return p;
         const keep = <T extends { id: Id }>(l: T[]) => l.filter((x) => !gone.has(x.id));
         // Removing a device's last box deletes head-end gear (reconcileSchematic).
         return reconcileSchematic({
           ...p,
           schematicBlocks: keep(p.schematicBlocks),
+          connections: keep(p.connections),
           devices: keep(p.devices),
           markups: keep(p.markups),
           measurements: keep(p.measurements),

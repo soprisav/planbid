@@ -22,7 +22,7 @@ export type { Point, Rect, SheetTag };
 export type Id = string;
 export type Trade = 'av' | 'electrical' | 'custom';
 
-export const SCHEMA_VERSION = 12;
+export const SCHEMA_VERSION = 13;
 
 export interface Project {
   schemaVersion: typeof SCHEMA_VERSION;
@@ -39,6 +39,8 @@ export interface Project {
   cableTypes: CableType[];
   /** Boxes on schematic pages, each showing a device. */
   schematicBlocks: SchematicBlock[];
+  /** Lines between boxes on schematic pages. */
+  connections: Connection[];
   settings: ProjectSettings;
 }
 
@@ -151,6 +153,25 @@ export interface SchematicBlock {
   deviceId: Id;
   /** Center of the box, in sheet points. */
   position: Point;
+}
+
+/**
+ * A cable between two boxes on a schematic page, drawn from `fromBlockId` to
+ * `toBlockId` (signal flow; the arrowhead is at the "to" end). Its path is
+ * routed from where the boxes are (model/connection.ts), never stored, so it
+ * follows the boxes. The label comes from the same series as plan cable runs.
+ */
+export interface Connection {
+  id: Id;
+  sheetId: Id;
+  fromBlockId: Id;
+  toBlockId: Id;
+  cableTypeId: Id;
+  /** What's written on the cable: "V-003". */
+  label: string;
+  /** Moves the routed line's middle leg sideways, in points (dragged to untangle lines). */
+  offset?: number;
+  notes: string;
 }
 
 export interface CableType {

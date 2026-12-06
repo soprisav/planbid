@@ -10,7 +10,8 @@ import { formatFeetRoundedUp } from '../core/cable';
 import { formatFeetInches } from '../core/units';
 import { cableTotals, runFootage } from '../model/cable';
 import { newId } from '../model/factories';
-import type { CableRun, CableType, Project } from '../model/types';
+import { isSchematic } from '../model/schematic';
+import type { CableRun, CableType, Connection, Project } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useActiveSheet } from '../store/selectors';
 import { useUiStore } from '../store/uiStore';
@@ -46,12 +47,20 @@ export function CablePanel() {
   const tool = useUiStore((s) => s.tool);
   const selectedId = useUiStore((s) => s.selectedId);
   const run = useProjectStore((s) => s.project?.cableRuns.find((r) => r.id === selectedId));
-  if (tool === 'cable') return <DrawPanel />;
+  const connection = useProjectStore((s) =>
+    s.project?.connections.find((c) => c.id === selectedId),
+  );
+  const onSchematic = isSchematic(useActiveSheet());
+  if (tool === 'cable') return <DrawPanel connecting={onSchematic} />;
   if (tool === 'select' && run) return <RunPanel key={run.id} run={run} />;
+  if (tool === 'select' && connection) {
+    return <ConnectionPanel key={connection.id} connection={connection} />;
+  }
   return null;
 }
 
-function DrawPanel() {
+/** With the Cable tool: pick the type (plans also set allowances; schematic lines have no length). */
+function DrawPanel({ connecting }: { connecting: boolean }) {
   const project = useProjectStore((s) => s.project);
   useUiStore((s) => s.activeCableTypeId);
   const pick = useUiStore((s) => s.pickCableType);
@@ -61,7 +70,13 @@ function DrawPanel() {
   const active = activeCableType();
   return (
     <section className="panel">
-      <div className="panel-title">Cable</div>
+      <div className="panel-title">{connecting ? 'Connect' : 'Cable'}</div>
+      {connecting && (
+        <p className="panel-note">
+          Pick the cable, then click the box the signal comes from and the box it goes to. Lines
+          share labels with your plan's cable runs.
+        </p>
+      )}
       {editing ? (
         <TypeEditor project={project} onDone={() => setEditing(false)} />
       ) : (
@@ -86,29 +101,33 @@ function DrawPanel() {
           </button>
         </>
       )}
-      <div className="panel-note">Every new run gets:</div>
-      <div className="field-row">
-        <Field
-          label="Slack %"
-          type="number"
-          value={String(project.settings.defaultSlackPercent)}
-          title="Extra for routing: up walls, over ceilings, around obstacles"
-          onCommit={(v) => {
-            const n = num(v);
-            if (n !== null) updateSettings({ defaultSlackPercent: n });
-          }}
-        />
-        <Field
-          label="Per run, ft"
-          type="number"
-          value={String(project.settings.defaultEndAllowanceFt)}
-          title="Fixed footage per cable: drops and service loops"
-          onCommit={(v) => {
-            const n = num(v);
-            if (n !== null) updateSettings({ defaultEndAllowanceFt: n });
-          }}
-        />
-      </div>
+      {!connecting && (
+        <>
+          <div className="panel-note">Every new run gets:</div>
+          <div className="field-row">
+            <Field
+              label="Slack %"
+              type="number"
+              value={String(project.settings.defaultSlackPercent)}
+              title="Extra for routing: up walls, over ceilings, around obstacles"
+              onCommit={(v) => {
+                const n = num(v);
+                if (n !== null) updateSettings({ defaultSlackPercent: n });
+              }}
+            />
+            <Field
+              label="Per run, ft"
+              type="number"
+              value={String(project.settings.defaultEndAllowanceFt)}
+              title="Fixed footage per cable: drops and service loops"
+              onCommit={(v) => {
+                const n = num(v);
+                if (n !== null) updateSettings({ defaultEndAllowanceFt: n });
+              }}
+            />
+          </div>
+        </>
+      )}
     </section>
   );
 }
@@ -122,7 +141,10 @@ function TypeEditor({ project, onDone }: { project: Project; onDone: () => void 
   return (
     <div className="type-editor">
       {project.cableTypes.map((t) => {
-        const used = project.cableRuns.filter((r) => r.cableTypeId === t.id).length;
+        // Plan runs and schematic connections both use the type.
+        const used =
+          project.cableRuns.filter((r) => r.cableTypeId === t.id).length +
+          project.connections.filter((c) => c.cableTypeId === t.id).length;
         return (
           <div key={t.id} className="type-row">
             <input
@@ -151,12 +173,12 @@ function TypeEditor({ project, onDone }: { project: Project; onDone: () => void 
             <button
               className="icon-button"
               aria-label={`Remove ${t.name}`}
-              title={used ? `Used by ${used} run${used > 1 ? 's' : ''}` : 'Remove'}
+              title={used ? `Used by ${used} cable${used > 1 ? 's' : ''}` : 'Remove'}
               onClick={() =>
                 setError(
                   remove(t.id)
                     ? null
-                    : `${t.name} is used by ${used} run${used > 1 ? 's' : ''}. Change or delete those first.`,
+                    : `${t.name} is used by ${used} cable${used > 1 ? 's' : ''} (runs or schematic lines). Change or delete those first.`,
                 )
               }
             >
@@ -300,6 +322,121 @@ function RunPanel({ run }: { run: CableRun }) {
           Delete
         </button>
       </div>
+    </section>
+  );
+}
+
+/** A line between two boxes on a schematic page. */
+function ConnectionPanel({ connection: c }: { connection: Connection }) {
+  const sectionRef = useRevealDetails<HTMLElement>();
+  const project = useProjectStore((s) => s.project);
+  const update = useProjectStore((s) => s.updateConnection);
+  const removeItems = useProjectStore((s) => s.removeItems);
+  const select = useUiStore((s) => s.select);
+  if (!project) return null;
+  const set = (patch: Partial<Connection>) => update(c.id, patch);
+  const tagOf = (blockId: string) => {
+    const b = project.schematicBlocks.find((x) => x.id === blockId);
+    return project.devices.find((d) => d.id === b?.deviceId)?.tag || 'a box';
+  };
+  return (
+    <section ref={sectionRef} className="panel device-panel">
+      <div className="panel-title">Selected connection</div>
+      <div className="cable-ends panel-note">
+        From <strong>{tagOf(c.fromBlockId)}</strong> to <strong>{tagOf(c.toBlockId)}</strong>
+      </div>
+      <Field
+        label="Label"
+        value={c.label}
+        onCommit={(v) => set({ label: v.trim().toUpperCase() })}
+      />
+      <label className="field">
+        Cable type
+        <select value={c.cableTypeId} onChange={(e) => set({ cableTypeId: e.target.value })}>
+          {project.cableTypes.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <Field label="Notes" multiline value={c.notes} onCommit={(v) => set({ notes: v })} />
+      <div className="device-actions">
+        <button
+          onClick={() =>
+            set({ fromBlockId: c.toBlockId, toBlockId: c.fromBlockId, offset: undefined })
+          }
+          title="Swap which end the signal comes from (the arrow points the other way)"
+        >
+          Reverse
+        </button>
+        {!!c.offset && (
+          <button
+            onClick={() => set({ offset: undefined })}
+            title="Put the line back where it was routed"
+          >
+            Straighten
+          </button>
+        )}
+        <button
+          className="device-delete"
+          onClick={() => {
+            removeItems([c.id]);
+            select(null);
+          }}
+        >
+          Delete
+        </button>
+      </div>
+      <p className="panel-note">Drag the line's middle to move it out of the way of others.</p>
+    </section>
+  );
+}
+
+/** The connections on this schematic page, by label; click one to select it. */
+export function ConnectionList() {
+  const sheet = useActiveSheet();
+  const project = useProjectStore((s) => s.project);
+  const selectedId = useUiStore((s) => s.selectedId);
+  const focus = useUiStore((s) => s.focusDevice);
+  if (!sheet || !project) return null;
+  const mine = project.connections
+    .filter((c) => c.sheetId === sheet.id)
+    .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+  const block = (id: string) => project.schematicBlocks.find((b) => b.id === id);
+  const tag = (id: string) => project.devices.find((d) => d.id === block(id)?.deviceId)?.tag || '?';
+  return (
+    <section className="panel">
+      <div className="panel-title">Connections on this page</div>
+      {mine.length === 0 ? (
+        <p className="panel-note">
+          None yet. Pick Connect (W), then click the box the signal comes from and the box it goes
+          to.
+        </p>
+      ) : (
+        <ul className="measure-list">
+          {mine.map((c) => {
+            const type = project.cableTypes.find((t) => t.id === c.cableTypeId);
+            const from = block(c.fromBlockId);
+            return (
+              <li key={c.id} className={c.id === selectedId ? 'selected' : ''}>
+                <button
+                  className="measure-row connection-row"
+                  onClick={() => from && focus(sheet.id, c.id, from.position)}
+                >
+                  {type && <Swatch type={type} />}
+                  <span className="measure-value">
+                    {c.label || 'No label'}
+                    <span className="measure-detail">
+                      {tag(c.fromBlockId)} → {tag(c.toBlockId)} · {type?.name ?? 'cable'}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }

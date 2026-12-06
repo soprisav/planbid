@@ -12,7 +12,8 @@ export function runFootage(run: CableRun, scale: SheetScale | null): CableFootag
 }
 
 /** Next label for a cable type: D-001, D-002… numbered across every run with that prefix. */
-export function nextCableLabel(type: CableType, runs: readonly CableRun[]): string {
+/** The next free label for this type, counting plan runs and schematic connections alike. */
+export function nextCableLabel(type: CableType, runs: readonly { label: string }[]): string {
   const prefix = type.labelPrefix.trim().toUpperCase() || 'C';
   return nextTag(
     prefix,

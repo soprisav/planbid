@@ -7,12 +7,15 @@
 import type { Point } from '../core/geometry';
 import { createDevice, newId } from '../model/factories';
 import { NO_ITEMS } from '../model/selection';
-import { isSchematic } from '../model/schematic';
-import type { Id, SchematicBlock } from '../model/types';
+import { nextCableLabel } from '../model/cable';
+import { routeConnections } from '../model/connection';
+import { isSchematic, pickBlock } from '../model/schematic';
+import type { Connection, Id, SchematicBlock } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore } from '../store/uiStore';
 import { getSymbol } from '../symbols/library';
 import { nextTag } from '../symbols/tags';
+import { activeCableType } from './drawTools';
 
 /** What a drag from the side panel carries: a plan device or a toolbox symbol. */
 export const DRAG_DEVICE = 'application/x-planbid-device';
@@ -72,4 +75,57 @@ export function placeGear(symbolId: string, p: Point): boolean {
   useProjectStore.getState().addItems({ ...NO_ITEMS, devices: [device], blocks: [block] });
   ui.select(block.id);
   return true;
+}
+
+/**
+ * A click with the Connect tool on a schematic page: the first box clicked is
+ * where the signal comes from, the second where it goes; the line gets the
+ * picked cable type and the next label in its series. A click off the boxes
+ * cancels. Returns the new connection's id when one was made.
+ */
+export function handleConnectClick(p: Point, tolerance: number): Id | null {
+  const ui = useUiStore.getState();
+  const store = useProjectStore.getState();
+  const project = store.project;
+  const sheetId = activeSchematic();
+  if (!project || !sheetId) return null;
+  const block = pickBlock(
+    project.schematicBlocks.filter((b) => b.sheetId === sheetId),
+    p,
+    tolerance,
+  );
+  const from = ui.connectFromId;
+  if (!block) {
+    ui.setConnectFrom(null);
+    return null;
+  }
+  if (!from || from === block.id) {
+    ui.setConnectFrom(block.id);
+    return null;
+  }
+  const type = activeCableType();
+  if (!type) return null;
+  const connection: Connection = {
+    id: newId(),
+    sheetId,
+    fromBlockId: from,
+    toBlockId: block.id,
+    cableTypeId: type.id,
+    label: nextCableLabel(type, [...project.cableRuns, ...project.connections]),
+    notes: '',
+  };
+  store.addItems({ ...NO_ITEMS, connections: [connection] });
+  ui.setConnectFrom(null);
+  return connection.id;
+}
+
+/** The connections on a page and their routed paths. */
+export function connectionsOn(sheetId: Id): {
+  connections: Connection[];
+  routes: Map<Id, Point[]>;
+} {
+  const p = useProjectStore.getState().project;
+  const connections = (p?.connections ?? []).filter((c) => c.sheetId === sheetId);
+  const blocks = (p?.schematicBlocks ?? []).filter((b) => b.sheetId === sheetId);
+  return { connections, routes: routeConnections(connections, blocks) };
 }

@@ -5,12 +5,19 @@
  */
 
 import { memo, useMemo, type CSSProperties } from 'react';
-import { Path, Rect, Text } from 'react-konva';
+import { Line, Path, Rect, Text } from 'react-konva';
 import type { PathSeg } from '../core/svgPath';
 import type { View } from '../core/viewport';
-import { baselineOffset, blocksOps, schematicFrameOps, type DrawOp } from '../export/drawList';
+import {
+  baselineOffset,
+  blocksOps,
+  connectionsOps,
+  schematicFrameOps,
+  type DrawOp,
+} from '../export/drawList';
+import { routeConnections } from '../model/connection';
 import { BLOCK, blockRect } from '../model/schematic';
-import type { Device, SchematicBlock, Sheet } from '../model/types';
+import type { CableType, Connection, Device, SchematicBlock, Sheet } from '../model/types';
 import { getSymbol } from '../symbols/library';
 import { COLORS } from './colors';
 import { ATTR_FONT, labelWidth, TAG_FONT } from './measureText';
@@ -93,6 +100,56 @@ export const BlockShapes = memo(function BlockShapes({
             />
           );
         })}
+    </>
+  );
+});
+
+/** The lines between boxes on one page, with a glow under the selected ones. */
+export const ConnectionShapes = memo(function ConnectionShapes({
+  connections,
+  blocks,
+  cableTypes,
+  selectedIds,
+}: {
+  connections: readonly Connection[];
+  /** The boxes on this page. */
+  blocks: readonly SchematicBlock[];
+  cableTypes: readonly CableType[];
+  selectedIds: readonly string[];
+}) {
+  const sheetId = blocks[0]?.sheetId;
+  const ops = useMemo(
+    () =>
+      sheetId
+        ? connectionsOps({ connections, schematicBlocks: blocks, cableTypes }, sheetId, labelWidth)
+        : [],
+    [sheetId, connections, blocks, cableTypes],
+  );
+  const selected = connections.filter((c) => selectedIds.includes(c.id));
+  const routes = useMemo(
+    () => (selected.length ? routeConnections(connections, blocks) : null),
+    [selected.length, connections, blocks],
+  );
+  return (
+    <>
+      {routes &&
+        selected.map((c) => {
+          const path = routes.get(c.id);
+          return path ? (
+            <Line
+              key={c.id}
+              points={path.flatMap((p) => [p.x, p.y])}
+              stroke={COLORS.selected}
+              strokeWidth={7}
+              strokeScaleEnabled={false}
+              opacity={0.35}
+              lineCap="round"
+              lineJoin="round"
+              listening={false}
+            />
+          ) : null;
+        })}
+      <DrawOps ops={ops} />
     </>
   );
 });
