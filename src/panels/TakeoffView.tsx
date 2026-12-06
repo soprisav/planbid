@@ -25,7 +25,7 @@ import {
 import type { CableType, Trade } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore } from '../store/uiStore';
-import { getSymbol, LIBRARIES } from '../symbols/library';
+import { getSymbol, PLAN_LIBRARIES } from '../symbols/library';
 import { PdfExportPanel } from './PdfExportPanel';
 import { SymbolIcon } from './SymbolIcon';
 
@@ -70,7 +70,7 @@ export function TakeoffView() {
     filter.sheetId !== 'all' && project.sheets.find((s) => s.id === filter.sheetId)?.name,
     filter.room !== 'all' && filter.room,
     filter.system !== 'all' && filter.system,
-    filter.trade !== 'all' && LIBRARIES.find((l) => l.trade === filter.trade)?.name,
+    filter.trade !== 'all' && PLAN_LIBRARIES.find((l) => l.trade === filter.trade)?.name,
   ]
     .filter(Boolean)
     .join(', ');
@@ -256,7 +256,7 @@ export function TakeoffView() {
               onChange={(v) => set({ trade: v as Trade | 'all' })}
               options={[
                 ['all', 'All trades'],
-                ...LIBRARIES.map((l): [string, string] => [l.trade, l.name]),
+                ...PLAN_LIBRARIES.map((l): [string, string] => [l.trade, l.name]),
               ]}
             />
             {filtered && (

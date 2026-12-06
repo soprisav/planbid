@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { useProjectStore } from '../store/projectStore';
 import { useActiveSheet } from '../store/selectors';
-import { useUiStore, type ToolId } from '../store/uiStore';
+import { PLAN_ONLY_TOOLS, useUiStore, type ToolId } from '../store/uiStore';
+import { isSchematic } from '../model/schematic';
 
 /**
  * The left tool rail: Sheets (opens the sheet list) on top, then the tools, undo/redo at the
@@ -104,7 +105,9 @@ export function ToolRail() {
   const setTool = useUiStore((s) => s.setTool);
   const sheetsOpen = useUiStore((s) => !s.sheetsCollapsed);
   const setSheetsCollapsed = useUiStore((s) => s.setSheetsCollapsed);
-  const sheetName = useActiveSheet()?.name;
+  const sheet = useActiveSheet();
+  const sheetName = sheet?.name;
+  const onSchematic = isSchematic(sheet);
   const canUndo = useProjectStore((s) => s.history.past.length > 0);
   const canRedo = useProjectStore((s) => s.history.future.length > 0);
   const undo = useProjectStore((s) => s.undo);
@@ -127,18 +130,24 @@ export function ToolRail() {
       </button>
       <div className="rail-divider" />
       <div className="rail-tools" role="group" aria-label="Drawing tools">
-        {TOOLS.map((t) => {
+        {TOOLS.filter((t) => !onSchematic || !PLAN_ONLY_TOOLS.includes(t.tools[0])).map((t) => {
           const active = t.tools.includes(tool);
+          // On a schematic page the Symbols button adds devices and head-end gear.
+          const label = onSchematic && t.id === 'symbol' ? 'Devices' : t.label;
+          const title =
+            onSchematic && t.id === 'symbol'
+              ? 'Add devices from your plans and head-end gear to this page'
+              : t.title;
           return (
             <button
               key={t.id}
               className={`rail-button ${active ? 'active' : ''}`}
               aria-pressed={active}
               onClick={() => !active && setTool(t.tools[0])}
-              title={`${t.title} (${t.key})`}
+              title={`${title} (${t.key})`}
             >
               <RailIcon>{t.icon}</RailIcon>
-              <span className="rail-label">{t.label}</span>
+              <span className="rail-label">{label}</span>
             </button>
           );
         })}

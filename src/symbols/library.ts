@@ -14,6 +14,8 @@ interface LibraryJson {
   author: string;
   license: string;
   trade: Trade;
+  /** Where the symbols are placed: on plans (default) or on schematic pages (head-end gear). */
+  use?: SymbolUse;
   /** "tile": colored rounded squares (AV). "line": traditional line symbols (default). */
   style?: SymbolStyle;
   /** Tile fill per category, e.g. { "Audio": "#ffc04d" }. */
@@ -41,6 +43,7 @@ interface LibraryJson {
 }
 
 export type SymbolStyle = 'tile' | 'line';
+export type SymbolUse = 'plan' | 'schematic';
 
 /** How a symbol is drawn: its style and colors. */
 export interface SymbolLook {
@@ -53,6 +56,8 @@ export interface SymbolLook {
 
 export interface LoadedSymbol extends SymbolDef, ParsedSymbol {
   libraryId: string;
+  /** Placed on plans, or only on schematic pages. */
+  use: SymbolUse;
   look: SymbolLook;
   /** "CODE – Meaning" suggestions for the technology attributes. */
   techOptions: string[];
@@ -107,6 +112,7 @@ export interface LoadedLibrary {
   id: string;
   name: string;
   trade: Trade;
+  use: SymbolUse;
   symbols: LoadedSymbol[];
 }
 
@@ -131,6 +137,10 @@ export function buildLibraries(
   return Object.entries(json)
     .map(([path, lib]) => {
       const folder = path.slice(0, path.lastIndexOf('/'));
+      const use = lib.use ?? 'plan';
+      if (use !== 'plan' && use !== 'schematic') {
+        throw new Error(`${lib.id}: use should be "plan" or "schematic"`);
+      }
       const symbols = lib.symbols.map((s): LoadedSymbol => {
         if (seen.has(s.id)) throw new Error(`Duplicate symbol id "${s.id}"`);
         seen.add(s.id);
@@ -159,6 +169,7 @@ export function buildLibraries(
         return {
           id: s.id,
           libraryId: lib.id,
+          use,
           look: lookFor(lib, s.category),
           name: s.name,
           category: s.category,
@@ -176,12 +187,22 @@ export function buildLibraries(
           ...parsed,
         };
       });
-      return { id: lib.id, name: lib.name, trade: lib.trade, symbols };
+      return { id: lib.id, name: lib.name, trade: lib.trade, use, symbols };
     })
-    .sort((a, b) => (a.trade === 'av' ? -1 : b.trade === 'av' ? 1 : a.name.localeCompare(b.name)));
+    .sort((a, b) => libraryRank(a) - libraryRank(b) || a.name.localeCompare(b.name));
+}
+
+/** Palette order: AV first, then the other plan libraries, schematic libraries last. */
+function libraryRank(l: Pick<LoadedLibrary, 'trade' | 'use'>): number {
+  return (l.use === 'schematic' ? 2 : 0) + (l.trade === 'av' ? 0 : 1);
 }
 
 export const LIBRARIES: LoadedLibrary[] = buildLibraries(jsonFiles, svgFiles);
+
+/** Libraries placed on plans (the trade filters and the plan palette). */
+export const PLAN_LIBRARIES = LIBRARIES.filter((l) => l.use === 'plan');
+/** Libraries placed on schematic pages: the head-end toolbox. */
+export const SCHEMATIC_LIBRARIES = LIBRARIES.filter((l) => l.use === 'schematic');
 
 const byId = new Map(LIBRARIES.flatMap((l) => l.symbols).map((s) => [s.id, s]));
 

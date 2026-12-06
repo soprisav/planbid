@@ -53,11 +53,15 @@ describe('parseSymbolSvg', () => {
 });
 
 describe('bundled libraries', () => {
-  it('load without errors and include AV and electrical symbols', () => {
+  it('load without errors and include AV, electrical and head-end symbols', () => {
     const ids = LIBRARIES.map((l) => l.id);
-    expect(ids).toEqual(['av', 'electrical']);
+    expect(ids).toEqual(['av', 'electrical', 'headend']);
     expect(LIBRARIES[0].symbols.length).toBeGreaterThanOrEqual(13);
     expect(LIBRARIES[1].symbols.length).toBeGreaterThanOrEqual(23);
+    expect(LIBRARIES[2].use).toBe('schematic');
+    expect(LIBRARIES[2].symbols.map((s) => s.tagPrefix)).toEqual(
+      expect.arrayContaining(['CP', 'SW', 'RTR', 'STB', 'AMP', 'VMX', 'PC', 'UPS']),
+    );
   });
   it('cover the symbols in the project brief', () => {
     for (const id of [

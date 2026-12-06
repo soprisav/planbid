@@ -39,8 +39,9 @@ import {
   reshapeMarkup,
   translateMarkup,
 } from '../model/markup';
-import type { Items } from '../model/selection';
-import type { CableRun, Device, Markup, Measurement, Sheet } from '../model/types';
+import { NO_ITEMS, type Items } from '../model/selection';
+import { isSchematic, pickBlock } from '../model/schematic';
+import type { CableRun, Device, Markup, Measurement, SchematicBlock, Sheet } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { DRAWING_TOOLS, useUiStore } from '../store/uiStore';
 import {
@@ -62,6 +63,14 @@ import { Loupe } from './Loupe';
 import { COLORS } from './colors';
 import { OverlayLayer } from './OverlayLayer';
 import { PdfLayer } from './PdfLayer';
+import { PaperLayer } from './SchematicShapes';
+import {
+  DRAG_DEVICE,
+  DRAG_SYMBOL,
+  placeDeviceBlock,
+  placeGear,
+  placeOnSchematic,
+} from '../tools/schematicTool';
 import { TextEditor } from './TextEditor';
 import { MinusIcon, PlusIcon } from '../panels/Icons';
 import { zoomActiveBy } from './viewActions';
@@ -150,8 +159,17 @@ function isMouseWheel(e: WheelEvent): boolean {
   return e.deltaX === 0 && Number.isInteger(e.deltaY) && Math.abs(e.deltaY) >= 50;
 }
 
+/** Device symbols on a plan sheet. None on schematic pages: devices show there as boxes. */
 function devicesOn(sheetId: string): Device[] {
-  return (useProjectStore.getState().project?.devices ?? []).filter((d) => d.sheetId === sheetId);
+  const p = useProjectStore.getState().project;
+  if (!p || isSchematic(p.sheets.find((s) => s.id === sheetId))) return [];
+  return p.devices.filter((d) => d.sheetId === sheetId);
+}
+
+function blocksOn(sheetId: string): SchematicBlock[] {
+  return (useProjectStore.getState().project?.schematicBlocks ?? []).filter(
+    (b) => b.sheetId === sheetId,
+  );
 }
 
 function markupsOn(sheetId: string): Markup[] {
@@ -212,7 +230,10 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
   const draftLength = useUiStore((s) => s.draft.length);
   const fitRequest = useUiStore((s) => s.fitRequest);
   const textEdit = useUiStore((s) => s.textEdit);
-  useUiStore((s) => s.markupKind); // keeps the hint current
+  // Keep the hint current.
+  useUiStore((s) => s.markupKind);
+  useUiStore((s) => s.activeSymbolId);
+  useUiStore((s) => s.placingDeviceId);
   const [shiftHeld, setShiftHeld] = useState(false);
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -454,6 +475,20 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
           pointerId: e.pointerId,
           start: p,
           original: group,
+          moved: false,
+          threshold,
+        };
+        return;
+      }
+      // A box on a schematic page drags like a one-item group.
+      const block = pickBlock(blocksOn(sheet.id), screenToSheet(v, p), tol);
+      if (block) {
+        useUiStore.getState().select(block.id);
+        gesture.current = {
+          kind: 'groupMove',
+          pointerId: e.pointerId,
+          start: p,
+          original: { ...NO_ITEMS, blocks: [block] },
           moved: false,
           threshold,
         };
@@ -774,7 +809,8 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
         return;
       }
       if (tool === 'symbol') {
-        placeSymbol(sheetPt, e.altKey);
+        if (isSchematic(sheet)) placeOnSchematic(sheetPt);
+        else placeSymbol(sheetPt, e.altKey);
         return;
       }
       handleToolClick(sheetPt, e.shiftKey, tol * 1.5);
@@ -801,6 +837,8 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
 
   /** What a Select click picks, in order: a device, a measurement or cable run, a markup. */
   const pickAny = (sheetPt: Point, tol: number): string | null => {
+    const block = pickBlock(blocksOn(sheet.id), sheetPt, tol);
+    if (block) return block.id;
     const device = pickDevice(devicesOn(sheet.id), sheetPt, tol);
     const hit = device ? null : pickShape(editableShapes(sheet.id), sheetPt, tol);
     const markup = device || hit ? null : pickMarkup(markupsOn(sheet.id), sheetPt, tol);
@@ -818,6 +856,12 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
     const tol = (HIT_PX[lastPointerType] ?? 8) / v.zoom;
     const sheetPt = screenToSheet(v, screen);
     const ui = useUiStore.getState();
+    const block = pickBlock(blocksOn(sheet.id), sheetPt, tol);
+    if (block) {
+      ui.select(block.id);
+      ui.revealDetails();
+      return;
+    }
     const device = pickDevice(devicesOn(sheet.id), sheetPt, tol);
     const hit = device ? null : pickShape(editableShapes(sheet.id), sheetPt, tol);
     if (device || (hit && cableRun(hit.id))) {
@@ -858,10 +902,34 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
         else if (tool === 'select' && !e.shiftKey) openAt(localPoint(e));
       }}
       onContextMenu={(e) => e.preventDefault()}
+      onDragOver={(e) => {
+        // A device or toolbox item dragged from the side panel onto a schematic page.
+        if (!isSchematic(sheet) || !isPanelDrag(e)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        e.dataTransfer.dropEffect = 'copy';
+      }}
+      onDrop={(e) => {
+        if (!isSchematic(sheet) || !isPanelDrag(e)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const v = getView();
+        if (!v) return;
+        const at = screenToSheet(v, localPoint(e));
+        const deviceId = e.dataTransfer.getData(DRAG_DEVICE);
+        const symbolId = e.dataTransfer.getData(DRAG_SYMBOL);
+        if (deviceId) placeDeviceBlock(deviceId, at);
+        else if (symbolId) placeGear(symbolId, at);
+        useUiStore.getState().pickPlacingDevice(null);
+      }}
     >
       {view && size.width > 0 && (
         <>
-          <PdfLayer sheet={sheet} view={view} size={size} onBusyChange={setBusy} />
+          {isSchematic(sheet) ? (
+            <PaperLayer sheet={sheet} view={view} />
+          ) : (
+            <PdfLayer sheet={sheet} view={view} size={size} onBusyChange={setBusy} />
+          )}
           <GridLayer sheet={sheet} view={view} size={size} />
           <OverlayLayer sheet={sheet} view={view} size={size} shiftHeld={shiftHeld} />
           <LoupeHost view={view} />
@@ -887,9 +955,14 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       )}
       {busy && <div className="viewer-busy">Rendering…</div>}
       <ZoomPill />
-      {!sheet.scale && tool !== 'calibrate' && <ScaleBanner />}
+      {!sheet.scale && tool !== 'calibrate' && !isSchematic(sheet) && <ScaleBanner />}
     </div>
   );
+}
+
+function isPanelDrag(e: React.DragEvent): boolean {
+  const types = e.dataTransfer.types;
+  return types.includes(DRAG_DEVICE) || types.includes(DRAG_SYMBOL);
 }
 
 /**

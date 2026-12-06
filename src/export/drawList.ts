@@ -29,7 +29,8 @@ import {
   textBoxRect,
 } from '../model/markup';
 import { measurementValue } from '../model/measure';
-import type { Device, Markup, Measurement, Project, Sheet } from '../model/types';
+import { alsoOnText, BLOCK, blockLines, blockRect, fitText, isSchematic } from '../model/schematic';
+import type { Device, Markup, Measurement, Project, SchematicBlock, Sheet } from '../model/types';
 import type { LoadedSymbol } from '../symbols/library';
 import type { LabelBox, SymbolBody } from '../core/clearSpace';
 import {
@@ -612,6 +613,177 @@ export function deviceOps(d: Device, sym: DrawableSymbol | undefined): DrawOp[] 
   ];
 }
 
+// ---------- schematic pages ----------
+
+/** Ink for the "Also on …" note under a box shown more than once (brand orange). */
+export const ALSO_ON_COLOR = '#bf5700';
+const SECOND_INK = '#495057';
+/** Schematic page border, inset from the paper edge. */
+export const FRAME_INSET = 18;
+
+/**
+ * A device's box on a schematic page: its symbol tile on the left, then the tag
+ * (bold), what it is (manufacturer and model, or the symbol's name) and the room.
+ * `note` goes under the box ("Also on Schematic 2").
+ */
+export function blockOps(
+  b: SchematicBlock,
+  d: Device | undefined,
+  sym: (DrawableSymbol & { name?: string }) | undefined,
+  measure: MeasureText,
+  note: string | null,
+): DrawOp[] {
+  const r = blockRect(b);
+  const cy = b.position.y;
+  const ops: DrawOp[] = [
+    {
+      kind: 'path',
+      segs: rectSegs(r, BLOCK.corner),
+      fill: '#ffffff',
+      stroke: { color: TILE_INK, width: BLOCK.line },
+    },
+  ];
+  const tileCenter = { x: r.x + BLOCK.pad + BLOCK.tile / 2, y: cy };
+  if (sym) {
+    ops.push(...symbolOps(sym, tileCenter, 0, BLOCK.tile));
+  } else {
+    const t = BLOCK.tile;
+    ops.push(
+      {
+        kind: 'path',
+        segs: rectSegs({ x: tileCenter.x - t / 2, y: cy - t / 2, w: t, h: t }, t * TILE.corner),
+        stroke: { color: MISSING, width: 0.75, dash: [2, 2] },
+      },
+      text('?', { x: tileCenter.x, y: cy + 3 }, 9, false, MISSING, 'center'),
+    );
+  }
+
+  const x = r.x + BLOCK.pad * 2 + BLOCK.tile;
+  const maxW = r.x + r.w - BLOCK.pad - x;
+  const lines = d ? blockLines(d, sym?.name ?? d.symbolId) : { tag: '?', what: '', room: '' };
+  const fit = (t: string, size: number, bold: boolean) =>
+    fitText(t, maxW, (u) => measure(u, size, bold));
+  // Baselines from the box's middle, so two or three lines sit centered.
+  const [tagY, whatY, roomY] = lines.room ? [-7, 3, 12] : [-2.5, 7.5, 0];
+  ops.push(
+    text(fit(lines.tag, BLOCK.tagSize, true), { x, y: cy + tagY }, BLOCK.tagSize, true, TILE_INK),
+    text(
+      fit(lines.what, BLOCK.textSize, false),
+      { x, y: cy + whatY },
+      BLOCK.textSize,
+      false,
+      TILE_INK,
+    ),
+  );
+  if (lines.room) {
+    ops.push(
+      text(
+        fit(lines.room, BLOCK.roomSize, false),
+        { x, y: cy + roomY },
+        BLOCK.roomSize,
+        false,
+        SECOND_INK,
+      ),
+    );
+  }
+  if (note) {
+    const size = BLOCK.noteSize;
+    ops.push(
+      text(
+        fitText(note, r.w, (u) => measure(u, size, false)),
+        { x: r.x, y: r.y + r.h + size + 1.5 },
+        size,
+        false,
+        ALSO_ON_COLOR,
+      ),
+    );
+  }
+  return ops.filter((o) => o.kind !== 'text' || o.text);
+}
+
+function text(
+  t: string,
+  at: Point,
+  size: number,
+  bold: boolean,
+  color: string,
+  align: TextAlign = 'left',
+): Extract<DrawOp, { kind: 'text' }> {
+  return { kind: 'text', text: t, at, size, bold, color, align };
+}
+
+/** The title box in a schematic page's bottom-right corner. */
+export function titleBoxRect(sheet: Pick<Sheet, 'width' | 'height'>): Rect {
+  const w = 216;
+  const h = 40;
+  return {
+    x: sheet.width - FRAME_INSET - w,
+    y: sheet.height - FRAME_INSET - h,
+    w,
+    h,
+  };
+}
+
+/** A schematic page's border and title box (page name, project, "not to scale"). */
+export function schematicFrameOps(
+  sheet: Pick<Sheet, 'width' | 'height' | 'name'>,
+  projectName: string,
+  measure: MeasureText,
+): DrawOp[] {
+  const i = FRAME_INSET;
+  const frame = { x: i, y: i, w: sheet.width - 2 * i, h: sheet.height - 2 * i };
+  const t = titleBoxRect(sheet);
+  const pad = 8;
+  const nts = 'NOT TO SCALE';
+  const ntsW = measure(nts, 6, false);
+  const maxW = t.w - pad * 2;
+  return [
+    { kind: 'path', segs: rectSegs(frame), stroke: { color: TILE_INK, width: 0.75 } },
+    {
+      kind: 'path',
+      segs: rectSegs(t),
+      fill: '#ffffff',
+      stroke: { color: TILE_INK, width: 0.75 },
+    },
+    text(
+      fitText(sheet.name, maxW, (u) => measure(u, 11, true)),
+      { x: t.x + pad, y: t.y + 17 },
+      11,
+      true,
+      TILE_INK,
+    ),
+    text(
+      fitText(projectName, maxW - ntsW - pad, (u) => measure(u, 7, false)),
+      { x: t.x + pad, y: t.y + 31 },
+      7,
+      false,
+      SECOND_INK,
+    ),
+    text(nts, { x: t.x + t.w - pad, y: t.y + 31 }, 6, false, SECOND_INK, 'right'),
+  ];
+}
+
+/** Every block on a schematic page, with its "Also on …" note where it applies. */
+export function blocksOps(
+  project: {
+    devices: readonly Device[];
+    schematicBlocks: readonly SchematicBlock[];
+    sheets: readonly Sheet[];
+  },
+  sheetId: string,
+  symbols: SymbolSource,
+  measure: MeasureText,
+): DrawOp[] {
+  const ops: DrawOp[] = [];
+  for (const b of project.schematicBlocks) {
+    if (b.sheetId !== sheetId) continue;
+    const d = project.devices.find((x) => x.id === b.deviceId);
+    const note = alsoOnText(b, project.schematicBlocks, project.sheets);
+    ops.push(...blockOps(b, d, d && symbols(d.symbolId), measure, note));
+  }
+  return ops;
+}
+
 // ---------- a whole sheet ----------
 
 /** Everything on one sheet, in the overlay's drawing order. */
@@ -624,6 +796,13 @@ export function sheetOps(
   const on = <T extends { sheetId: string }>(xs: readonly T[]) =>
     xs.filter((x) => x.sheetId === sheet.id);
   const ops: DrawOp[] = [];
+  if (isSchematic(sheet)) {
+    // Head-end gear lives on schematic pages as devices too, but is drawn only as its blocks.
+    ops.push(...schematicFrameOps(sheet, project.name, measure));
+    for (const m of on(project.markups)) ops.push(...markupOps(m));
+    ops.push(...blocksOps(project, sheet.id, symbols, measure));
+    return ops;
+  }
   for (const m of on(project.markups)) ops.push(...markupOps(m));
   for (const m of on(project.measurements)) {
     ops.push(...measurementOps(m, sheet, project.settings.lengthDenominator, measure));
@@ -648,6 +827,7 @@ export function sheetOps(
 export function sheetHasMarkup(project: Project, sheetId: string): boolean {
   const has = (xs: readonly { sheetId: string }[]) => xs.some((x) => x.sheetId === sheetId);
   return (
+    has(project.schematicBlocks) ||
     has(project.devices) ||
     has(project.cableRuns) ||
     has(project.markups) ||
@@ -659,7 +839,10 @@ export function sheetHasMarkup(project: Project, sheetId: string): boolean {
 export function cornerNoteOps(sheet: Sheet, text: string, measure: MeasureText): DrawOp[] {
   const size = 8;
   const w = measure(text, size, true) + size * 0.7;
-  const inset = Math.min(24, sheet.width * 0.02, sheet.height * 0.02);
+  // Inside the border on schematic pages.
+  const inset = isSchematic(sheet)
+    ? FRAME_INSET + 8
+    : Math.min(24, sheet.width * 0.02, sheet.height * 0.02);
   return labelOps(
     { x: inset + w / 2, y: sheet.height - inset - size * 0.875 },
     text,

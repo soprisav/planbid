@@ -26,6 +26,15 @@ export const DRAWING_TOOLS: readonly ToolId[] = [
   'cable',
 ];
 
+/** Tools that need a plan's scale or symbols: not offered on schematic pages. */
+export const PLAN_ONLY_TOOLS: readonly ToolId[] = [
+  'calibrate',
+  'length',
+  'polyline',
+  'area',
+  'cable',
+];
+
 /** Magnifier shown while dragging a point, so a finger or cursor doesn't hide it. */
 export interface Loupe {
   /** Where the pointer is, in viewer (screen) pixels. */
@@ -92,6 +101,8 @@ interface UiState {
   loupe: Loupe | null;
   /** The symbol placed by the Symbol tool. */
   activeSymbolId: string | null;
+  /** On a schematic page: the plan device the next click adds a box for (then cleared). */
+  placingDeviceId: Id | null;
   /** Room/system applied to newly placed devices (blank = none / the symbol's default). */
   stickyRoom: string;
   stickySystem: string;
@@ -125,6 +136,8 @@ interface UiState {
   setSheetFilter: (f: SheetTag | 'all') => void;
   /** Pick a symbol and switch to the Symbol tool. */
   pickSymbol: (id: string) => void;
+  /** Pick a plan device to add to a schematic page (Symbol tool); null to drop the pick. */
+  pickPlacingDevice: (id: Id | null) => void;
   setSticky: (patch: { room?: string; system?: string }) => void;
   /** Pick what to draw and switch to the Markup tool. */
   pickMarkupKind: (kind: MarkupKind) => void;
@@ -197,6 +210,7 @@ const initial = {
   loupe: null,
   sheetFilter: 'all' as SheetTag | 'all',
   activeSymbolId: null as string | null,
+  placingDeviceId: null as Id | null,
   stickyRoom: '',
   stickySystem: '',
   fitRequest: 0,
@@ -237,8 +251,8 @@ function selectionOf(ids: readonly Id[]): Pick<UiState, 'selectedId' | 'selected
 export const useUiStore = create<UiState>((set) => ({
   ...initial,
   setActiveSheet: (activeSheetId) =>
-    set({ activeSheetId, draft: [], selectedId: null, selectedIds: NONE }),
-  setTool: (tool) => set({ tool, draft: [] }),
+    set({ activeSheetId, draft: [], selectedId: null, selectedIds: NONE, placingDeviceId: null }),
+  setTool: (tool) => set({ tool, draft: [], placingDeviceId: null }),
   setDraft: (draft) => set({ draft }),
   setCursor: (cursor) => set({ cursor }),
   select: (id) => set(selectionOf(id ? [id] : NONE)),
@@ -253,7 +267,10 @@ export const useUiStore = create<UiState>((set) => ({
   setPendingCalibration: (pendingCalibration) => set({ pendingCalibration }),
   setLoupe: (loupe) => set({ loupe }),
   setSheetFilter: (sheetFilter) => set({ sheetFilter }),
-  pickSymbol: (activeSymbolId) => set({ activeSymbolId, tool: 'symbol', draft: [] }),
+  pickSymbol: (activeSymbolId) =>
+    set({ activeSymbolId, placingDeviceId: null, tool: 'symbol', draft: [] }),
+  pickPlacingDevice: (placingDeviceId) =>
+    set(placingDeviceId ? { placingDeviceId, tool: 'symbol', draft: [] } : { placingDeviceId }),
   setSticky: ({ room, system }) =>
     set((s) => ({ stickyRoom: room ?? s.stickyRoom, stickySystem: system ?? s.stickySystem })),
   pickMarkupKind: (markupKind) => set({ markupKind, tool: 'markup', draft: [] }),

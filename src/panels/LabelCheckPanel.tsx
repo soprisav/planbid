@@ -1,4 +1,5 @@
 import { clearLabelCheck, runLabelCheck, useLabelCheck } from '../app/labelCheck';
+import { isSchematic } from '../model/schematic';
 import type { Clash, DevicePart } from '../core/clearSpace';
 import type { Device } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
@@ -18,8 +19,9 @@ export function LabelCheckPanel() {
   const focusDevice = useUiStore((s) => s.focusDevice);
   if (!sheet || !project || project.devices.length === 0) return null;
 
-  const sheetsWithDevices = project.sheets.filter((s) =>
-    project.devices.some((d) => d.sheetId === s.id),
+  // Schematic pages have no plan text to cover.
+  const sheetsWithDevices = project.sheets.filter(
+    (s) => !isSchematic(s) && project.devices.some((d) => d.sheetId === s.id),
   );
   const sheetName = (id: string) => project.sheets.find((s) => s.id === id)?.name ?? '?';
   const devices = new Map(project.devices.map((d) => [d.id, d]));
@@ -44,7 +46,7 @@ export function LabelCheckPanel() {
       <div className="scale-actions">
         <button
           onClick={() => runLabelCheck([sheet])}
-          disabled={running}
+          disabled={running || isSchematic(sheet)}
           title="Check the devices on this sheet"
         >
           Check this sheet

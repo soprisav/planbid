@@ -47,6 +47,7 @@ import {
 } from 'pdf-lib';
 import { invertMatrix, type Matrix } from '../core/svgPath';
 import type { SymbolLookup } from '../model/report';
+import { isSchematic } from '../model/schematic';
 import type { Project, Sheet } from '../model/types';
 import {
   backingRect,
@@ -97,11 +98,12 @@ export async function exportMarkedUpPdf(o: ExportOptions): Promise<Uint8Array> {
   // Copy pages one document at a time (one copy per document keeps shared
   // fonts and images from being duplicated), then add them in sheet order.
   const copied = new Map<string, PDFPage>();
-  for (const docId of new Set(sheets.map((s) => s.documentId))) {
+  const planSheets = sheets.filter((s) => !isSchematic(s));
+  for (const docId of new Set(planSheets.map((s) => s.documentId))) {
     const bytes = o.pdfBytes(docId);
     if (!bytes) throw new Error('The original PDF isn’t loaded. Reopen the project and try again.');
     const src = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
-    const mine = sheets.filter((s) => s.documentId === docId);
+    const mine = planSheets.filter((s) => s.documentId === docId);
     const pages = await out.copyPages(
       src,
       mine.map((s) => s.pageIndex),
@@ -113,14 +115,22 @@ export async function exportMarkedUpPdf(o: ExportOptions): Promise<Uint8Array> {
   const note = `${endPagesTitle(o)}: see last page`;
   const total = sheets.length + (legend ? 1 : 0);
   for (const [i, sheet] of sheets.entries()) {
-    const page = out.addPage(copied.get(sheet.id)!);
+    // Schematic pages have no PDF behind them: a blank page of their size.
+    const schematic = isSchematic(sheet);
+    const page = schematic
+      ? out.addPage([sheet.width, sheet.height])
+      : out.addPage(copied.get(sheet.id)!);
     const ops = sheetOps(project, sheet, o.symbols, painter.measure);
     const ownsLegendItems =
       project.devices.some((d) => d.sheetId === sheet.id) ||
-      project.cableRuns.some((r) => r.sheetId === sheet.id);
+      project.cableRuns.some((r) => r.sheetId === sheet.id) ||
+      project.schematicBlocks.some((b) => b.sheetId === sheet.id);
     if (legend && ownsLegendItems) ops.push(...cornerNoteOps(sheet, note, painter.measure));
     if (ops.length) {
-      const toPage = invertMatrix(await o.viewportTransform(sheet));
+      // Sheet space is y-down from the top; a blank page's own space is y-up from the bottom.
+      const toPage = schematic
+        ? ([1, 0, 0, -1, 0, sheet.height] as Matrix)
+        : invertMatrix(await o.viewportTransform(sheet));
       painter.paint(page, ops, toPage);
     }
     o.onProgress?.(i + 1, total);

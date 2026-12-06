@@ -12,6 +12,7 @@ import type { Point } from '../core/geometry';
 import type { SheetInfo } from '../core/sheetInfo';
 import {
   createProject,
+  createSchematicSheet,
   createSheets,
   projectNameFromFile,
   type PageSize,
@@ -26,8 +27,10 @@ import type {
   PdfDocumentRef,
   Project,
   ProjectSettings,
+  Sheet,
   SheetScale,
 } from '../model/types';
+import { isSchematic, nextSchematicName, reconcileSchematic } from '../model/schematic';
 import { translateItems, type Items } from '../model/selection';
 import { emptyHistory, record, redo, undo, type History } from './history';
 
@@ -44,6 +47,10 @@ interface ProjectState {
   renameProject: (name: string) => void;
   setSheetScale: (sheetIds: Id[], scale: SheetScale | null) => void;
   renameSheet: (sheetId: Id, name: string) => void;
+  /** Add a blank schematic page after the last one (at the end of the list). Returns it. */
+  addSchematicSheet: () => Sheet | null;
+  /** Delete a schematic page with its boxes and markups (plan pages can't be deleted). */
+  removeSchematicSheet: (sheetId: Id) => void;
   /** Store sheet-recognition results (not an undo step: it's automatic, not an edit). */
   applySheetInfo: (sheetId: Id, info: SheetInfo) => void;
   addMeasurement: (m: Measurement) => void;
@@ -157,6 +164,24 @@ export const useProjectStore = create<ProjectState>((set, get) => {
       }));
     },
 
+    addSchematicSheet: () => {
+      const p = get().project;
+      if (!p) return null;
+      const sheet = createSchematicSheet(nextSchematicName(p.sheets));
+      update((q) => ({ ...q, sheets: [...q.sheets, sheet] }));
+      return sheet;
+    },
+
+    removeSchematicSheet: (sheetId) =>
+      update((p) => {
+        if (!isSchematic(p.sheets.find((s) => s.id === sheetId))) return p;
+        return reconcileSchematic({
+          ...p,
+          sheets: p.sheets.filter((s) => s.id !== sheetId),
+          markups: p.markups.filter((m) => m.sheetId !== sheetId),
+        });
+      }),
+
     applySheetInfo: (sheetId, info) =>
       update(
         (p) => ({
@@ -218,7 +243,7 @@ export const useProjectStore = create<ProjectState>((set, get) => {
     removeDevice: (id) =>
       update((p) =>
         p.devices.some((d) => d.id === id)
-          ? {
+          ? reconcileSchematic({
               ...p,
               devices: p.devices.filter((d) => d.id !== id),
               // Runs stay where they are, just no longer attached.
@@ -231,7 +256,7 @@ export const useProjectStore = create<ProjectState>((set, get) => {
                     }
                   : r,
               ),
-            }
+            })
           : p,
       ),
 
@@ -332,18 +357,20 @@ export const useProjectStore = create<ProjectState>((set, get) => {
         markups: [...p.markups, ...items.markups],
         cableRuns: [...p.cableRuns, ...items.cableRuns],
         measurements: [...p.measurements, ...items.measurements],
+        schematicBlocks: [...p.schematicBlocks, ...items.blocks],
       })),
 
     removeItems: (ids) =>
       update((p) => {
         const gone = new Set(ids);
         const has = (x: { id: Id }) => gone.has(x.id);
-        if (![p.devices, p.markups, p.cableRuns, p.measurements].some((l) => l.some(has))) {
-          return p;
-        }
+        const lists = [p.devices, p.markups, p.cableRuns, p.measurements, p.schematicBlocks];
+        if (!lists.some((l: readonly { id: Id }[]) => l.some(has))) return p;
         const keep = <T extends { id: Id }>(l: T[]) => l.filter((x) => !gone.has(x.id));
-        return {
+        // Removing a device's last box deletes head-end gear (reconcileSchematic).
+        return reconcileSchematic({
           ...p,
+          schematicBlocks: keep(p.schematicBlocks),
           devices: keep(p.devices),
           markups: keep(p.markups),
           measurements: keep(p.measurements),
@@ -357,7 +384,7 @@ export const useProjectStore = create<ProjectState>((set, get) => {
                 }
               : r,
           ),
-        };
+        });
       }),
 
     moveItems: (originals, dx, dy, live = false) =>
@@ -369,8 +396,12 @@ export const useProjectStore = create<ProjectState>((set, get) => {
           const markups = byId(moved.markups);
           const runs = byId(moved.cableRuns);
           const measurements = byId(moved.measurements);
+          const blocks = byId(moved.blocks);
           return {
             ...p,
+            schematicBlocks: blocks.size
+              ? p.schematicBlocks.map((b) => blocks.get(b.id) ?? b)
+              : p.schematicBlocks,
             devices: p.devices.map((d) => devices.get(d.id) ?? d),
             markups: p.markups.map((m) => markups.get(m.id) ?? m),
             measurements: p.measurements.map((m) => measurements.get(m.id) ?? m),

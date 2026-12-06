@@ -25,6 +25,7 @@ import {
   type MeasureText,
   type SymbolSource,
 } from './drawList';
+import { devicesShownOn } from '../model/schematic';
 
 /** 11×17 (tabloid) landscape. */
 export const LEGEND_PAGE = { width: 1224, height: 792 };
@@ -148,15 +149,15 @@ export interface LegendInput {
 export function hasLegendContent(project: Project, sheetIds: readonly string[]): boolean {
   const ids = new Set(sheetIds);
   return (
-    project.devices.some((d) => ids.has(d.sheetId)) ||
-    project.cableRuns.some((r) => ids.has(r.sheetId))
+    devicesShownOn(project, ids).length > 0 || project.cableRuns.some((r) => ids.has(r.sheetId))
   );
 }
 
 export function legendPages(input: LegendInput): LegendPage[] {
   const { project, lookup, symbols, measure } = input;
   const ids = new Set(input.sheetIds);
-  const devices = project.devices.filter((d) => ids.has(d.sheetId));
+  // Plan devices shown on an exported schematic page count too (once each).
+  const devices = devicesShownOn(project, ids);
   const runs = project.cableRuns.filter((r) => ids.has(r.sheetId));
   const l = legend(devices, runs, project.cableTypes, lookup);
   const colW = (LEGEND_PAGE.width - 2 * MARGIN - (COLUMNS - 1) * GUTTER) / COLUMNS;

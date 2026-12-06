@@ -6,7 +6,8 @@ import { Toolbar } from '../panels/Toolbar';
 import { ToolRail } from '../panels/ToolRail';
 import { useProjectStore } from '../store/projectStore';
 import { useActiveSheet } from '../store/selectors';
-import { useUiStore, type ToolId } from '../store/uiStore';
+import { PLAN_ONLY_TOOLS, useUiStore, type ToolId } from '../store/uiStore';
+import { isSchematic } from '../model/schematic';
 import { finishDraft, undoDraftPoint } from '../tools/drawTools';
 import {
   copySelection,
@@ -76,15 +77,25 @@ export function App() {
 
   useKeyboardShortcuts();
 
+  // Measuring, calibrating and cable runs need a plan: leave them when a schematic page opens.
+  const tool = useUiStore((s) => s.tool);
+  const onSchematic = isSchematic(sheet);
+  useEffect(() => {
+    if (onSchematic && PLAN_ONLY_TOOLS.includes(tool)) useUiStore.getState().setTool('select');
+  }, [onSchematic, tool]);
+
   return (
     <div
       className={`app ${dragOver ? 'drag-over' : ''}`}
       onDragOver={(e) => {
+        // Only files (a PDF or .planbid) dragged in from outside; not devices from the side panel.
+        if (!e.dataTransfer.types.includes('Files')) return;
         e.preventDefault();
         setDragOver(true);
       }}
       onDragLeave={(e) => e.currentTarget === e.target && setDragOver(false)}
       onDrop={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return;
         e.preventDefault();
         setDragOver(false);
         const f = e.dataTransfer.files[0];
@@ -234,6 +245,8 @@ function useKeyboardShortcuts() {
         w: 'cable',
       };
       const toolKey = tools[e.key.toLowerCase()];
+      const onSchematic = isSchematic(project.sheets.find((s) => s.id === ui.activeSheetId));
+      if (toolKey && onSchematic && PLAN_ONLY_TOOLS.includes(toolKey)) return;
       if (toolKey) {
         ui.setTool(toolKey);
         e.preventDefault();

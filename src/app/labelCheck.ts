@@ -5,6 +5,7 @@
  * with the pure check in core/clearSpace.ts. Results are temporary (not saved).
  */
 
+import { isSchematic } from '../model/schematic';
 import { Util } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { create } from 'zustand';
 import { findClashes, planTextQuad, type Clash, type PlanText } from '../core/clearSpace';
@@ -51,6 +52,7 @@ export async function runLabelCheck(sheets: readonly Sheet[]): Promise<void> {
   try {
     const results: SheetCheck[] = [];
     for (const sheet of sheets) {
+      if (isSchematic(sheet)) continue; // no plan text; devices show there as boxes
       const devices = project.devices.filter((d) => d.sheetId === sheet.id);
       if (!devices.length) continue;
       const text = await sheetText(sheet);

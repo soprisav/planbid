@@ -19,6 +19,7 @@ export function SelectionPanel() {
 
   const parts = [
     items.devices.length && plural(items.devices.length, 'device', 'devices'),
+    items.blocks.length && plural(items.blocks.length, 'device box', 'device boxes'),
     items.cableRuns.length && plural(items.cableRuns.length, 'cable run', 'cable runs'),
     items.markups.length && plural(items.markups.length, 'markup', 'markups'),
     items.measurements.length && plural(items.measurements.length, 'measurement', 'measurements'),

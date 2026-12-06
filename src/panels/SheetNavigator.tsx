@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRecognition } from '../app/sheetRecognition';
+import { blockRect, isSchematic } from '../model/schematic';
 import type { Sheet, SheetTag } from '../model/types';
+import { CloseIcon, PlusIcon } from './Icons';
 import { getPage, isRenderCancelled } from '../pdf/pdfjs';
 import { enqueueBackground } from '../pdf/queue';
 import { releaseCanvas, renderThumbnail } from '../pdf/render';
@@ -45,7 +47,9 @@ const PRIMARY = new Set<SheetTag>([
 ]);
 
 export function SheetNavigator() {
-  const sheets = useProjectStore((s) => s.project?.sheets ?? NO_SHEETS);
+  const allSheets = useProjectStore((s) => s.project?.sheets ?? NO_SHEETS);
+  const sheets = allSheets.filter((s) => !isSchematic(s));
+  const schematics = allSheets.filter(isSchematic);
   const activeId = useUiStore((s) => s.activeSheetId);
   const setActive = useUiStore((s) => s.setActiveSheet);
   const filter = useUiStore((s) => s.sheetFilter);
@@ -135,7 +139,124 @@ export function SheetNavigator() {
           </li>
         ))}
       </ol>
+      <SchematicList schematics={schematics} />
     </nav>
+  );
+}
+
+/** Schematic pages, after the plan sheets: add, open, rename (double-click), delete. */
+function SchematicList({ schematics }: { schematics: Sheet[] }) {
+  const activeId = useUiStore((s) => s.activeSheetId);
+  const setActive = useUiStore((s) => s.setActiveSheet);
+  const addSheet = useProjectStore((s) => s.addSchematicSheet);
+  const removeSheet = useProjectStore((s) => s.removeSchematicSheet);
+
+  const add = () => {
+    const sheet = addSheet();
+    if (!sheet) return;
+    const ui = useUiStore.getState();
+    ui.setActiveSheet(sheet.id);
+    // Straight to the toolbox and device list.
+    ui.setTool('symbol');
+  };
+
+  const remove = (sheet: Sheet) => {
+    // Leave the page first, for the one before it (or the first plan sheet).
+    if (activeId === sheet.id) {
+      const all = useProjectStore.getState().project?.sheets ?? [];
+      const i = all.findIndex((s) => s.id === sheet.id);
+      setActive((all[i - 1] ?? all[i + 1])?.id ?? null);
+    }
+    removeSheet(sheet.id);
+  };
+
+  return (
+    <div className="schematic-section">
+      <div className="sheet-nav-header">
+        <div className="panel-title">Schematics ({schematics.length})</div>
+      </div>
+      {schematics.length > 0 && (
+        <ol>
+          {schematics.map((sheet) => (
+            <li key={sheet.id} className="schematic-item">
+              <button
+                ref={sheet.id === activeId ? scrollIntoViewIfNeeded : undefined}
+                className={`sheet-item ${sheet.id === activeId ? 'active' : ''}`}
+                onClick={() => setActive(sheet.id)}
+                aria-current={sheet.id === activeId}
+              >
+                <SchematicThumb sheet={sheet} />
+                <SheetLabel sheet={sheet} />
+              </button>
+              <button
+                className="icon-button schematic-delete"
+                onClick={() => remove(sheet)}
+                title={`Delete ${sheet.name} (Undo brings it back)`}
+                aria-label={`Delete ${sheet.name}`}
+              >
+                <CloseIcon />
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+      <button className="new-schematic" onClick={add}>
+        <PlusIcon size={14} />
+        New schematic page
+      </button>
+    </div>
+  );
+}
+
+/** A schematic page in miniature: its border, title box and device boxes. */
+function SchematicThumb({ sheet }: { sheet: Sheet }) {
+  const blocks = useProjectStore((s) => s.project?.schematicBlocks);
+  const mine = (blocks ?? []).filter((b) => b.sheetId === sheet.id);
+  const i = 18;
+  return (
+    <div className="thumb" style={{ aspectRatio: String(sheet.width / sheet.height) }}>
+      <svg
+        viewBox={`0 0 ${sheet.width} ${sheet.height}`}
+        className="schematic-thumb"
+        aria-hidden="true"
+      >
+        <rect width={sheet.width} height={sheet.height} fill="#ffffff" />
+        <rect
+          x={i}
+          y={i}
+          width={sheet.width - 2 * i}
+          height={sheet.height - 2 * i}
+          fill="none"
+          stroke="#212529"
+          strokeWidth={4}
+        />
+        <rect
+          x={sheet.width - i - 216}
+          y={sheet.height - i - 40}
+          width={216}
+          height={40}
+          fill="none"
+          stroke="#212529"
+          strokeWidth={4}
+        />
+        {mine.map((b) => {
+          const r = blockRect(b);
+          return (
+            <rect
+              key={b.id}
+              x={r.x}
+              y={r.y}
+              width={r.w}
+              height={r.h}
+              rx={4}
+              fill="#ffffff"
+              stroke="#212529"
+              strokeWidth={5}
+            />
+          );
+        })}
+      </svg>
+    </div>
   );
 }
 

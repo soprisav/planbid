@@ -1,4 +1,5 @@
-import type { Device, DeviceAttrs } from '../model/types';
+import { isSchematic } from '../model/schematic';
+import type { Device, DeviceAttrs, SchematicBlock } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore } from '../store/uiStore';
 import { getSymbol, MOUNT_OPTIONS } from '../symbols/library';
@@ -11,7 +12,10 @@ export function DevicePanel() {
   const selectedId = useUiStore((s) => s.selectedId);
   // Only while selecting: while placing symbols the palette should stay put.
   const selecting = useUiStore((s) => s.tool === 'select');
-  const device = useProjectStore((s) => s.project?.devices.find((d) => d.id === selectedId));
+  // A box on a schematic page stands for its device.
+  const block = useProjectStore((s) => s.project?.schematicBlocks.find((b) => b.id === selectedId));
+  const deviceId = block?.deviceId ?? selectedId;
+  const device = useProjectStore((s) => s.project?.devices.find((d) => d.id === deviceId));
   const devices = useProjectStore((s) => s.project?.devices);
   if (!device || !selecting) return null;
   const symbol = getSymbol(device.symbolId);
@@ -20,8 +24,9 @@ export function DevicePanel() {
   // Keyed by device so fields reset when the selection changes.
   return (
     <DeviceForm
-      key={device.id}
+      key={block?.id ?? device.id}
       device={device}
+      block={block}
       symbolName={symbol?.name ?? device.symbolId}
       icon={symbol ? <SymbolIcon symbol={symbol} size={36} attrs={device.attrs} /> : null}
       techOptions={symbol?.techOptions ?? []}
@@ -35,6 +40,7 @@ export function DevicePanel() {
 
 function DeviceForm({
   device,
+  block,
   symbolName,
   icon,
   defaultLabor,
@@ -44,6 +50,8 @@ function DeviceForm({
   sizeLabel,
 }: {
   device: Device;
+  /** Set when the device was selected through its box on a schematic page. */
+  block?: SchematicBlock;
   symbolName: string;
   icon: React.ReactNode;
   techOptions: string[];
@@ -54,6 +62,7 @@ function DeviceForm({
 }) {
   const update = useProjectStore((s) => s.updateDevice);
   const remove = useProjectStore((s) => s.removeDevice);
+  const removeItems = useProjectStore((s) => s.removeItems);
   const select = useUiStore((s) => s.select);
   const set = (patch: Partial<Device>) => update(device.id, patch);
   const text = (v: string) => (v.trim() ? v.trim() : null);
@@ -134,32 +143,44 @@ function DeviceForm({
         />
       </div>
       <Field label="Notes" multiline value={device.notes} onCommit={(v) => set({ notes: v })} />
-      <div className="device-actions">
-        <button
-          onClick={() => set({ rotation: (device.rotation + 270) % 360 })}
-          title="Rotate left (Shift+R)"
-          aria-label="Rotate left"
-        >
-          ⟲
-        </button>
-        <button
-          onClick={() => set({ rotation: (device.rotation + 90) % 360 })}
-          title="Rotate right (R)"
-          aria-label="Rotate right"
-        >
-          ⟳
-        </button>
-        <span className="panel-note">{device.rotation}°</span>
-        <button
-          className="device-delete"
-          onClick={() => {
-            remove(device.id);
+      <ShownOn device={device} block={block} />
+      {block ? (
+        <BlockActions
+          device={device}
+          block={block}
+          onRemove={() => {
+            removeItems([block.id]);
             select(null);
           }}
-        >
-          Delete
-        </button>
-      </div>
+        />
+      ) : (
+        <div className="device-actions">
+          <button
+            onClick={() => set({ rotation: (device.rotation + 270) % 360 })}
+            title="Rotate left (Shift+R)"
+            aria-label="Rotate left"
+          >
+            ⟲
+          </button>
+          <button
+            onClick={() => set({ rotation: (device.rotation + 90) % 360 })}
+            title="Rotate right (R)"
+            aria-label="Rotate right"
+          >
+            ⟳
+          </button>
+          <span className="panel-note">{device.rotation}°</span>
+          <button
+            className="device-delete"
+            onClick={() => {
+              remove(device.id);
+              select(null);
+            }}
+          >
+            Delete
+          </button>
+        </div>
+      )}
       <datalist id="device-room-options">
         {rooms.map((r) => (
           <option key={r} value={r} />
@@ -171,6 +192,85 @@ function DeviceForm({
         ))}
       </datalist>
     </section>
+  );
+}
+
+/**
+ * Where else the device is drawn: its plan sheet and the schematic pages with a
+ * box for it, each a button that goes there.
+ */
+function ShownOn({ device, block }: { device: Device; block?: SchematicBlock }) {
+  const sheets = useProjectStore((s) => s.project?.sheets);
+  const blocks = useProjectStore((s) => s.project?.schematicBlocks);
+  const focus = useUiStore((s) => s.focusDevice);
+  const home = sheets?.find((sh) => sh.id === device.sheetId);
+  const onPlan = home && !isSchematic(home);
+  const boxes = (blocks ?? []).filter((b) => b.deviceId === device.id && b.id !== block?.id);
+  if (!boxes.length && !(block && onPlan)) return null;
+  const name = (id: string) => sheets?.find((sh) => sh.id === id)?.name ?? '?';
+  return (
+    <div className="shown-on">
+      <div className="panel-note">{block ? 'Also shown on' : 'Schematics'}</div>
+      <div className="shown-on-links">
+        {block && onPlan && (
+          <button
+            className="chip"
+            title="Go to this device on its plan"
+            onClick={() => focus(home.id, device.id, device.position)}
+          >
+            Plan {home.name}
+          </button>
+        )}
+        {boxes.map((b) => (
+          <button
+            key={b.id}
+            className="chip"
+            title="Go to this box"
+            onClick={() => focus(b.sheetId, b.id, b.position)}
+          >
+            {b.sheetId === block?.sheetId ? 'This page' : name(b.sheetId)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A box on a schematic page: remove it (head-end gear goes with its last box). */
+function BlockActions({
+  device,
+  block,
+  onRemove,
+}: {
+  device: Device;
+  block: SchematicBlock;
+  onRemove: () => void;
+}) {
+  const sheets = useProjectStore((s) => s.project?.sheets);
+  const others = useProjectStore(
+    (s) =>
+      s.project?.schematicBlocks.filter((b) => b.deviceId === device.id && b.id !== block.id)
+        .length ?? 0,
+  );
+  const gear = isSchematic(sheets?.find((sh) => sh.id === device.sheetId));
+  const deletes = gear && others === 0;
+  return (
+    <div className="device-actions">
+      <span className="panel-note">
+        {deletes
+          ? 'Head-end gear: deleting its box deletes it.'
+          : gear
+            ? 'Removes this box; the gear stays on its other pages.'
+            : 'Removes this box; the device stays on its plan.'}
+      </span>
+      <button
+        className="device-delete"
+        onClick={onRemove}
+        title={deletes ? 'Delete this gear' : 'Remove from this page'}
+      >
+        {deletes ? 'Delete' : 'Remove'}
+      </button>
+    </div>
   );
 }
 

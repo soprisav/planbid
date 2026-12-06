@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { devicesShownOn, isSchematic } from '../model/schematic';
 import { useProjectStore } from '../store/projectStore';
 import { useActiveSheet } from '../store/selectors';
 import { useUiStore, type SideTab, type ToolId } from '../store/uiStore';
@@ -11,6 +12,7 @@ import { MarkupPanel } from './MarkupPanel';
 import { MeasureOptions, MeasurementsPanel } from './MeasurementsPanel';
 import { ScalePanel } from './ScalePanel';
 import { Chevron } from './SheetNavigator';
+import { SchematicPalette } from './SchematicPalette';
 import { SymbolPalette } from './SymbolPalette';
 
 /**
@@ -78,11 +80,14 @@ function ContextPanels() {
     return (
       p.devices.some((d) => d.id === selectedId) ||
       p.markups.some((m) => m.id === selectedId) ||
-      p.cableRuns.some((r) => r.id === selectedId)
+      p.cableRuns.some((r) => r.id === selectedId) ||
+      p.schematicBlocks.some((b) => b.id === selectedId)
     );
   });
   const group = useUiStore((s) => s.selectedIds.length > 1);
-  const showScale = tool === 'calibrate' || (tool === 'select' && !editsSomething && !group);
+  const onSchematic = isSchematic(useActiveSheet());
+  const idle = tool === 'select' && !editsSomething && !group;
+  const showScale = !onSchematic && (tool === 'calibrate' || idle);
   return (
     <>
       <SelectionPanel />
@@ -90,9 +95,30 @@ function ContextPanels() {
       <MarkupPanel />
       <CablePanel />
       <SymbolPalette />
+      <SchematicPalette />
       <MeasureOptions />
       {showScale && <ScalePanel />}
+      {onSchematic && idle && <SchematicHelp />}
     </>
+  );
+}
+
+/** A schematic page with nothing selected: what the page is for and how to fill it. */
+function SchematicHelp() {
+  const setTool = useUiStore((s) => s.setTool);
+  return (
+    <section className="panel">
+      <div className="panel-title">Schematic page</div>
+      <p className="panel-note">
+        Show how the system connects: devices from your plans and head-end gear as boxes. Drag a box
+        to move it; double-click the page name in the sheet list to rename it.
+      </p>
+      <div className="scale-actions">
+        <button className="primary" onClick={() => setTool('symbol')}>
+          Add devices
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -111,8 +137,8 @@ function SummaryTabs() {
   const tool = useUiStore((s) => s.tool);
   const sheet = useActiveSheet();
   const sheetId = sheet?.id;
-  const deviceCount = useProjectStore(
-    (s) => s.project?.devices.filter((d) => d.sheetId === sheetId).length ?? 0,
+  const deviceCount = useProjectStore((s) =>
+    s.project && sheetId ? devicesShownOn(s.project, [sheetId]).length : 0,
   );
   const anyDevices = useProjectStore((s) => (s.project?.devices.length ?? 0) > 0);
   const runCount = useProjectStore(

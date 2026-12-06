@@ -227,6 +227,20 @@ the freehand pen, a one-finger or mouse drag draws (a second finger cancels the 
         variables, never raw colors, in new CSS. The plan sheet, thumbnails and symbol icons
         stay on white paper (`.symbol-icon` gets a white chip in dark).
 
+- [ ] **Schematics** (signal-flow pages built from the plan markup; owner chose simple boxes + lines)
+  - [x] **S1** Schematic pages (schema v12): sheets with `kind: 'schematic'` (blank 11×17, no PDF,
+        `documentId ''`), listed under "Schematics" in the sheet list (+ New, rename, delete). Devices
+        show as boxes (`schematicBlocks`: id, sheetId, deviceId, center) with tile, tag, product or
+        symbol name, room. A box _points at_ its device, so edits show on plan and schematic. Head-end
+        gear comes from `libraries/headend` (`"use": "schematic"`, never on plans) and is a device whose
+        `sheetId` is a schematic page; it is deleted with its last box (`reconcileSchematic` in
+        `model/schematic.ts`, run on every removal). A device shown twice gets an orange "Also on …"
+        note. Side panel (Devices tool): head-end toolbox + every device grouped by room/system; click
+        then click the page, or drag in. Measure/Scale/Cable are hidden there. Screen and PDF draw
+        from the same `blockOps`/`schematicFrameOps` (`viewer/SchematicShapes.tsx` renders DrawOps).
+  - [ ] **S2** Connections between boxes (signal types, labels, list + CSV)
+  - [ ] **S3** Named ports; later: suggest connections from plan cable runs (owner: wait on this)
+
 v2+: catalog/price list import, symbol→product mapping, labor rules → BOM, D-Tools-friendly
 export, I/O diagrams and system schematics (signal flow), custom symbol uploads, shareable library packs, optional privacy-respecting sync.
 

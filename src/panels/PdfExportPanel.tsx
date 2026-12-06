@@ -73,6 +73,7 @@ export function PdfExportPanel({ project }: { project: Project }) {
         legend: withLegend && legendPossible,
         summary: withSummary && legendPossible,
         pdfBytes: getDocumentBytes,
+        // Schematic pages never get here (pdfExport draws them on blank pages).
         viewportTransform: async (s) =>
           (await getPage(s.documentId, s.pageIndex)).getViewport({ scale: 1 }).transform as Matrix,
         symbols: getSymbol,

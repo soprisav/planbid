@@ -35,6 +35,7 @@ export function createProject(name: string, now = new Date()): Project {
     cableRuns: [],
     measurements: [],
     markups: [],
+    schematicBlocks: [],
     settings: {
       units: 'imperial',
       lengthDenominator: 8,
@@ -118,6 +119,28 @@ export function createSheets(doc: PdfDocumentRef, pageSizes: readonly PageSize[]
     height: size.height,
     scale: null,
   }));
+}
+
+/** Schematic pages are 11×17 landscape, in points. */
+export const SCHEMATIC_PAGE = { width: 1224, height: 792 };
+
+/** A blank schematic page (no PDF behind it). */
+export function createSchematicSheet(name: string): Sheet {
+  return {
+    id: newId(),
+    kind: 'schematic',
+    documentId: '',
+    pageIndex: -1,
+    name,
+    autoNamed: false,
+    number: null,
+    title: null,
+    tags: [],
+    analyzed: true, // nothing for sheet recognition to read
+    width: SCHEMATIC_PAGE.width,
+    height: SCHEMATIC_PAGE.height,
+    scale: null,
+  };
 }
 
 export function createMeasurement(

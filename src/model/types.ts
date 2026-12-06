@@ -22,7 +22,7 @@ export type { Point, Rect, SheetTag };
 export type Id = string;
 export type Trade = 'av' | 'electrical' | 'custom';
 
-export const SCHEMA_VERSION = 11;
+export const SCHEMA_VERSION = 12;
 
 export interface Project {
   schemaVersion: typeof SCHEMA_VERSION;
@@ -37,6 +37,8 @@ export interface Project {
   measurements: Measurement[];
   markups: Markup[];
   cableTypes: CableType[];
+  /** Boxes on schematic pages, each showing a device. */
+  schematicBlocks: SchematicBlock[];
   settings: ProjectSettings;
 }
 
@@ -56,8 +58,14 @@ export interface PdfDocumentRef {
   pageCount: number;
 }
 
+/**
+ * A page in the sheet list: a page of a plan PDF, or (kind 'schematic') a blank
+ * page PlanBid draws itself, with no PDF behind it (documentId '', pageIndex -1).
+ */
 export interface Sheet {
   id: Id;
+  /** Absent: a plan page from a PDF. */
+  kind?: 'schematic';
   documentId: Id;
   pageIndex: number; // 0-based
   name: string; // "E-101"; defaults to "Page N"
@@ -126,6 +134,23 @@ export interface Device {
   laborHours: number | null; // null = symbol default
   notes: string;
   custom: Record<string, string>;
+}
+
+/**
+ * A box on a schematic page showing one device. The block holds only where it
+ * sits; tag, name, model and room come from the device, so an edit shows
+ * everywhere. A device can have several blocks (flagged on the drawing).
+ *
+ * Plan devices live on their plan sheet. Head-end gear added on a schematic is
+ * a device whose `sheetId` is a schematic page holding one of its blocks; it is
+ * deleted with its last block (see model/schematic.ts).
+ */
+export interface SchematicBlock {
+  id: Id;
+  sheetId: Id;
+  deviceId: Id;
+  /** Center of the box, in sheet points. */
+  position: Point;
 }
 
 export interface CableType {

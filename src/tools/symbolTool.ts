@@ -14,7 +14,8 @@ export function placeSymbol(p: Point, free = false): Device | null {
   const ui = useUiStore.getState();
   const project = useProjectStore.getState().project;
   const symbol = ui.activeSymbolId ? getSymbol(ui.activeSymbolId) : undefined;
-  if (!project || !ui.activeSheetId || !symbol) return null;
+  // Head-end gear goes on schematic pages only (tools/schematicTool.ts).
+  if (!project || !ui.activeSheetId || !symbol || symbol.use !== 'plan') return null;
   const tag = nextTag(
     symbol.tagPrefix,
     project.devices.map((d) => d.tag),

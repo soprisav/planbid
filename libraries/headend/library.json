@@ -1,0 +1,275 @@
+{
+  "id": "headend",
+  "name": "Head end",
+  "version": "1.0.0",
+  "author": "PlanBid contributors",
+  "license": "MIT",
+  "trade": "av",
+  "use": "schematic",
+  "style": "tile",
+  "categoryColors": {
+    "Control": "#d3a8ff",
+    "Network": "#7ee2a8",
+    "Sources": "#ffb84d",
+    "Audio": "#ffb84d",
+    "Video": "#ffb84d",
+    "Security": "#f7a1c4",
+    "Power": "#ffe08a",
+    "Other": "#dee2e6"
+  },
+  "symbols": [
+    {
+      "id": "headend.control-processor",
+      "name": "Control processor",
+      "short": "Processor",
+      "category": "Control",
+      "svg": "control-processor.svg",
+      "tagPrefix": "CP",
+      "defaultLaborHours": 1,
+      "defaultSystem": "Control"
+    },
+    {
+      "id": "headend.lighting-processor",
+      "name": "Lighting processor",
+      "short": "Lighting",
+      "category": "Control",
+      "svg": "lighting-processor.svg",
+      "tagPrefix": "LP",
+      "defaultLaborHours": 1,
+      "defaultSystem": "Lighting"
+    },
+    {
+      "id": "headend.wireless-gateway",
+      "name": "Control gateway (wireless)",
+      "short": "Gateway",
+      "category": "Control",
+      "svg": "wireless-gateway.svg",
+      "tagPrefix": "GW",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Control"
+    },
+    {
+      "id": "headend.modem",
+      "name": "Modem / ONT (internet)",
+      "short": "Modem / ONT",
+      "category": "Network",
+      "svg": "modem.svg",
+      "tagPrefix": "MDM",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Network"
+    },
+    {
+      "id": "headend.router",
+      "name": "Router",
+      "category": "Network",
+      "svg": "router.svg",
+      "tagPrefix": "RTR",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Network"
+    },
+    {
+      "id": "headend.firewall",
+      "name": "Firewall",
+      "category": "Network",
+      "svg": "firewall.svg",
+      "tagPrefix": "FW",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Network"
+    },
+    {
+      "id": "headend.network-switch",
+      "name": "Network switch",
+      "short": "Switch",
+      "category": "Network",
+      "svg": "network-switch.svg",
+      "tagPrefix": "SW",
+      "defaultLaborHours": 1,
+      "defaultSystem": "Network",
+      "techOptions": ["POE – Power over Ethernet", "F – Fiber", "M – Managed"]
+    },
+    {
+      "id": "headend.cable-box",
+      "name": "Cable / satellite box",
+      "short": "Cable / sat",
+      "category": "Sources",
+      "svg": "cable-box.svg",
+      "tagPrefix": "STB",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Video"
+    },
+    {
+      "id": "headend.streaming-player",
+      "name": "Streaming player",
+      "short": "Streaming",
+      "category": "Sources",
+      "svg": "streaming-player.svg",
+      "tagPrefix": "STR",
+      "defaultLaborHours": 0.25,
+      "defaultSystem": "Video"
+    },
+    {
+      "id": "headend.media-server",
+      "name": "Media server / NAS",
+      "short": "Server / NAS",
+      "category": "Sources",
+      "svg": "media-server.svg",
+      "tagPrefix": "MS",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Video"
+    },
+    {
+      "id": "headend.av-receiver",
+      "name": "AV receiver",
+      "category": "Audio",
+      "svg": "av-receiver.svg",
+      "tagPrefix": "AVR",
+      "defaultLaborHours": 1,
+      "defaultSystem": "Audio"
+    },
+    {
+      "id": "headend.amplifier",
+      "name": "Amplifier",
+      "category": "Audio",
+      "svg": "amplifier.svg",
+      "tagPrefix": "AMP",
+      "defaultLaborHours": 0.75,
+      "defaultSystem": "Audio"
+    },
+    {
+      "id": "headend.dsp",
+      "name": "Audio processor (DSP)",
+      "short": "DSP",
+      "category": "Audio",
+      "svg": "dsp.svg",
+      "tagPrefix": "DSP",
+      "defaultLaborHours": 1,
+      "defaultSystem": "Audio"
+    },
+    {
+      "id": "headend.audio-matrix",
+      "name": "Audio matrix",
+      "category": "Audio",
+      "svg": "matrix-switcher.svg",
+      "tagPrefix": "AMX",
+      "defaultLaborHours": 1.5,
+      "defaultSystem": "Audio",
+      "attrs": {
+        "tech": "A"
+      },
+      "techOptions": ["A – Audio", "V – Video", "AV – Audio and video", "IP – Network (AV over IP)"]
+    },
+    {
+      "id": "headend.video-matrix",
+      "name": "Video matrix / switcher",
+      "short": "Video matrix",
+      "category": "Video",
+      "svg": "matrix-switcher.svg",
+      "tagPrefix": "VMX",
+      "defaultLaborHours": 1.5,
+      "defaultSystem": "Video",
+      "attrs": {
+        "tech": "V"
+      },
+      "techOptions": ["A – Audio", "V – Video", "AV – Audio and video", "IP – Network (AV over IP)"]
+    },
+    {
+      "id": "headend.transmitter",
+      "name": "Transmitter (HDMI / HDBaseT)",
+      "short": "Transmitter",
+      "category": "Video",
+      "svg": "transmitter.svg",
+      "tagPrefix": "TX",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Video",
+      "techOptions": ["IP – Network (AV over IP)", "HDBT – HDBaseT", "F – Fiber", "USB – USB"]
+    },
+    {
+      "id": "headend.receiver",
+      "name": "Receiver (HDMI / HDBaseT)",
+      "short": "Receiver",
+      "category": "Video",
+      "svg": "receiver.svg",
+      "tagPrefix": "RX",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Video",
+      "techOptions": ["IP – Network (AV over IP)", "HDBT – HDBaseT", "F – Fiber", "USB – USB"]
+    },
+    {
+      "id": "headend.encoder",
+      "name": "AV-over-IP encoder",
+      "short": "AVoIP enc",
+      "category": "Video",
+      "svg": "transmitter.svg",
+      "tagPrefix": "ENC",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Video",
+      "attrs": {
+        "tech": "IP"
+      },
+      "techOptions": ["IP – Network (AV over IP)", "HDBT – HDBaseT", "F – Fiber", "USB – USB"]
+    },
+    {
+      "id": "headend.decoder",
+      "name": "AV-over-IP decoder",
+      "short": "AVoIP dec",
+      "category": "Video",
+      "svg": "receiver.svg",
+      "tagPrefix": "DEC",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Video",
+      "attrs": {
+        "tech": "IP"
+      },
+      "techOptions": ["IP – Network (AV over IP)", "HDBT – HDBaseT", "F – Fiber", "USB – USB"]
+    },
+    {
+      "id": "headend.nvr",
+      "name": "Network video recorder (NVR)",
+      "short": "NVR",
+      "category": "Security",
+      "svg": "nvr.svg",
+      "tagPrefix": "NVR",
+      "defaultLaborHours": 1,
+      "defaultSystem": "Security"
+    },
+    {
+      "id": "headend.ups",
+      "name": "UPS (battery backup)",
+      "short": "UPS",
+      "category": "Power",
+      "svg": "ups.svg",
+      "tagPrefix": "UPS",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Power"
+    },
+    {
+      "id": "headend.power-conditioner",
+      "name": "Power conditioner",
+      "short": "Conditioner",
+      "category": "Power",
+      "svg": "power-conditioner.svg",
+      "tagPrefix": "PC",
+      "defaultLaborHours": 0.5,
+      "defaultSystem": "Power"
+    },
+    {
+      "id": "headend.pdu",
+      "name": "Power strip / PDU",
+      "short": "PDU",
+      "category": "Power",
+      "svg": "pdu.svg",
+      "tagPrefix": "PDU",
+      "defaultLaborHours": 0.25,
+      "defaultSystem": "Power"
+    },
+    {
+      "id": "headend.equipment",
+      "name": "Other equipment",
+      "short": "Other",
+      "category": "Other",
+      "svg": "equipment.svg",
+      "tagPrefix": "EQ",
+      "defaultLaborHours": 0.5
+    }
+  ]
+}

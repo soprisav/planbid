@@ -15,6 +15,7 @@ import {
   itemsCenter,
   type Items,
 } from '../model/selection';
+import { BLOCK, isSchematic, isSchematicDevice } from '../model/schematic';
 import type { Device, Id } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore } from '../store/uiStore';
@@ -102,7 +103,15 @@ function placeCopies(items: Items, offset: Point): boolean {
   const project = store.project;
   const sheetId = ui.activeSheetId;
   if (!project || !sheetId) return false;
-  const copies = copyItems(items, project, sheetId, snapOffset(items, offset), prefixFor);
+  // Boxes belong on schematic pages; symbols, runs and measurements on plans. Markups go anywhere.
+  const toSchematic = isSchematic(project.sheets.find((s) => s.id === sheetId));
+  const fitting: Items = toSchematic
+    ? { ...items, devices: [], cableRuns: [], measurements: [] }
+    : { ...items, blocks: [] };
+  if (!itemCount(fitting)) return false;
+  const copies = copyItems(fitting, project, sheetId, snapOffset(fitting, offset), prefixFor, (d) =>
+    isSchematicDevice(d, project.sheets),
+  );
   store.addItems(copies);
   ui.setSelection(itemIds(copies));
   return true;
@@ -118,7 +127,10 @@ export function duplicateSelection(): boolean {
   if (!items) return false;
   const first = items.devices[0];
   let offset = { x: 12, y: 12 };
-  if (first) {
+  if (items.blocks.length && !first) {
+    // Boxes: the copy goes right below, clear of the "Also on" note.
+    offset = { x: 0, y: BLOCK.height + 14 };
+  } else if (first) {
     const width = (getSymbol(first.symbolId)?.paperSize ?? 18) * 2;
     const grid = activeGridStep();
     offset = { x: grid ? Math.max(1, Math.ceil(width / grid)) * grid : width, y: 0 };
@@ -182,7 +194,14 @@ export function selectAllOnSheet(): boolean {
   if (!p || !sheetId) return false;
   const on = <T extends { id: Id; sheetId: Id }>(l: T[]) =>
     l.filter((x) => x.sheetId === sheetId).map((x) => x.id);
-  ui.setSelection([...on(p.devices), ...on(p.markups), ...on(p.cableRuns), ...on(p.measurements)]);
+  // On a schematic page the boxes are what you see; head-end gear's own device is never picked.
+  const schematic = isSchematic(p.sheets.find((s) => s.id === sheetId));
+  ui.setSelection([
+    ...(schematic ? on(p.schematicBlocks) : on(p.devices)),
+    ...on(p.markups),
+    ...on(p.cableRuns),
+    ...on(p.measurements),
+  ]);
   if (ui.tool !== 'select') ui.setTool('select');
   return true;
 }

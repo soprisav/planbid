@@ -80,6 +80,8 @@ const STEPS: Record<number, (p: Raw) => Raw> = {
   }),
   // v10 → v11: devices can carry a size (TVs, screens). Nothing to convert.
   10: (p) => ({ ...p, schemaVersion: 11 }),
+  // v11 → v12: schematic pages (sheets with kind 'schematic') and the blocks on them.
+  11: (p) => ({ ...p, schemaVersion: 12, schematicBlocks: [] }),
 };
 
 const EMPTY = { mount: '', tech: '', ref: '', tech2: '' };
@@ -125,7 +127,14 @@ export function migrateProject(input: unknown): Project {
     throw new ProjectFormatError('This project file is damaged.');
   }
   // Tolerate missing collections (e.g. hand-edited files) rather than crashing later.
-  for (const key of ['devices', 'cableRuns', 'measurements', 'markups', 'cableTypes']) {
+  for (const key of [
+    'devices',
+    'cableRuns',
+    'measurements',
+    'markups',
+    'cableTypes',
+    'schematicBlocks',
+  ]) {
     if (!Array.isArray(p[key])) p[key] = [];
   }
   return p as unknown as Project;

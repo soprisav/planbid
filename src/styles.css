@@ -2112,3 +2112,156 @@ input[type='checkbox'] {
   flex: none;
   accent-color: var(--accent);
 }
+
+/* Schematic pages: the sheet list's Schematics section */
+
+.schematic-section {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 6px;
+}
+
+.schematic-item {
+  position: relative;
+}
+
+.schematic-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Delete sits over the thumbnail's top-right corner; shown on hover, focus or the open page. */
+.schematic-delete {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+  background: var(--float);
+  border: 1px solid var(--border);
+  opacity: 0;
+}
+
+.schematic-item:hover .schematic-delete,
+.schematic-delete:focus-visible,
+.sheet-item.active + .schematic-delete {
+  opacity: 1;
+}
+
+.schematic-delete:hover:not(:disabled) {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+@media (hover: none) {
+  .schematic-delete {
+    opacity: 1;
+  }
+}
+
+.new-schematic {
+  width: 100%;
+  justify-content: center;
+  gap: 6px;
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.new-schematic:hover:not(:disabled) {
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+/* Schematic pages: the device list in the side panel */
+
+.schem-search {
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  width: 100%;
+}
+
+.schem-list-options {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.schem-list-options label.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.schem-group {
+  display: grid;
+}
+
+.schem-row {
+  gap: 8px;
+  text-align: left;
+  padding: 4px 6px;
+  min-height: 36px;
+}
+
+.schem-row-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.schem-row-text > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.schem-row-tag {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.schem-badge {
+  flex: none;
+  font-size: 11px;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.schem-badge.here {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.schem-list li.selected .schem-row {
+  box-shadow: inset 0 0 0 1px var(--accent);
+  border-radius: var(--radius);
+}
+
+/* Device panel: where else a device is drawn */
+
+.shown-on {
+  display: grid;
+  gap: 4px;
+}
+
+.shown-on-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}

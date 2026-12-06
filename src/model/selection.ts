@@ -9,7 +9,16 @@ import { nextTag } from '../symbols/tags';
 import { duplicateDevice, duplicateMarkup } from './duplicate';
 import { newId } from './factories';
 import { translateMarkup } from './markup';
-import type { CableRun, CableType, Device, Id, Markup, Measurement, Project } from './types';
+import type {
+  CableRun,
+  CableType,
+  Device,
+  Id,
+  Markup,
+  Measurement,
+  Project,
+  SchematicBlock,
+} from './types';
 
 /** Some of a project's things, by kind. */
 export interface Items {
@@ -17,9 +26,17 @@ export interface Items {
   markups: Markup[];
   cableRuns: CableRun[];
   measurements: Measurement[];
+  /** Boxes on schematic pages. */
+  blocks: SchematicBlock[];
 }
 
-export const NO_ITEMS: Items = { devices: [], markups: [], cableRuns: [], measurements: [] };
+export const NO_ITEMS: Items = {
+  devices: [],
+  markups: [],
+  cableRuns: [],
+  measurements: [],
+  blocks: [],
+};
 
 /** The project's items whose ids are in `ids` (unknown ids are skipped). */
 export function itemsByIds(p: Project, ids: readonly Id[]): Items {
@@ -29,12 +46,17 @@ export function itemsByIds(p: Project, ids: readonly Id[]): Items {
     markups: p.markups.filter((m) => set.has(m.id)),
     cableRuns: p.cableRuns.filter((r) => set.has(r.id)),
     measurements: p.measurements.filter((m) => set.has(m.id)),
+    blocks: p.schematicBlocks.filter((b) => set.has(b.id)),
   };
 }
 
 export function itemCount(items: Items): number {
   return (
-    items.devices.length + items.markups.length + items.cableRuns.length + items.measurements.length
+    items.devices.length +
+    items.markups.length +
+    items.cableRuns.length +
+    items.measurements.length +
+    items.blocks.length
   );
 }
 
@@ -44,6 +66,7 @@ export function itemIds(items: Items): Id[] {
     ...items.markups.map((m) => m.id),
     ...items.cableRuns.map((r) => r.id),
     ...items.measurements.map((m) => m.id),
+    ...items.blocks.map((b) => b.id),
   ];
 }
 
@@ -77,6 +100,7 @@ export function itemsCenter(items: Items): Point | null {
     ...items.markups.flatMap(markupPoints),
     ...items.cableRuns.flatMap((r) => r.points),
     ...items.measurements.flatMap((m) => m.points),
+    ...items.blocks.map((b) => b.position),
   ];
   if (!pts.length) return null;
   const xs = pts.map((q) => q.x);
@@ -118,6 +142,7 @@ export function translateItems(
       ...m,
       points: m.points.map((q) => shift(q, dx, dy)),
     })),
+    blocks: items.blocks.map((b) => ({ ...b, position: shift(b.position, dx, dy) })),
   };
 }
 
@@ -134,6 +159,8 @@ export function copyItems(
   sheetId: Id,
   offset: Point,
   prefixFor: (d: Device) => string,
+  /** Devices that are head-end gear (home on a schematic page): copying a block copies them. */
+  isSchematicDevice: (d: Device) => boolean = () => false,
 ): Items {
   const tags = project.devices.map((d) => d.tag);
   const newIdFor = new Map<Id, Id>();
@@ -159,8 +186,34 @@ export function copyItems(
     return copy;
   });
 
+  // Blocks: a plan device gets another box (flagged "also on"); head-end gear is copied as new
+  // gear with the next tag (two blocks of the same gear copy to one new device).
+  const gearCopies = new Map<Id, Device>();
+  const blocks = items.blocks.map((b) => {
+    const d = project.devices.find((x) => x.id === b.deviceId);
+    let deviceId = b.deviceId;
+    if (d && isSchematicDevice(d)) {
+      let copy = gearCopies.get(d.id);
+      if (!copy) {
+        copy = { ...duplicateDevice(d, tags, prefixFor(d), offset), sheetId };
+        tags.push(copy.tag);
+        gearCopies.set(d.id, copy);
+        devices.push(copy);
+      }
+      deviceId = copy.id;
+    }
+    return {
+      ...b,
+      id: newId(),
+      sheetId,
+      deviceId,
+      position: shift(b.position, offset.x, offset.y),
+    };
+  });
+
   return {
     devices,
+    blocks,
     markups: items.markups.map((m) => ({ ...duplicateMarkup(m, offset), sheetId })),
     cableRuns,
     measurements: items.measurements.map((m) => ({

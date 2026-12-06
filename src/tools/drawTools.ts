@@ -10,7 +10,9 @@
 import { distance, snapAngle, type Point } from '../core/geometry';
 import { attachments, nextCableLabel, runRoom } from '../model/cable';
 import { createCableRun, createMeasurement } from '../model/factories';
+import { isSchematic } from '../model/schematic';
 import type { MeasurementKind } from '../model/types';
+import { getSymbol } from '../symbols/library';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore, type ToolId } from '../store/uiStore';
 import { finishPolyCloud, markupHint } from './markupTool';
@@ -160,6 +162,22 @@ function commit(sheetId: string, kind: MeasurementKind, points: Point[]) {
   useUiStore.getState().select(m.id);
 }
 
+function symbolHint(click: string, touch: boolean): string {
+  const ui = useUiStore.getState();
+  const p = useProjectStore.getState().project;
+  const symbol = ui.activeSymbolId ? getSymbol(ui.activeSymbolId) : undefined;
+  const more = `keep ${touch ? 'tapping' : 'clicking'} to place more · Esc when done`;
+  if (isSchematic(p?.sheets.find((s) => s.id === ui.activeSheetId))) {
+    const device = p?.devices.find((d) => d.id === ui.placingDeviceId);
+    if (device) return `${click} where ${device.tag} goes · Esc to cancel`;
+    if (symbol?.use === 'schematic')
+      return `${click} to place ${symbol.name.toLowerCase()} · ${more}`;
+    return `Pick head-end gear or a device from your plans in the panel on the right`;
+  }
+  if (symbol?.use !== 'plan') return 'Pick a symbol in the panel on the right';
+  return `${click} to place · ${more}`;
+}
+
 export function toolHint(tool: ToolId, draftLength: number, touch: boolean): string {
   const click = touch ? 'Tap' : 'Click';
   const shift = touch ? '' : ' · Shift for straight lines';
@@ -192,8 +210,7 @@ export function toolHint(tool: ToolId, draftLength: number, touch: boolean): str
     case 'markup':
       return markupHint(useUiStore.getState().markupKind, draftLength, touch);
     case 'symbol':
-      if (!useUiStore.getState().activeSymbolId) return 'Pick a symbol in the panel on the right';
-      return `${click} to place · keep ${touch ? 'tapping' : 'clicking'} to place more · Esc when done`;
+      return symbolHint(click, touch);
     default:
       return touch
         ? 'Tap to select · drag to pan · pinch to zoom'

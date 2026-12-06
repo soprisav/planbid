@@ -145,6 +145,7 @@ Set these at the top of `library.json`:
 | `style`          | `"tile"`: each symbol sits on a colored rounded square, with the icon drawn dark. `"line"` (default): plain line symbols, like standard electrical symbols. |
 | `categoryColors` | Tile fill per category, e.g. `{ "Audio / Video": "#ffb84d" }`. A category with no color gets light gray.                                                    |
 | `color`          | Line color for `"line"` libraries, e.g. `"#a51d2d"`                                                                                                         |
+| `use`            | `"plan"` (default): placed on plan sheets. `"schematic"`: head-end gear, offered only on schematic pages (see `libraries/headend`).                         |
 
 Tile icons are drawn at about three quarters of the tile, so they need to be even simpler than
 line symbols.
