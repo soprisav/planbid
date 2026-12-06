@@ -104,10 +104,281 @@ export function routeConnections(
   }
 
   const out = new Map<Id, Point[]>();
+  const all = [...rects.values()];
+  const detours: { plan: Plan; s: Point; e: Point }[] = [];
   for (const plan of plans) {
     const s = at.get(`${plan.c.id}:a`)!;
     const e = at.get(`${plan.c.id}:b`)!;
-    out.set(plan.c.id, elbow(s, e, horizontal(plan.aSide), plan.c.offset ?? 0, lead));
+    const simple = elbow(s, e, horizontal(plan.aSide), plan.c.offset ?? 0, lead);
+    out.set(plan.c.id, simple);
+    // The plain right-angle line, unless a box (other than its own two) is in the way.
+    const blocked = all.some(
+      (r) => r !== plan.a && r !== plan.b && pathHits(simple, grow(r, lead * 0.25)),
+    );
+    if (blocked) detours.push({ plan, s, e });
+  }
+  if (detours.length) {
+    // One map of the channels between boxes, shared by every line that needs a way round.
+    const stubs = detours.flatMap(({ plan, s, e }) => [
+      stub(s, plan.aSide, lead),
+      stub(e, plan.bSide, lead),
+    ]);
+    const grid = new ChannelGrid(all, lead * 0.5, stubs);
+    for (const { plan, s, e } of detours) {
+      const path = grid.route(s, plan.aSide, e, plan.bSide, lead);
+      if (path) out.set(plan.c.id, path);
+    }
+  }
+  return out;
+}
+
+const OUT: Record<Side, Point> = {
+  left: { x: -1, y: 0 },
+  right: { x: 1, y: 0 },
+  top: { x: 0, y: -1 },
+  bottom: { x: 0, y: 1 },
+};
+
+const grow = (r: Rect, m: number): Rect => ({
+  x: r.x - m,
+  y: r.y - m,
+  w: r.w + 2 * m,
+  h: r.h + 2 * m,
+});
+
+/** Does the open segment a–b (horizontal or vertical) pass through the inside of `r`? */
+function segmentHits(a: Point, b: Point, r: Rect): boolean {
+  const eps = 1e-6;
+  if (Math.abs(a.y - b.y) < eps) {
+    if (a.y <= r.y + eps || a.y >= r.y + r.h - eps) return false;
+    return Math.max(a.x, b.x) > r.x + eps && Math.min(a.x, b.x) < r.x + r.w - eps;
+  }
+  if (a.x <= r.x + eps || a.x >= r.x + r.w - eps) return false;
+  return Math.max(a.y, b.y) > r.y + eps && Math.min(a.y, b.y) < r.y + r.h - eps;
+}
+
+function pathHits(path: readonly Point[], r: Rect): boolean {
+  for (let i = 0; i + 1 < path.length; i++) if (segmentHits(path[i], path[i + 1], r)) return true;
+  return false;
+}
+
+/** The point a line reaches after leaving its box straight out through `side`. */
+function stub(p: Point, side: Side, lead: number): Point {
+  const d = OUT[side];
+  return { x: p.x + d.x * lead, y: p.y + d.y * lead };
+}
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * The open channels between boxes: crossings of the lines just outside every
+ * box (grown by `margin`) and through each line's ends, with which crossings
+ * and steps between neighbors are blocked. Built once per page redraw, then
+ * searched for each line that needs a way round.
+ */
+class ChannelGrid {
+  private xs: number[];
+  private ys: number[];
+  private xi: Map<number, number>;
+  private yi: Map<number, number>;
+  private nodeBlocked: Uint8Array;
+  /** Step from (i, j) to (i+1, j) blocked. */
+  private hBlocked: Uint8Array;
+  /** Step from (i, j) to (i, j+1) blocked. */
+  private vBlocked: Uint8Array;
+
+  constructor(boxes: readonly Rect[], margin: number, extra: readonly Point[]) {
+    const walls = boxes.map((r) => grow(r, margin));
+    const uniq = (v: number[]) => [...new Set(v.map(r2))].sort((a, b) => a - b);
+    this.xs = uniq([...extra.map((p) => p.x), ...walls.flatMap((w) => [w.x, w.x + w.w])]);
+    this.ys = uniq([...extra.map((p) => p.y), ...walls.flatMap((w) => [w.y, w.y + w.h])]);
+    this.xi = new Map(this.xs.map((x, i) => [x, i]));
+    this.yi = new Map(this.ys.map((y, i) => [y, i]));
+    const ny = this.ys.length;
+    const n = this.xs.length * ny;
+    this.nodeBlocked = new Uint8Array(n);
+    this.hBlocked = new Uint8Array(n);
+    this.vBlocked = new Uint8Array(n);
+    for (const w of walls) {
+      const i0 = this.xi.get(r2(w.x))!;
+      const i1 = this.xi.get(r2(w.x + w.w))!;
+      const j0 = this.yi.get(r2(w.y))!;
+      const j1 = this.yi.get(r2(w.y + w.h))!;
+      for (let i = i0; i <= i1; i++) {
+        for (let j = j0; j <= j1; j++) {
+          const k = i * ny + j;
+          const inX = i > i0 && i < i1;
+          const inY = j > j0 && j < j1;
+          if (inX && inY) this.nodeBlocked[k] = 1;
+          if (inY && i < i1) this.hBlocked[k] = 1;
+          if (inX && j < j1) this.vBlocked[k] = 1;
+        }
+      }
+    }
+  }
+
+  /**
+   * A right-angle path from `s` (leaving through `sSide`) to `e` (entering
+   * through `eSide`) along open channels: the shortest, with each turn counting
+   * extra so it prefers few. Null when there's no way round.
+   */
+  route(s: Point, sSide: Side, e: Point, eSide: Side, lead: number): Point[] | null {
+    const { xs, ys } = this;
+    const ny = ys.length;
+    const start = stub(s, sSide, lead);
+    const goal = stub(e, eSide, lead);
+    const si = this.xi.get(r2(start.x));
+    const sj = this.yi.get(r2(start.y));
+    const gi = this.xi.get(r2(goal.x));
+    const gj = this.yi.get(r2(goal.y));
+    if (si === undefined || sj === undefined || gi === undefined || gj === undefined) return null;
+    const startK = si * ny + sj;
+    const goalK = gi * ny + gj;
+    if (this.nodeBlocked[startK] || this.nodeBlocked[goalK]) return null;
+
+    // A* over (crossing, heading). Headings: 0 right, 1 down, 2 left, 3 up.
+    const headingOf = (d: Point) => (d.x > 0 ? 0 : d.y > 0 ? 1 : d.x < 0 ? 2 : 3);
+    const de = OUT[eSide];
+    const startH = headingOf(OUT[sSide]);
+    const arriveH = headingOf({ x: -de.x, y: -de.y });
+    const turn = lead * 3;
+    const gx = xs[gi];
+    const gy = ys[gj];
+    const guess = (k: number) => Math.abs(xs[(k / ny) | 0] - gx) + Math.abs(ys[k % ny] - gy);
+    const best = new Float64Array(xs.length * ny * 4).fill(Infinity);
+    const prev = new Int32Array(xs.length * ny * 4).fill(-1);
+    const heap = new MinHeap();
+    const startState = startK * 4 + startH;
+    best[startState] = 0;
+    heap.push(guess(startK), startState);
+    // The last leg runs into the box: arriving any other way costs a turn, and
+    // arriving head-on from the far side is no good.
+    let found = -1;
+    let foundCost = Infinity;
+    while (heap.size) {
+      const [f, state] = heap.pop();
+      if (f >= foundCost) break;
+      const k = state >> 2;
+      const h = state & 3;
+      const cost = best[state];
+      if (f > cost + guess(k) + 1e-9) continue; // stale entry
+      if (k === goalK) {
+        if (h !== (arriveH + 2) % 4) {
+          const total = cost + (h === arriveH ? 0 : turn);
+          if (total < foundCost) {
+            found = state;
+            foundCost = total;
+          }
+        }
+        continue;
+      }
+      const i = (k / ny) | 0;
+      const j = k % ny;
+      for (let nh = 0; nh < 4; nh++) {
+        if (nh === ((h + 2) & 3)) continue; // no doubling back
+        let nk: number;
+        if (nh === 0) {
+          if (i + 1 >= xs.length || this.hBlocked[k]) continue;
+          nk = k + ny;
+        } else if (nh === 2) {
+          if (i === 0 || this.hBlocked[k - ny]) continue;
+          nk = k - ny;
+        } else if (nh === 1) {
+          if (j + 1 >= ny || this.vBlocked[k]) continue;
+          nk = k + 1;
+        } else {
+          if (j === 0 || this.vBlocked[k - 1]) continue;
+          nk = k - 1;
+        }
+        if (this.nodeBlocked[nk]) continue;
+        const step =
+          nh === 0 || nh === 2
+            ? Math.abs(xs[(nk / ny) | 0] - xs[i])
+            : Math.abs(ys[nk % ny] - ys[j]);
+        const nc = cost + step + (nh === h ? 0 : turn);
+        const ns = (nk << 2) | nh;
+        if (nc < best[ns]) {
+          best[ns] = nc;
+          prev[ns] = state;
+          heap.push(nc + guess(nk), ns);
+        }
+      }
+    }
+    if (found < 0) return null;
+    const cells: Point[] = [];
+    for (let st = found; st >= 0; st = prev[st]) {
+      const k = st >> 2;
+      cells.push({ x: xs[(k / ny) | 0], y: ys[k % ny] });
+      if (st === startState) break;
+    }
+    cells.reverse();
+    return simplify([s, ...cells, e]);
+  }
+}
+
+/** A small binary min-heap of [priority, value]. */
+class MinHeap {
+  private p: number[] = [];
+  private v: number[] = [];
+  get size() {
+    return this.p.length;
+  }
+  push(priority: number, value: number) {
+    const { p, v } = this;
+    let i = p.length;
+    p.push(priority);
+    v.push(value);
+    while (i > 0) {
+      const up = (i - 1) >> 1;
+      if (p[up] <= priority) break;
+      p[i] = p[up];
+      v[i] = v[up];
+      i = up;
+    }
+    p[i] = priority;
+    v[i] = value;
+  }
+  pop(): [number, number] {
+    const { p, v } = this;
+    const top: [number, number] = [p[0], v[0]];
+    const lp = p.pop()!;
+    const lv = v.pop()!;
+    const n = p.length;
+    if (n) {
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1;
+        if (l >= n) break;
+        const r = l + 1;
+        const m = r < n && p[r] < p[l] ? r : l;
+        if (p[m] >= lp) break;
+        p[i] = p[m];
+        v[i] = v[m];
+        i = m;
+      }
+      p[i] = lp;
+      v[i] = lv;
+    }
+    return top;
+  }
+}
+
+/** Drop repeated points and the middle of straight runs. */
+function simplify(path: Point[]): Point[] {
+  const out: Point[] = [];
+  for (const p of path) {
+    const last = out[out.length - 1];
+    if (last && Math.abs(last.x - p.x) < 1e-6 && Math.abs(last.y - p.y) < 1e-6) continue;
+    const before = out[out.length - 2];
+    if (
+      before &&
+      ((Math.abs(before.x - last.x) < 1e-6 && Math.abs(last.x - p.x) < 1e-6) ||
+        (Math.abs(before.y - last.y) < 1e-6 && Math.abs(last.y - p.y) < 1e-6))
+    ) {
+      out[out.length - 1] = p;
+      continue;
+    }
+    out.push(p);
   }
   return out;
 }
@@ -148,7 +419,13 @@ export function endDirection(path: readonly Point[], end: 'from' | 'to'): Point 
 
 /** Where the label sits: the middle of the middle leg. */
 export function connectionLabelPoint(path: readonly Point[]): Point {
-  const i = Math.floor((path.length - 1) / 2);
+  // A plain line or elbow: its middle leg. A detour: its longest leg, where there's room.
+  let i = Math.floor((path.length - 1) / 2);
+  if (path.length > 4) {
+    const len = (k: number) =>
+      Math.abs(path[k].x - path[k + 1].x) + Math.abs(path[k].y - path[k + 1].y);
+    for (let k = 1; k + 2 < path.length; k++) if (len(k) > len(i)) i = k;
+  }
   const a = path[i];
   const b = path[i + 1] ?? a;
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };

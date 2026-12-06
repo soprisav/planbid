@@ -899,7 +899,8 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
     const { connections, routes } = connectionsOn(sheet.id);
     const c = connections.find((x) => x.id === id);
     const path = c && routes.get(c.id);
-    if (!c || !path || path.length < 4) return null;
+    // Only a plain elbow has a middle leg to drag; a detour around boxes routes itself.
+    if (!c || !path || path.length !== 4) return null;
     if (pickConnection([c], new Map([[c.id, path.slice(1, 3)]]), p, tol) === null) return null;
     const blocks = blocksOn(sheet.id);
     const base = routeConnections(

@@ -97,6 +97,52 @@ describe('routeConnections', () => {
   });
 });
 
+describe('routing around boxes', () => {
+  const hits = (path: { x: number; y: number }[], b: SchematicBlock) => {
+    const r = { x: b.position.x - W / 2, y: b.position.y - H / 2, w: W, h: H };
+    for (let i = 0; i + 1 < path.length; i++) {
+      const [p, q] = [path[i], path[i + 1]];
+      const steps = 50;
+      for (let t = 1; t < steps; t++) {
+        const x = p.x + ((q.x - p.x) * t) / steps;
+        const y = p.y + ((q.y - p.y) * t) / steps;
+        if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) return true;
+      }
+    }
+    return false;
+  };
+
+  it('goes around a box in the way, with right angles only', () => {
+    const wall = block('w', 400, 100);
+    const r = routeConnections(
+      [conn('c', 'a', 'b')],
+      [block('a', 100, 100), wall, block('b', 700, 100)],
+    );
+    const path = r.get('c')!;
+    expect(hits(path, wall)).toBe(false);
+    expect(path[0]).toEqual({ x: 100 + W / 2, y: 100 });
+    expect(path[path.length - 1]).toEqual({ x: 700 - W / 2, y: 100 });
+    for (let i = 0; i + 1 < path.length; i++) {
+      const [p, q] = [path[i], path[i + 1]];
+      expect(p.x === q.x || p.y === q.y).toBe(true);
+    }
+  });
+
+  it('keeps the plain line when nothing is in the way', () => {
+    const r = routeConnections(
+      [conn('c', 'a', 'b')],
+      [block('a', 100, 100), block('w', 400, 300), block('b', 700, 100)],
+    );
+    expect(r.get('c')).toHaveLength(2);
+  });
+
+  it('never goes through either of its own boxes', () => {
+    const blocks = [block('a', 100, 100), block('w', 300, 160), block('b', 500, 220)];
+    const path = routeConnections([conn('c', 'a', 'b')], blocks).get('c')!;
+    for (const b of blocks.slice(1, 2)) expect(hits(path, b)).toBe(false);
+  });
+});
+
 describe('box size per page', () => {
   it('routes from the edges of bigger boxes, keeping a bigger lead', () => {
     const blocks = [block('a', 100, 100), block('b', 600, 300)];
