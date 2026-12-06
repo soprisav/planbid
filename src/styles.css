@@ -970,6 +970,26 @@ button.danger {
   background: var(--panel-tint);
 }
 
+/* Double-click a device, run or markup on the plan: its details pulse once (useRevealDetails). */
+.device-panel.flash {
+  animation: details-flash 0.9s ease-out;
+}
+
+@keyframes details-flash {
+  from {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  to {
+    box-shadow: inset 0 0 0 2px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .device-panel.flash {
+    animation: none;
+  }
+}
+
 .device-heading {
   display: flex;
   gap: 8px;

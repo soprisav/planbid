@@ -102,6 +102,9 @@ interface UiState {
   textEdit: TextEdit | null;
   /** Bumped to ask the viewer to fit the sheet to the window. */
   fitRequest: number;
+  /** Bumped to unfold the side panel and bring the selection's details into view. */
+  detailsRequest: number;
+  revealDetails: () => void;
 
   setActiveSheet: (id: Id | null) => void;
   setTool: (tool: ToolId) => void;
@@ -188,6 +191,7 @@ const initial = {
   stickyRoom: '',
   stickySystem: '',
   fitRequest: 0,
+  detailsRequest: 0,
   focusRequest: null as FocusRequest | null,
   markupKind: 'cloud' as MarkupKind,
   markupDefaults: {
@@ -238,6 +242,8 @@ export const useUiStore = create<UiState>((set) => ({
   setPanelCollapsed: (panelCollapsed) => set({ panelCollapsed }),
   setSideTab: (sideTab) => set({ sideTab }),
   requestFit: () => set((s) => ({ fitRequest: s.fitRequest + 1 })),
+  revealDetails: () =>
+    set((s) => ({ panelCollapsed: false, detailsRequest: s.detailsRequest + 1 })),
   focusDevice: (sheetId, deviceId, at) =>
     set((s) => ({
       activeSheetId: sheetId,

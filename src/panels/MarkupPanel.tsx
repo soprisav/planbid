@@ -19,6 +19,7 @@ import {
 import type { ArrowHeads, LineDash, Markup, MarkupKind } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore, type MarkupDefaults } from '../store/uiStore';
+import { useRevealDetails } from './useRevealDetails';
 
 /** `short` labels a button where the full name doesn't fit. */
 const KINDS: { kind: MarkupKind; key?: string; short?: string; icon: React.ReactNode }[] = [
@@ -147,13 +148,14 @@ function styleValues(m: Markup, d: MarkupDefaults): MarkupDefaults {
 }
 
 function SelectedPanel({ m }: { m: Markup }) {
+  const sectionRef = useRevealDetails<HTMLElement>();
   const remove = useProjectStore((s) => s.removeMarkup);
   const editMarkup = useProjectStore((s) => s.editMarkup);
   const select = useUiStore((s) => s.select);
   const d = useUiStore((s) => s.markupDefaults);
   const setDefaults = useUiStore((s) => s.setMarkupDefaults);
   return (
-    <section className="panel device-panel">
+    <section ref={sectionRef} className="panel device-panel">
       <div className="panel-title">Selected markup</div>
       <div className="device-name">{MARKUP_LABEL[m.kind]}</div>
       {(m.kind === 'text' || m.kind === 'callout') && <TextField m={m} />}

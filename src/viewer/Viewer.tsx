@@ -9,7 +9,7 @@
  *   the selected one's, and only when you're not mid-drawing.
  * - Double-click (or Enter / the Finish button) completes a polyline or area.
  * - Markups: click to select; then drag to move, or drag a dot to reshape.
- *   Double-click a text markup to edit it.
+ *   Double-click a text markup to edit it, or a device, cable run or markup for its details.
  * - Two fingers pinch-zoom and pan.
  * - Trackpad pinch / Ctrl+wheel zooms; mouse wheel zooms; trackpad two-finger scroll pans.
  * - Middle mouse button or Space+drag always pans.
@@ -737,16 +737,33 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
     }
   };
 
-  /** Double-click a text markup or callout to edit its text in place. */
-  const editTextAt = (screen: Point) => {
+  /**
+   * Double-click with Select, picking in the same order as a click: a device, cable run or
+   * markup shows its details (unfolding the side panel if needed); a text markup or callout
+   * opens its text for editing in place instead.
+   */
+  const openAt = (screen: Point) => {
     const v = getView();
     if (!v) return;
     const tol = (HIT_PX[lastPointerType] ?? 8) / v.zoom;
-    const m = pickMarkup(markupsOn(sheet.id), screenToSheet(v, screen), tol);
-    if (m?.kind !== 'text' && m?.kind !== 'callout') return;
+    const sheetPt = screenToSheet(v, screen);
     const ui = useUiStore.getState();
+    const device = pickDevice(devicesOn(sheet.id), sheetPt, tol);
+    const hit = device ? null : pickShape(editableShapes(sheet.id), sheetPt, tol);
+    if (device || (hit && cableRun(hit.id))) {
+      ui.select((device ?? hit)!.id);
+      ui.revealDetails();
+      return;
+    }
+    if (hit) return; // a measurement: its numbers are on the plan and in the Measure tab
+    const m = pickMarkup(markupsOn(sheet.id), sheetPt, tol);
+    if (!m) return;
     ui.select(m.id);
-    ui.setTextEdit({ sheetId: sheet.id, position: m.position, markupId: m.id, text: m.text });
+    if (m.kind === 'text' || m.kind === 'callout') {
+      ui.setTextEdit({ sheetId: sheet.id, position: m.position, markupId: m.id, text: m.text });
+    } else {
+      ui.revealDetails();
+    }
   };
 
   const touch = lastPointerType === 'touch';
@@ -767,7 +784,7 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       }}
       onDoubleClick={(e) => {
         if (isMultiPointTool(tool)) finishDraft();
-        else if (tool === 'select') editTextAt(localPoint(e));
+        else if (tool === 'select') openAt(localPoint(e));
       }}
       onContextMenu={(e) => e.preventDefault()}
     >

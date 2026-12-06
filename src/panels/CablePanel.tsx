@@ -17,6 +17,7 @@ import { useUiStore } from '../store/uiStore';
 import { activeCableType } from '../tools/drawTools';
 import { Field } from './Field';
 import { CloseIcon } from './Icons';
+import { useRevealDetails } from './useRevealDetails';
 
 /** A short sample of the cable's line, in its color and dash. */
 function Swatch({ type }: { type: CableType }) {
@@ -188,6 +189,7 @@ function TypeEditor({ project, onDone }: { project: Project; onDone: () => void 
 }
 
 function RunPanel({ run }: { run: CableRun }) {
+  const sectionRef = useRevealDetails<HTMLElement>();
   const project = useProjectStore((s) => s.project);
   const update = useProjectStore((s) => s.updateCableRun);
   const remove = useProjectStore((s) => s.removeCableRun);
@@ -201,7 +203,7 @@ function RunPanel({ run }: { run: CableRun }) {
   const to = tagOf(run.toDeviceId);
   const text = (v: string) => (v.trim() ? v.trim() : null);
   return (
-    <section className="panel device-panel">
+    <section ref={sectionRef} className="panel device-panel">
       <div className="panel-title">Selected cable run</div>
       <Field
         label="Label"

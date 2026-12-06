@@ -4,6 +4,7 @@ import { useUiStore } from '../store/uiStore';
 import { getSymbol, MOUNT_OPTIONS } from '../symbols/library';
 import { Field } from './Field';
 import { SymbolIcon } from './SymbolIcon';
+import { useRevealDetails } from './useRevealDetails';
 
 /** Properties of the selected device. Edits save when you leave a field (one undo step each). */
 export function DevicePanel() {
@@ -57,8 +58,10 @@ function DeviceForm({
   const set = (patch: Partial<Device>) => update(device.id, patch);
   const text = (v: string) => (v.trim() ? v.trim() : null);
 
+  const sectionRef = useRevealDetails<HTMLElement>();
+
   return (
-    <section className="panel device-panel">
+    <section ref={sectionRef} className="panel device-panel">
       <div className="device-heading">
         {icon}
         <div>
