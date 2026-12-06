@@ -25,12 +25,21 @@ export const MARKUP_LABEL: Record<MarkupKind, string> = {
   rect: 'Box',
   text: 'Text',
   highlight: 'Highlight',
+  callout: 'Callout',
 };
 
 /** Kinds drawn with two clicks (start → end, or corner → corner). */
 export function isTwoPointKind(kind: MarkupKind): boolean {
-  return kind !== 'text';
+  return kind !== 'text' && kind !== 'callout';
 }
+
+/** Kinds that carry typed text (size, bold, double-click to edit). */
+export function hasText(kind: MarkupKind): kind is 'text' | 'callout' {
+  return kind === 'text' || kind === 'callout';
+}
+
+type TextMarkup = Extract<Markup, { kind: 'text' | 'callout' }>;
+type Callout = Extract<Markup, { kind: 'callout' }>;
 
 /** Kinds stored as a rectangle. */
 export function isRectKind(kind: MarkupKind): kind is 'rect' | 'cloud' | 'highlight' {
@@ -55,8 +64,12 @@ export function markupStyle(
 }
 
 /** Kinds drawn with a line that can be thick, thin, dashed or dotted. */
-export function isLinedKind(kind: MarkupKind): kind is 'line' | 'arrow' | 'rect' | 'cloud' {
-  return kind === 'line' || kind === 'arrow' || kind === 'rect' || kind === 'cloud';
+export function isLinedKind(
+  kind: MarkupKind,
+): kind is 'line' | 'arrow' | 'rect' | 'cloud' | 'callout' {
+  return (
+    kind === 'line' || kind === 'arrow' || kind === 'rect' || kind === 'cloud' || kind === 'callout'
+  );
 }
 
 /** Kinds that can be filled. */
@@ -121,17 +134,57 @@ export function estimateTextWidth(text: string, fontSize: number, bold = false):
   return em * fontSize * (bold ? 1.06 : 1);
 }
 
-/** The box drawn behind boxed text: the lines' extent plus a margin. */
-export function textBoxRect(m: Extract<Markup, { kind: 'text' }>): Rect {
+/** The margin between text and the box around it (boxed text, callouts). */
+export function textBoxPad(fontSize: number): Point {
+  return { x: fontSize * 0.35, y: fontSize * 0.2 };
+}
+
+/** The box drawn behind boxed text or a callout: the lines' extent plus a margin. */
+export function textBoxRect(m: TextMarkup): Rect {
   const lines = m.text.split('\n');
   const w = Math.max(...lines.map((l) => estimateTextWidth(l, m.fontSize, m.style.bold)));
-  const padX = m.fontSize * 0.35;
-  const padY = m.fontSize * 0.2;
+  const pad = textBoxPad(m.fontSize);
   return {
-    x: m.position.x - padX,
-    y: m.position.y - padY,
-    w: w + 2 * padX,
-    h: lines.length * m.fontSize * TEXT_LINE_HEIGHT + 2 * padY,
+    x: m.position.x - pad.x,
+    y: m.position.y - pad.y,
+    w: w + 2 * pad.x,
+    h: lines.length * m.fontSize * TEXT_LINE_HEIGHT + 2 * pad.y,
+  };
+}
+
+/**
+ * Where a callout's leader leaves its box: the middle of the side facing the tip (left or
+ * right when the tip is more beside the box than above or below it). Null when the tip is
+ * inside the box, which draws no leader.
+ */
+export function calloutLeaderStart(box: Rect, tip: Point): Point | null {
+  if (pointInRect(tip, box)) return null;
+  const cx = box.x + box.w / 2;
+  const cy = box.y + box.h / 2;
+  // How far outside the box the tip is, sideways and up/down.
+  const dx = Math.max(box.x - tip.x, tip.x - (box.x + box.w), 0);
+  const dy = Math.max(box.y - tip.y, tip.y - (box.y + box.h), 0);
+  if (dx >= dy) return { x: tip.x < cx ? box.x : box.x + box.w, y: cy };
+  return { x: cx, y: tip.y < cy ? box.y : box.y + box.h };
+}
+
+export function createCallout(
+  sheetId: Id,
+  tip: Point,
+  position: Point,
+  text: string,
+  fontSize: number,
+  style: MarkupStyle,
+): Callout {
+  return {
+    id: newId(),
+    sheetId,
+    kind: 'callout',
+    tip: { ...tip },
+    position: { ...position },
+    text,
+    fontSize,
+    style: { ...style },
   };
 }
 
@@ -179,16 +232,16 @@ export function applyStylePatch(m: Markup, p: MarkupStylePatch): Markup {
     }
     if (p.fillOpacity !== undefined && s.fill) s.fillOpacity = p.fillOpacity;
   }
-  let fontSize = m.kind === 'text' ? m.fontSize : 0;
-  if (m.kind === 'text') {
+  let fontSize = hasText(m.kind) ? (m as TextMarkup).fontSize : 0;
+  if (hasText(m.kind)) {
     if (p.bold !== undefined) setOrDrop(s, 'bold', p.bold, false);
-    if (p.boxed !== undefined) setOrDrop(s, 'boxed', p.boxed, false);
     if (p.fontSize !== undefined && p.fontSize > 0) fontSize = p.fontSize;
   }
+  if (m.kind === 'text' && p.boxed !== undefined) setOrDrop(s, 'boxed', p.boxed, false);
   const sameStyle = Object.keys({ ...s, ...m.style }).every(
     (k) => s[k as keyof MarkupStyle] === m.style[k as keyof MarkupStyle],
   );
-  if (m.kind === 'text') {
+  if (m.kind === 'text' || m.kind === 'callout') {
     if (sameStyle && fontSize === m.fontSize) return m;
     return { ...m, style: s, fontSize };
   }
@@ -219,7 +272,7 @@ export function constrainMarkupEnd(kind: MarkupKind, a: Point, b: Point, shift: 
 
 /** A two-click markup from its two points. */
 export function createTwoPointMarkup(
-  kind: Exclude<MarkupKind, 'text'>,
+  kind: Exclude<MarkupKind, 'text' | 'callout'>,
   sheetId: Id,
   a: Point,
   b: Point,
@@ -269,11 +322,16 @@ export function markupHandles(m: Markup): Point[] {
       return rectCorners(m.rect);
     case 'text':
       return [];
+    case 'callout': {
+      // The tip, and the box's top-left corner (drag it to move just the box).
+      const box = textBoxRect(m);
+      return [m.tip, { x: box.x, y: box.y }];
+    }
   }
 }
 
 /** The box a text markup covers (approximate). */
-export function textMarkupBounds(m: Extract<Markup, { kind: 'text' }>): Rect {
+export function textMarkupBounds(m: TextMarkup): Rect {
   return textBounds(m.position, m.text, m.fontSize);
 }
 
@@ -301,6 +359,12 @@ export function hitMarkup(m: Markup, p: Point, tolerance: number): boolean {
       return pointInRect(p, m.rect, tolerance);
     case 'text':
       return pointInRect(p, m.style.boxed ? textBoxRect(m) : textMarkupBounds(m), tolerance);
+    case 'callout': {
+      const box = textBoxRect(m);
+      if (pointInRect(p, box, tolerance)) return true;
+      const start = calloutLeaderStart(box, m.tip);
+      return !!start && distanceToSegment(p, start, m.tip) <= tolerance + m.style.strokeWidth / 2;
+    }
   }
 }
 
@@ -329,6 +393,8 @@ export function translateMarkup(m: Markup, dx: number, dy: number): Markup {
       return { ...m, rect: { ...m.rect, x: m.rect.x + dx, y: m.rect.y + dy } };
     case 'text':
       return { ...m, position: mv(m.position) };
+    case 'callout':
+      return { ...m, tip: mv(m.tip), position: mv(m.position) };
   }
 }
 
@@ -339,7 +405,7 @@ export function translateMarkup(m: Markup, dx: number, dy: number): Markup {
 export function fixedPointForHandle(m: Markup, index: number): Point | null {
   const handles = markupHandles(m);
   if (index < 0 || index >= handles.length) return null;
-  if (m.kind === 'line' || m.kind === 'arrow') return handles[1 - index];
+  if (m.kind === 'line' || m.kind === 'arrow' || m.kind === 'callout') return handles[1 - index];
   return handles[(index + 2) % 4];
 }
 
@@ -358,6 +424,12 @@ export function reshapeMarkup(m: Markup, index: number, p: Point, fixed: Point):
       return { ...m, rect: rectFromCorners(fixed, p) };
     case 'text':
       return m;
+    case 'callout': {
+      if (index === 0) return { ...m, tip: { ...p } };
+      // The handle is the box's corner; the text sits a margin inside it.
+      const pad = textBoxPad(m.fontSize);
+      return { ...m, position: { x: p.x + pad.x, y: p.y + pad.y } };
+    }
   }
 }
 
@@ -369,6 +441,13 @@ export function markupOutline(m: Markup): { points: Point[]; closed: boolean } {
       return { points: m.points, closed: false };
     case 'text':
       return { points: rectCorners(textMarkupBounds(m)), closed: true };
+    case 'callout': {
+      const box = textBoxRect(m);
+      const start = calloutLeaderStart(box, m.tip);
+      return start
+        ? { points: [start, m.tip], closed: false }
+        : { points: rectCorners(box), closed: true };
+    }
     default:
       return { points: rectCorners(m.rect), closed: true };
   }

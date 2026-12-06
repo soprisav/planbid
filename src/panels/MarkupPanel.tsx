@@ -9,6 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   applyStylePatch,
   DEFAULT_FILL_OPACITY,
+  hasText,
   HIGHLIGHT_OPACITY,
   isFillableKind,
   isLinedKind,
@@ -35,6 +36,11 @@ const KINDS: { kind: MarkupKind; key?: string; icon: React.ReactNode }[] = [
     kind: 'highlight',
     key: 'H',
     icon: <rect x="3" y="8" width="18" height="8" fill="#fcc419" stroke="none" />,
+  },
+  {
+    kind: 'callout',
+    // A note box with a leader arrow down to the left.
+    icon: <path d="M9 4h12v8H9zM9 12l-5 7M4 19l.4-4.2M4 19l4-1.6" />,
   },
 ];
 
@@ -112,7 +118,7 @@ function styleValues(m: Markup, d: MarkupDefaults): MarkupDefaults {
     color: st.stroke,
     highlightColor: st.stroke,
     width: st.strokeWidth,
-    fontSize: m.kind === 'text' ? m.fontSize : d.fontSize,
+    fontSize: hasText(m.kind) ? (m as Extract<Markup, { fontSize: number }>).fontSize : d.fontSize,
     fill: m.kind === 'highlight' ? null : (st.fill ?? null),
     fillOpacity: st.fillOpacity ?? DEFAULT_FILL_OPACITY,
     opacity: st.opacity,
@@ -134,7 +140,7 @@ function SelectedPanel({ m }: { m: Markup }) {
     <section className="panel device-panel">
       <div className="panel-title">Selected markup</div>
       <div className="device-name">{MARKUP_LABEL[m.kind]}</div>
-      {m.kind === 'text' && <TextField m={m} />}
+      {(m.kind === 'text' || m.kind === 'callout') && <TextField m={m} />}
       <StyleControls
         kind={m.kind}
         v={styleValues(m, d)}
@@ -146,7 +152,12 @@ function SelectedPanel({ m }: { m: Markup }) {
       />
       <div className="device-actions">
         <span className="panel-note">
-          Drag to move{m.kind === 'text' ? ' · double-click to edit' : ' · drag a dot to reshape'}
+          Drag to move
+          {m.kind === 'text'
+            ? ' · double-click to edit'
+            : m.kind === 'callout'
+              ? ' · double-click to edit'
+              : ' · drag a dot to reshape'}
         </span>
         <button
           className="device-delete"
@@ -281,7 +292,7 @@ function StyleControls({
         </StyleRow>
       )}
 
-      {kind === 'text' && (
+      {hasText(kind) && (
         <>
           <StyleRow label="Size">
             <div className="segmented" role="radiogroup" aria-label="Text size">
@@ -318,14 +329,34 @@ function StyleControls({
               >
                 <strong>B</strong> Bold
               </button>
-              <button
-                aria-pressed={v.boxed}
-                className={v.boxed ? 'active' : ''}
-                onClick={() => onChange({ boxed: !v.boxed })}
-                title="A white box with a border behind the text, so it reads on a busy plan"
-              >
-                ▭ Box
-              </button>
+              {kind === 'text' && (
+                <button
+                  aria-pressed={v.boxed}
+                  className={v.boxed ? 'active' : ''}
+                  onClick={() => onChange({ boxed: !v.boxed })}
+                  title="A white box with a border behind the text, so it reads on a busy plan"
+                >
+                  <svg
+                    className="ui-icon"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 16 16"
+                    aria-hidden="true"
+                  >
+                    <rect
+                      x="1.5"
+                      y="3.5"
+                      width="13"
+                      height="9"
+                      rx="1"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                    />
+                  </svg>
+                  Box
+                </button>
+              )}
             </div>
           </StyleRow>
         </>
@@ -531,7 +562,7 @@ function NumberInput({
 }
 
 /** The text of a text markup; saves when you leave the box (one undo step). */
-function TextField({ m }: { m: Extract<Markup, { kind: 'text' }> }) {
+function TextField({ m }: { m: Extract<Markup, { kind: 'text' | 'callout' }> }) {
   const editMarkup = useProjectStore((s) => s.editMarkup);
   const [draft, setDraft] = useState(m.text);
   const [last, setLast] = useState(m.text);
@@ -549,7 +580,9 @@ function TextField({ m }: { m: Extract<Markup, { kind: 'text' }> }) {
         onBlur={() => {
           const text = draft.replace(/\s+$/, '');
           if (text.trim() && text !== m.text)
-            editMarkup(m.id, (cur) => (cur.kind === 'text' ? { ...cur, text } : cur));
+            editMarkup(m.id, (cur) =>
+              cur.kind === 'text' || cur.kind === 'callout' ? { ...cur, text } : cur,
+            );
           else setDraft(m.text);
         }}
       />

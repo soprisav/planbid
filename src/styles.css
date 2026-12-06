@@ -1038,7 +1038,7 @@ button.danger {
 
 .markup-kinds {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 4px;
 }
 
@@ -1046,8 +1046,9 @@ button.danger {
   display: grid;
   justify-items: center;
   gap: 2px;
-  padding: 6px 2px;
-  font-size: 12px;
+  min-width: 0;
+  padding: 6px 1px;
+  font-size: 11px;
 }
 
 .markup-kinds svg {
@@ -1084,6 +1085,11 @@ button.danger {
 
 .swatch.active {
   box-shadow: 0 0 0 2px var(--text);
+}
+
+/* On a dark panel the black swatch needs a visible outline. */
+:root[data-theme='dark'] .swatch:not(.active) {
+  box-shadow: 0 0 0 1px var(--border-strong);
 }
 
 .text-editor {
@@ -1532,6 +1538,7 @@ button.danger {
   padding: 0;
   justify-content: center;
   border-color: transparent;
+  background: transparent;
   color: var(--muted);
 }
 
@@ -1558,10 +1565,6 @@ button.danger {
   top: 6px;
   right: 6px;
   z-index: 1;
-}
-
-.side-panel-header .rail-toggle {
-  background: var(--panel);
 }
 
 .side-rail {

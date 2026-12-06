@@ -15,6 +15,7 @@ import { runLabel } from '../model/cable';
 import {
   arrowHeadLength,
   arrowHeads,
+  calloutLeaderStart,
   dashPattern,
   markupFill,
   TEXT_BOX_BORDER,
@@ -250,26 +251,7 @@ export function markupOps(m: Markup): DrawOp[] {
       const atStart = heads === 'both';
       const ux = (b.x - a.x) / len;
       const uy = (b.y - a.y) / len;
-      const head = arrowHeadLength(strokeWidth); // as MarkupShapes
-      const half = head * 0.4;
-      /** A filled head with its tip at `tip`, pointing along (dx, dy). */
-      const headOp = (tip: Point, dx: number, dy: number): DrawOp => {
-        const base = { x: tip.x - dx * head, y: tip.y - dy * head };
-        return {
-          kind: 'path',
-          segs: polySegs(
-            [
-              tip,
-              { x: base.x - dy * half, y: base.y + dx * half },
-              { x: base.x + dy * half, y: base.y - dx * half },
-            ],
-            true,
-          ),
-          fill: stroke,
-          stroke: { color: stroke, width: strokeWidth, round: true },
-          opacity,
-        };
-      };
+      const head = arrowHeadLength(strokeWidth);
       // Stop the shaft inside each head so a thick round cap can't poke past the tip.
       const shaftStart = atStart ? { x: a.x + ux * head * 0.5, y: a.y + uy * head * 0.5 } : a;
       const shaftEnd = atEnd ? { x: b.x - ux * head * 0.5, y: b.y - uy * head * 0.5 } : b;
@@ -281,8 +263,8 @@ export function markupOps(m: Markup): DrawOp[] {
           opacity,
         },
       ];
-      if (atEnd) ops.push(headOp(b, ux, uy));
-      if (atStart) ops.push(headOp(a, -ux, -uy));
+      if (atEnd) ops.push(arrowHeadOp(b, ux, uy, strokeWidth, stroke, opacity));
+      if (atStart) ops.push(arrowHeadOp(a, -ux, -uy, strokeWidth, stroke, opacity));
       return ops;
     }
     case 'rect':
@@ -300,8 +282,6 @@ export function markupOps(m: Markup): DrawOp[] {
         },
       ];
     case 'text': {
-      const step = m.fontSize * TEXT_LINE_HEIGHT;
-      const first = m.fontSize * baselineOffset(TEXT_LINE_HEIGHT);
       const ops: DrawOp[] = [];
       if (m.style.boxed) {
         ops.push({
@@ -312,22 +292,82 @@ export function markupOps(m: Markup): DrawOp[] {
           opacity,
         });
       }
-      m.text.split('\n').forEach((t, i) => {
-        if (!t) return;
-        ops.push({
-          kind: 'text',
-          text: t,
-          at: { x: m.position.x, y: m.position.y + first + i * step },
-          size: m.fontSize,
-          bold: !!m.style.bold,
-          color: stroke,
-          align: 'left',
-          opacity,
-        });
-      });
-      return ops;
+      return [...ops, ...textLineOps(m)];
+    }
+    case 'callout': {
+      const box = textBoxRect(m);
+      const ops: DrawOp[] = [];
+      const start = calloutLeaderStart(box, m.tip);
+      if (start) {
+        const len = Math.hypot(m.tip.x - start.x, m.tip.y - start.y);
+        const ux = (m.tip.x - start.x) / len;
+        const uy = (m.tip.y - start.y) / len;
+        const head = arrowHeadLength(strokeWidth);
+        const shaftEnd = { x: m.tip.x - ux * head * 0.5, y: m.tip.y - uy * head * 0.5 };
+        ops.push(
+          {
+            kind: 'path',
+            segs: polySegs([start, shaftEnd], false),
+            stroke: { ...line, round: true },
+            opacity,
+          },
+          arrowHeadOp(m.tip, ux, uy, strokeWidth, stroke, opacity),
+        );
+      }
+      ops.push({ kind: 'path', segs: rectSegs(box), fill: '#ffffff', stroke: line, opacity });
+      return [...ops, ...textLineOps(m)];
     }
   }
+}
+
+/** A filled arrowhead with its tip at `tip`, pointing along the unit vector (dx, dy). */
+function arrowHeadOp(
+  tip: Point,
+  dx: number,
+  dy: number,
+  strokeWidth: number,
+  color: string,
+  opacity: number,
+): DrawOp {
+  const head = arrowHeadLength(strokeWidth); // as MarkupShapes
+  const half = head * 0.4;
+  const base = { x: tip.x - dx * head, y: tip.y - dy * head };
+  return {
+    kind: 'path',
+    segs: polySegs(
+      [
+        tip,
+        { x: base.x - dy * half, y: base.y + dx * half },
+        { x: base.x + dy * half, y: base.y - dx * half },
+      ],
+      true,
+    ),
+    fill: color,
+    stroke: { color, width: strokeWidth, round: true },
+    opacity,
+  };
+}
+
+/** The lines of a text markup or callout, going down the page from its top-left. */
+function textLineOps(m: Extract<Markup, { kind: 'text' | 'callout' }>): DrawOp[] {
+  const step = m.fontSize * TEXT_LINE_HEIGHT;
+  const first = m.fontSize * baselineOffset(TEXT_LINE_HEIGHT);
+  return m.text.split('\n').flatMap((t, i): DrawOp[] =>
+    t
+      ? [
+          {
+            kind: 'text',
+            text: t,
+            at: { x: m.position.x, y: m.position.y + first + i * step },
+            size: m.fontSize,
+            bold: !!m.style.bold,
+            color: m.style.stroke,
+            align: 'left',
+            opacity: m.style.opacity,
+          },
+        ]
+      : [],
+  );
 }
 
 // ---------- measurements ----------

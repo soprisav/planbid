@@ -685,13 +685,13 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
     }
   };
 
-  /** Double-click a text markup to edit its text in place. */
+  /** Double-click a text markup or callout to edit its text in place. */
   const editTextAt = (screen: Point) => {
     const v = getView();
     if (!v) return;
     const tol = (HIT_PX[lastPointerType] ?? 8) / v.zoom;
     const m = pickMarkup(markupsOn(sheet.id), screenToSheet(v, screen), tol);
-    if (m?.kind !== 'text') return;
+    if (m?.kind !== 'text' && m?.kind !== 'callout') return;
     const ui = useUiStore.getState();
     ui.select(m.id);
     ui.setTextEdit({ sheetId: sheet.id, position: m.position, markupId: m.id, text: m.text });

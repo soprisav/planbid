@@ -154,6 +154,8 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
       end/both/none, box/cloud fill with its own opacity (filled shapes select from inside),
       overall opacity, bold and boxed text. `applyStylePatch`, `dashPattern`, `markupFill`,
       `textBoxRect` in `model/markup.ts` are shared by screen and PDF export.
+      Callout (schema v6): click the tip, click where the note goes, type. White box, leader
+      from the side facing the tip (`calloutLeaderStart`); dots move the tip or just the box.
 - [x] **M6** Cable runs: Cable tool (W) draws a run click by click; clicks on a device snap to
       it and a device click ends the run; attached ends follow their device. Project cable
       types (name, label prefix, color, dash; 8 generic defaults), labels D-001/S-001 per

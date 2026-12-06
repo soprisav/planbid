@@ -22,7 +22,7 @@ export type { Point, Rect, SheetTag };
 export type Id = string;
 export type Trade = 'av' | 'electrical' | 'custom';
 
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 export interface Project {
   schemaVersion: typeof SCHEMA_VERSION;
@@ -193,12 +193,14 @@ export type ArrowHeads = 'end' | 'both' | 'none';
  * General drawing markup (clouds, arrows, notes). Unlike measurements and
  * devices it carries no takeoff data; it's for communicating on the drawing.
  * Rects are stored normalized (positive w/h). Text `position` is the top-left
- * of the first line; `fontSize` is in points on paper.
+ * of the first line (also for callouts); `fontSize` is in points on paper.
  */
 export type Markup = { id: Id; sheetId: Id; style: MarkupStyle } & (
   | { kind: 'line' | 'arrow'; points: [Point, Point] }
   | { kind: 'rect' | 'cloud' | 'highlight'; rect: Rect }
   | { kind: 'text'; position: Point; text: string; fontSize: number }
+  /** A note in a white box with a leader arrow to `tip`. `position` is the text's top-left. */
+  | { kind: 'callout'; tip: Point; position: Point; text: string; fontSize: number }
 );
 
 export type MarkupKind = Markup['kind'];

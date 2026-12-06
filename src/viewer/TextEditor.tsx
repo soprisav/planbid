@@ -21,7 +21,8 @@ export function TextEditor({ edit, view }: { edit: TextEdit; view: View }) {
     edit.markupId ? s.project?.markups.find((m) => m.id === edit.markupId) : undefined,
   );
   const defaults = useUiStore((s) => s.markupDefaults);
-  const fontSize = markup?.kind === 'text' ? markup.fontSize : defaults.fontSize;
+  const fontSize =
+    markup?.kind === 'text' || markup?.kind === 'callout' ? markup.fontSize : defaults.fontSize;
   const color = markup ? markup.style.stroke : defaults.color;
   const bold = markup ? !!markup.style.bold : defaults.bold;
   const px = Math.max(MIN_EDITOR_FONT_PX, fontSize * view.zoom);

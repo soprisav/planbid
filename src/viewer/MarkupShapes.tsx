@@ -10,6 +10,7 @@ import { cloudArcSize, cloudPath, TEXT_LINE_HEIGHT } from '../core/shapes';
 import {
   arrowHeadLength,
   arrowHeads,
+  calloutLeaderStart,
   dashPattern,
   markupFill,
   markupHandles,
@@ -169,6 +170,51 @@ export function MarkupShape({
       );
       break;
     }
+    case 'callout': {
+      const box = textBoxRect(m);
+      const start = calloutLeaderStart(box, m.tip);
+      const head = arrowHeadLength(strokeWidth);
+      shape = (
+        <Group opacity={opacity}>
+          {start && (
+            <Arrow
+              points={[start.x, start.y, m.tip.x, m.tip.y]}
+              stroke={stroke}
+              fill={stroke}
+              strokeWidth={strokeWidth}
+              pointerLength={head}
+              pointerWidth={head * 0.8}
+              lineCap="round"
+              lineJoin="round"
+              dash={dash}
+            />
+          )}
+          <Rect
+            x={box.x}
+            y={box.y}
+            width={box.w}
+            height={box.h}
+            fill="white"
+            stroke={stroke}
+            strokeWidth={strokeWidth}
+            lineCap={cap}
+            lineJoin={cap}
+            dash={dash}
+          />
+          <Text
+            x={m.position.x}
+            y={m.position.y}
+            text={m.text}
+            fontSize={m.fontSize}
+            lineHeight={TEXT_LINE_HEIGHT}
+            fontFamily="Helvetica, Arial, sans-serif"
+            fontStyle={m.style.bold ? 'bold' : 'normal'}
+            fill={stroke}
+          />
+        </Group>
+      );
+      break;
+    }
   }
   return (
     <>
@@ -181,7 +227,14 @@ export function MarkupShape({
 function Selection({ m, k }: { m: Markup; k: number }) {
   const handles = markupHandles(m);
   // Text has no dots; outline it so you can see what's selected.
-  const box = m.kind === 'text' ? (m.style.boxed ? textBoxRect(m) : textMarkupBounds(m)) : null;
+  const box =
+    m.kind === 'text'
+      ? m.style.boxed
+        ? textBoxRect(m)
+        : textMarkupBounds(m)
+      : m.kind === 'callout'
+        ? textBoxRect(m)
+        : null;
   return (
     <>
       {box && (

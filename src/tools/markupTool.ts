@@ -7,6 +7,7 @@
 import type { Point } from '../core/geometry';
 import {
   constrainMarkupEnd,
+  createCallout,
   createTextMarkup,
   createTwoPointMarkup,
   isFillableKind,
@@ -31,6 +32,7 @@ export function styleFromDefaults(kind: MarkupKind, d: MarkupDefaults): MarkupSt
     if (d.boxed) extra.boxed = true;
     return markupStyle('text', d.color, 0, extra);
   }
+  if (kind === 'callout' && d.bold) extra.bold = true;
   if (d.dash !== 'solid') extra.dash = d.dash;
   if (kind === 'arrow' && d.heads !== 'end') extra.heads = d.heads;
   if (isFillableKind(kind) && d.fill) {
@@ -44,8 +46,20 @@ export function styleFromDefaults(kind: MarkupKind, d: MarkupDefaults): MarkupSt
 export function draftMarkup(sheetId: string, a: Point, b: Point, shift: boolean): Markup | null {
   const { markupKind: kind, markupDefaults: d } = useUiStore.getState();
   if (kind === 'text') return null;
+  // Until the box is placed: an arrow from the cursor to where the callout points.
+  if (kind === 'callout') return draftMarkupBetween(sheetId, b, a);
   const end = constrainMarkupEnd(kind, a, b, shift);
   return createTwoPointMarkup(kind, sheetId, a, end, styleFromDefaults(kind, d));
+}
+
+/** The callout preview arrow from `from` to `tip`, in the current style. */
+export function draftMarkupBetween(sheetId: string, from: Point, tip: Point): Markup | null {
+  const d = useUiStore.getState().markupDefaults;
+  if (Math.hypot(tip.x - from.x, tip.y - from.y) < MIN_SIZE) return null;
+  return createTwoPointMarkup('arrow', sheetId, from, tip, {
+    ...styleFromDefaults('callout', d),
+    heads: undefined,
+  });
 }
 
 export function handleMarkupClick(p: Point, shift: boolean): void {
@@ -55,6 +69,16 @@ export function handleMarkupClick(p: Point, shift: boolean): void {
 
   if (ui.markupKind === 'text') {
     ui.setTextEdit({ sheetId, position: p, markupId: null, text: '' });
+    return;
+  }
+  if (ui.markupKind === 'callout') {
+    // First click: where it points. Second: where the note goes, then type.
+    if (ui.draft.length === 0) ui.setDraft([p]);
+    else {
+      const tip = ui.draft[0];
+      ui.setDraft([]);
+      ui.setTextEdit({ sheetId, position: p, markupId: null, text: '', tip });
+    }
     return;
   }
   if (ui.draft.length === 0) {
@@ -85,17 +109,19 @@ export function commitTextEdit(): void {
       ui.select(null);
     } else {
       store.editMarkup(t.markupId, (m) =>
-        m.kind === 'text' && m.text !== text ? { ...m, text } : m,
+        (m.kind === 'text' || m.kind === 'callout') && m.text !== text ? { ...m, text } : m,
       );
     }
     return;
   }
   if (!text.trim()) return;
   const d = ui.markupDefaults;
-  const m = {
-    ...createTextMarkup(t.sheetId, t.position, text, d.fontSize, d.color),
-    style: styleFromDefaults('text', d),
-  };
+  const m = t.tip
+    ? createCallout(t.sheetId, t.tip, t.position, text, d.fontSize, styleFromDefaults('callout', d))
+    : {
+        ...createTextMarkup(t.sheetId, t.position, text, d.fontSize, d.color),
+        style: styleFromDefaults('text', d),
+      };
   store.addMarkup(m);
   ui.select(m.id);
 }
@@ -107,6 +133,10 @@ export function markupHint(kind: MarkupKind, draftLength: number, touch: boolean
   switch (kind) {
     case 'text':
       return `${click} where the text goes, then type · Enter to finish`;
+    case 'callout':
+      return draftLength === 0
+        ? `${click} where the callout points`
+        : `${click} where the note goes, then type · Esc to cancel`;
     case 'line':
     case 'arrow':
       return draftLength === 0

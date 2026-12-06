@@ -60,6 +60,9 @@ const STEPS: Record<number, (p: Raw) => Raw> = {
   // text. Nothing to convert (absent means the old look); the bump keeps an older PlanBid from
   // opening a newer file and quietly dropping those styles.
   4: (p) => ({ ...p, schemaVersion: 5 }),
+  // v5 → v6: callout markups. Nothing to convert; the bump keeps an older PlanBid from
+  // opening a file with a kind of markup it can't draw.
+  5: (p) => ({ ...p, schemaVersion: 6 }),
 };
 
 const EMPTY = { mount: '', tech: '', ref: '', tech2: '' };

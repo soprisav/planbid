@@ -71,6 +71,8 @@ export interface TextEdit {
   /** null while creating a new one. */
   markupId: Id | null;
   text: string;
+  /** Creating a callout: where its arrow points (the box goes at `position`). */
+  tip?: Point;
 }
 
 interface UiState {

@@ -204,6 +204,41 @@ describe('markup styles in the PDF', () => {
   });
 });
 
+describe('callouts in the PDF', () => {
+  it('draws the leader to the tip, a white box, then the text', () => {
+    const m: Markup = {
+      id: 'm',
+      sheetId: 's1',
+      kind: 'callout',
+      style: { stroke: '#e03131', strokeWidth: 1, opacity: 1 },
+      tip: { x: 0, y: 0 },
+      position: { x: 100, y: 100 },
+      text: 'Verify rack',
+      fontSize: 12,
+    };
+    const ops = markupOps(m);
+    const [shaft, head, box, text] = ops;
+    expect(shaft.kind === 'path' && shaft.stroke).toBeTruthy();
+    expect(head.kind === 'path' && head.segs[0]).toEqual({ op: 'M', to: { x: 0, y: 0 } });
+    expect(box).toMatchObject({ kind: 'path', fill: '#ffffff' });
+    expect(text).toMatchObject({ kind: 'text', text: 'Verify rack' });
+  });
+
+  it('draws no leader when the tip is inside the box', () => {
+    const m: Markup = {
+      id: 'm',
+      sheetId: 's1',
+      kind: 'callout',
+      style: { stroke: '#e03131', strokeWidth: 1, opacity: 1 },
+      tip: { x: 105, y: 105 },
+      position: { x: 100, y: 100 },
+      text: 'Here',
+      fontSize: 12,
+    };
+    expect(markupOps(m).map((o) => o.kind)).toEqual(['path', 'text']);
+  });
+});
+
 describe('symbols and devices', () => {
   const sym = getSymbol('av.ceiling-speaker')!;
 

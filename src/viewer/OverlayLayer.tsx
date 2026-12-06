@@ -13,7 +13,7 @@ import type { Measurement, MeasurementKind, Sheet } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore } from '../store/uiStore';
 import { constrainPoint } from '../tools/drawTools';
-import { draftMarkup } from '../tools/markupTool';
+import { draftMarkup, draftMarkupBetween } from '../tools/markupTool';
 import { activeCableType } from '../tools/drawTools';
 import { formatFeetRoundedUp, cableFootage } from '../core/cable';
 import { CableLine, CableShapes } from './CableShapes';
@@ -44,6 +44,7 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
   const settings = useProjectStore((s) => s.project?.settings);
   useUiStore((s) => s.activeCableTypeId); // re-render the preview when the type changes
   const editingTextId = useUiStore((s) => s.textEdit?.markupId ?? null);
+  const textEdit = useUiStore((s) => s.textEdit);
   // Re-render the preview when the markup style or kind changes mid-draw.
   useUiStore((s) => s.markupDefaults);
   useUiStore((s) => s.markupKind);
@@ -88,6 +89,10 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
         text={f ? formatFeetRoundedUp(f.total) : null}
       />
     );
+  } else if (textEdit?.tip && textEdit.sheetId === sheet.id) {
+    // Typing a new callout: show where its arrow will point.
+    const m = draftMarkupBetween(sheet.id, textEdit.position, textEdit.tip);
+    preview = m && <MarkupShape m={m} zoom={view.zoom} selected={false} dashed />;
   } else if (tool === 'markup' && draft.length > 0) {
     const m = cursor ? draftMarkup(sheet.id, draft[0], cursor, shiftHeld) : null;
     preview = (

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  calloutLeaderStart,
+  createCallout,
   applyStylePatch,
   constrainMarkupEnd,
   dashPattern,
@@ -180,5 +182,64 @@ describe('markup styles', () => {
 
   it('turns hex into rgba for screen fills', () => {
     expect(withAlpha('#ff8000', 0.5)).toBe('rgba(255, 128, 0, 0.5)');
+  });
+});
+
+describe('callouts', () => {
+  const callout = createCallout(
+    's1',
+    { x: 0, y: 0 },
+    { x: 100, y: 100 },
+    'Verify rack',
+    12,
+    markupStyle('callout', '#e03131', 1),
+  );
+  if (callout.kind !== 'callout') throw new Error('expected a callout');
+
+  it('leaves the box from the side facing the tip', () => {
+    const box = { x: 100, y: 100, w: 80, h: 20 };
+    expect(calloutLeaderStart(box, { x: 0, y: 110 })).toEqual({ x: 100, y: 110 }); // left
+    expect(calloutLeaderStart(box, { x: 300, y: 105 })).toEqual({ x: 180, y: 110 }); // right
+    expect(calloutLeaderStart(box, { x: 140, y: 0 })).toEqual({ x: 140, y: 100 }); // above
+    expect(calloutLeaderStart(box, { x: 150, y: 400 })).toEqual({ x: 140, y: 120 }); // below
+    expect(calloutLeaderStart(box, { x: 120, y: 110 })).toBeNull(); // inside: no leader
+  });
+
+  it('is picked by its box or its leader, not by empty space', () => {
+    expect(hitMarkup(callout, { x: 110, y: 105 }, 1)).toBe(true); // in the box
+    expect(hitMarkup(callout, { x: 2, y: 2 }, 2)).toBe(true); // near the tip
+    expect(hitMarkup(callout, { x: 0, y: 90 }, 2)).toBe(false);
+  });
+
+  it('moves as a whole, or by its tip or box handle alone', () => {
+    const moved = translateMarkup(callout, 10, 5);
+    expect(moved.kind === 'callout' && [moved.tip, moved.position]).toEqual([
+      { x: 10, y: 5 },
+      { x: 110, y: 105 },
+    ]);
+    const [tipHandle, boxHandle] = markupHandles(callout);
+    expect(tipHandle).toEqual({ x: 0, y: 0 });
+    const aimed = reshapeMarkup(callout, 0, { x: 50, y: 0 }, boxHandle);
+    expect(aimed.kind === 'callout' && aimed.tip).toEqual({ x: 50, y: 0 });
+    expect(aimed.kind === 'callout' && aimed.position).toEqual(callout.position);
+    // Dragging the box corner puts the corner there; the text keeps its margin inside.
+    const shifted = reshapeMarkup(callout, 1, { x: 200, y: 200 }, tipHandle);
+    expect(markupHandles(shifted)[1].x).toBeCloseTo(200);
+    expect(shifted.kind === 'callout' && shifted.tip).toEqual(callout.tip);
+  });
+
+  it('takes size, bold, weight and dashes but not a fill or a box toggle', () => {
+    const c = applyStylePatch(callout, {
+      fontSize: 18,
+      bold: true,
+      width: 2,
+      dash: 'dashed',
+      fill: '#000',
+      boxed: true,
+    });
+    expect(c.kind === 'callout' && c.fontSize).toBe(18);
+    expect(c.style).toMatchObject({ bold: true, strokeWidth: 2, dash: 'dashed' });
+    expect(c.style.fill).toBeUndefined();
+    expect(c.style.boxed).toBeUndefined();
   });
 });
