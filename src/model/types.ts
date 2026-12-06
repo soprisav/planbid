@@ -22,7 +22,7 @@ export type { Point, Rect, SheetTag };
 export type Id = string;
 export type Trade = 'av' | 'electrical' | 'custom';
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export interface Project {
   schemaVersion: typeof SCHEMA_VERSION;
@@ -170,9 +170,24 @@ export interface MarkupStyle {
   /** Line color; for text, the text color; for highlights, the highlight color. */
   stroke: string;
   strokeWidth: number; // points (paper), so it prints as drawn
+  /** Highlights: their color. Boxes and clouds: an optional fill (none when absent). */
   fill?: string;
+  /** How solid a box or cloud fill is, 0–1 (see DEFAULT_FILL_OPACITY when absent). */
+  fillOpacity?: number;
+  /** The whole markup, 0–1. */
   opacity: number;
+  /** Line pattern for lines, arrows, boxes and clouds; solid when absent. */
+  dash?: LineDash;
+  /** Arrows only: which ends get a head; 'end' when absent. */
+  heads?: ArrowHeads;
+  /** Text only: bold type. */
+  bold?: boolean;
+  /** Text only: a white box with a border in the text color behind it. */
+  boxed?: boolean;
 }
+
+export type LineDash = 'solid' | 'dashed' | 'dotted';
+export type ArrowHeads = 'end' | 'both' | 'none';
 
 /**
  * General drawing markup (clouds, arrows, notes). Unlike measurements and

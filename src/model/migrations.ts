@@ -56,6 +56,10 @@ const STEPS: Record<number, (p: Raw) => Raw> = {
       cableRuns: ((p.cableRuns as Raw[] | undefined) ?? []).map((r) => ({ label: '', ...r })),
     };
   },
+  // v4 → v5: markup styles gained optional fill opacity, dashes, arrowheads, bold and boxed
+  // text. Nothing to convert (absent means the old look); the bump keeps an older PlanBid from
+  // opening a newer file and quietly dropping those styles.
+  4: (p) => ({ ...p, schemaVersion: 5 }),
 };
 
 const EMPTY = { mount: '', tech: '', ref: '', tech2: '' };

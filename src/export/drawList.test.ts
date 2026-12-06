@@ -132,6 +132,78 @@ describe('markupOps', () => {
   });
 });
 
+describe('markup styles in the PDF', () => {
+  const base = { stroke: '#e03131', strokeWidth: 2, opacity: 1 };
+  const rect = { x: 0, y: 0, w: 100, h: 50 };
+
+  it('fills a box under its outline, at fill opacity × opacity', () => {
+    const m: Markup = {
+      id: 'm',
+      sheetId: 's1',
+      kind: 'rect',
+      style: { ...base, fill: '#1971c2', fillOpacity: 0.5, opacity: 0.8 },
+      rect,
+    };
+    const [fill, outline] = markupOps(m);
+    expect(fill).toMatchObject({ kind: 'path', fill: '#1971c2' });
+    expect(fill.opacity).toBeCloseTo(0.4);
+    expect(outline).toMatchObject({ kind: 'path', opacity: 0.8 });
+    expect(outline.kind === 'path' && outline.fill).toBeFalsy();
+  });
+
+  it('draws dotted lines as round-capped zero-length dashes', () => {
+    const m: Markup = {
+      id: 'm',
+      sheetId: 's1',
+      kind: 'rect',
+      style: { ...base, dash: 'dotted' },
+      rect,
+    };
+    const [op] = markupOps(m);
+    if (op.kind !== 'path' || !op.stroke) throw new Error('expected a stroked path');
+    expect(op.stroke.dash?.[0]).toBe(0);
+    expect(op.stroke.round).toBe(true);
+  });
+
+  it('puts arrowheads on both ends, or none', () => {
+    const arrow = (heads: 'both' | 'none'): Markup => ({
+      id: 'm',
+      sheetId: 's1',
+      kind: 'arrow',
+      style: { ...base, heads },
+      points: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+      ],
+    });
+    const both = markupOps(arrow('both'));
+    expect(both).toHaveLength(3);
+    const tips = both.slice(1).map((o) => o.kind === 'path' && o.segs[0]);
+    expect(tips).toEqual([
+      { op: 'M', to: { x: 100, y: 0 } },
+      { op: 'M', to: { x: 0, y: 0 } },
+    ]);
+    const none = markupOps(arrow('none'));
+    expect(none).toHaveLength(1);
+    expect(none[0].kind === 'path' && none[0].segs[0]).toEqual({ op: 'M', to: { x: 0, y: 0 } });
+  });
+
+  it('draws boxed bold text: a white box first, then bold lines', () => {
+    const m: Markup = {
+      id: 'm',
+      sheetId: 's1',
+      kind: 'text',
+      style: { ...base, bold: true, boxed: true },
+      position: { x: 10, y: 10 },
+      text: 'NOTE',
+      fontSize: 10,
+    };
+    const [box, text] = markupOps(m);
+    expect(box).toMatchObject({ kind: 'path', fill: '#ffffff' });
+    expect(text).toMatchObject({ kind: 'text', text: 'NOTE', bold: true });
+  });
+});
+
 describe('symbols and devices', () => {
   const sym = getSymbol('av.ceiling-speaker')!;
 

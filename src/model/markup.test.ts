@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyStylePatch,
   constrainMarkupEnd,
+  dashPattern,
+  DEFAULT_FILL_OPACITY,
+  estimateTextWidth,
+  markupFill,
+  textBoxRect,
+  withAlpha,
   createTextMarkup,
   createTwoPointMarkup,
   fixedPointForHandle,
@@ -105,5 +112,73 @@ describe('moving and reshaping', () => {
       { x: 0, y: 50 },
       { x: 100, y: 0 },
     ]);
+  });
+});
+
+describe('markup styles', () => {
+  it('fills a box, defaulting to see-through, and removes the fill again', () => {
+    const filled = applyStylePatch(box, { fill: '#1971c2' });
+    expect(markupFill(filled)).toEqual({ color: '#1971c2', opacity: DEFAULT_FILL_OPACITY });
+    const solid = applyStylePatch(filled, { fillOpacity: 1 });
+    expect(markupFill(solid)?.opacity).toBe(1);
+    const none = applyStylePatch(solid, { fill: null });
+    expect(markupFill(none)).toBeNull();
+    expect('fillOpacity' in none.style).toBe(false);
+  });
+
+  it('ignores styles that do not apply to the kind', () => {
+    expect(applyStylePatch(line, { fill: '#000', bold: true, heads: 'both' })).toBe(line);
+    expect(applyStylePatch(note, { width: 3, dash: 'dashed' })).toBe(note);
+    // Highlights keep their own color and opacity.
+    const h = applyStylePatch(hl, { color: '#000', opacity: 0.2 });
+    expect(h).toBe(hl);
+    expect(applyStylePatch(hl, { highlightColor: '#0f0' }).style).toMatchObject({
+      stroke: '#0f0',
+      fill: '#0f0',
+    });
+  });
+
+  it('returns the same markup when nothing changes (no empty undo steps)', () => {
+    expect(applyStylePatch(line, { color: '#f00', width: 1, dash: 'solid' })).toBe(line);
+  });
+
+  it('keeps defaults out of the saved style', () => {
+    const dashed = applyStylePatch(line, { dash: 'dashed' });
+    expect(dashed.style.dash).toBe('dashed');
+    expect('dash' in applyStylePatch(dashed, { dash: 'solid' }).style).toBe(false);
+  });
+
+  it('sets text bold, boxed and size', () => {
+    const t = applyStylePatch(note, { bold: true, boxed: true, fontSize: 18 });
+    expect(t.style).toMatchObject({ bold: true, boxed: true });
+    expect(t.kind === 'text' && t.fontSize).toBe(18);
+  });
+
+  it('scales dashes with the line weight; dots are zero-length dashes', () => {
+    expect(dashPattern(line.style)).toBeUndefined();
+    const thin = dashPattern({ ...line.style, dash: 'dashed', strokeWidth: 1 })!;
+    const thick = dashPattern({ ...line.style, dash: 'dashed', strokeWidth: 3 })!;
+    expect(thick[0]).toBeGreaterThan(thin[0]);
+    expect(dashPattern({ ...line.style, dash: 'dotted' })![0]).toBe(0);
+  });
+
+  it('picks a filled box anywhere inside, an empty one only by its edge', () => {
+    const inside = { x: 50, y: 50 };
+    expect(hitMarkup(box, inside, 2)).toBe(false);
+    expect(hitMarkup(applyStylePatch(box, { fill: '#fff' }), inside, 2)).toBe(true);
+  });
+
+  it('sizes a text box around the words', () => {
+    const t = applyStylePatch(note, { boxed: true });
+    if (t.kind !== 'text') throw new Error('expected text');
+    const r = textBoxRect(t);
+    expect(r.x).toBeLessThan(10);
+    expect(r.w).toBeGreaterThan(estimateTextWidth('Relocate rack', 12));
+    expect(estimateTextWidth('WWW', 10)).toBeGreaterThan(estimateTextWidth('iii', 10));
+    expect(estimateTextWidth('AB', 10, true)).toBeGreaterThan(estimateTextWidth('AB', 10));
+  });
+
+  it('turns hex into rgba for screen fills', () => {
+    expect(withAlpha('#ff8000', 0.5)).toBe('rgba(255, 128, 0, 0.5)');
   });
 });

@@ -5,9 +5,19 @@
  */
 
 import { memo } from 'react';
-import { Arrow, Circle, Line, Path, Rect, Text } from 'react-konva';
+import { Arrow, Circle, Group, Line, Path, Rect, Text } from 'react-konva';
 import { cloudArcSize, cloudPath, TEXT_LINE_HEIGHT } from '../core/shapes';
-import { markupHandles, textMarkupBounds } from '../model/markup';
+import {
+  arrowHeadLength,
+  arrowHeads,
+  dashPattern,
+  markupFill,
+  markupHandles,
+  TEXT_BOX_BORDER,
+  textBoxRect,
+  textMarkupBounds,
+  withAlpha,
+} from '../model/markup';
 import type { Markup } from '../model/types';
 import { COLORS } from './colors';
 
@@ -47,7 +57,11 @@ export function MarkupShape({
 }) {
   const k = 1 / zoom;
   const { stroke, strokeWidth, opacity } = m.style;
-  const dash = dashed ? [8 * k, 5 * k] : undefined;
+  // The markup's own pattern; a draft preview with a solid style is dashed so it reads as a draft.
+  const dash = dashPattern(m.style) ?? (dashed ? [8 * k, 5 * k] : undefined);
+  const cap = m.style.dash === 'dotted' ? 'round' : undefined;
+  const fill = markupFill(m);
+  const fillColor = fill ? withAlpha(fill.color, fill.opacity) : undefined;
   let shape: React.ReactNode;
   switch (m.kind) {
     case 'line':
@@ -63,7 +77,8 @@ export function MarkupShape({
       );
       break;
     case 'arrow': {
-      const head = 4 + strokeWidth * 3;
+      const heads = arrowHeads(m.style);
+      const head = arrowHeadLength(strokeWidth);
       shape = (
         <Arrow
           points={[m.points[0].x, m.points[0].y, m.points[1].x, m.points[1].y]}
@@ -72,6 +87,8 @@ export function MarkupShape({
           strokeWidth={strokeWidth}
           pointerLength={head}
           pointerWidth={head * 0.8}
+          pointerAtBeginning={heads === 'both'}
+          pointerAtEnding={heads !== 'none'}
           lineCap="round"
           lineJoin="round"
           opacity={opacity}
@@ -89,6 +106,9 @@ export function MarkupShape({
           height={m.rect.h}
           stroke={stroke}
           strokeWidth={strokeWidth}
+          fill={fillColor}
+          lineCap={cap}
+          lineJoin={cap}
           opacity={opacity}
           dash={dash}
         />
@@ -100,6 +120,8 @@ export function MarkupShape({
           data={cloudPath(m.rect, cloudArcSize(strokeWidth))}
           stroke={stroke}
           strokeWidth={strokeWidth}
+          fill={fillColor}
+          lineCap={cap}
           lineJoin="round"
           opacity={opacity}
           dash={dash}
@@ -118,20 +140,35 @@ export function MarkupShape({
         />
       );
       break;
-    case 'text':
+    case 'text': {
+      const box = m.style.boxed ? textBoxRect(m) : null;
       shape = (
-        <Text
-          x={m.position.x}
-          y={m.position.y}
-          text={m.text}
-          fontSize={m.fontSize}
-          lineHeight={TEXT_LINE_HEIGHT}
-          fontFamily="Helvetica, Arial, sans-serif"
-          fill={stroke}
-          opacity={opacity}
-        />
+        <Group opacity={opacity}>
+          {box && (
+            <Rect
+              x={box.x}
+              y={box.y}
+              width={box.w}
+              height={box.h}
+              fill="white"
+              stroke={stroke}
+              strokeWidth={TEXT_BOX_BORDER}
+            />
+          )}
+          <Text
+            x={m.position.x}
+            y={m.position.y}
+            text={m.text}
+            fontSize={m.fontSize}
+            lineHeight={TEXT_LINE_HEIGHT}
+            fontFamily="Helvetica, Arial, sans-serif"
+            fontStyle={m.style.bold ? 'bold' : 'normal'}
+            fill={stroke}
+          />
+        </Group>
       );
       break;
+    }
   }
   return (
     <>
@@ -144,7 +181,7 @@ export function MarkupShape({
 function Selection({ m, k }: { m: Markup; k: number }) {
   const handles = markupHandles(m);
   // Text has no dots; outline it so you can see what's selected.
-  const box = m.kind === 'text' ? textMarkupBounds(m) : null;
+  const box = m.kind === 'text' ? (m.style.boxed ? textBoxRect(m) : textMarkupBounds(m)) : null;
   return (
     <>
       {box && (

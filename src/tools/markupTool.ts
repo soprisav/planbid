@@ -9,18 +9,35 @@ import {
   constrainMarkupEnd,
   createTextMarkup,
   createTwoPointMarkup,
+  isFillableKind,
   isMeaningful,
   markupStyle,
 } from '../model/markup';
-import type { Markup, MarkupKind } from '../model/types';
+import type { Markup, MarkupKind, MarkupStyle } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore, type MarkupDefaults } from '../store/uiStore';
 
 /** Shapes smaller than this (sheet points) are treated as accidental clicks. */
 const MIN_SIZE = 1;
 
-export function colorFor(kind: MarkupKind, d: MarkupDefaults): string {
-  return kind === 'highlight' ? d.highlightColor : d.color;
+/** The style a new markup of this kind gets from the panel's current choices. */
+export function styleFromDefaults(kind: MarkupKind, d: MarkupDefaults): MarkupStyle {
+  if (kind === 'highlight') {
+    return markupStyle('highlight', d.highlightColor, 0, { opacity: d.highlightOpacity });
+  }
+  const extra: Partial<MarkupStyle> = { opacity: d.opacity };
+  if (kind === 'text') {
+    if (d.bold) extra.bold = true;
+    if (d.boxed) extra.boxed = true;
+    return markupStyle('text', d.color, 0, extra);
+  }
+  if (d.dash !== 'solid') extra.dash = d.dash;
+  if (kind === 'arrow' && d.heads !== 'end') extra.heads = d.heads;
+  if (isFillableKind(kind) && d.fill) {
+    extra.fill = d.fill;
+    extra.fillOpacity = d.fillOpacity;
+  }
+  return markupStyle(kind, d.color, d.width, extra);
 }
 
 /** The markup that two points would make with the current style (for the preview and commit). */
@@ -28,7 +45,7 @@ export function draftMarkup(sheetId: string, a: Point, b: Point, shift: boolean)
   const { markupKind: kind, markupDefaults: d } = useUiStore.getState();
   if (kind === 'text') return null;
   const end = constrainMarkupEnd(kind, a, b, shift);
-  return createTwoPointMarkup(kind, sheetId, a, end, markupStyle(kind, colorFor(kind, d), d.width));
+  return createTwoPointMarkup(kind, sheetId, a, end, styleFromDefaults(kind, d));
 }
 
 export function handleMarkupClick(p: Point, shift: boolean): void {
@@ -75,7 +92,10 @@ export function commitTextEdit(): void {
   }
   if (!text.trim()) return;
   const d = ui.markupDefaults;
-  const m = createTextMarkup(t.sheetId, t.position, text, d.fontSize, d.color);
+  const m = {
+    ...createTextMarkup(t.sheetId, t.position, text, d.fontSize, d.color),
+    style: styleFromDefaults('text', d),
+  };
   store.addMarkup(m);
   ui.select(m.id);
 }

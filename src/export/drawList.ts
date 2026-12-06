@@ -12,6 +12,14 @@ import { polygonCentroid, polylineMidpoint, type Point } from '../core/geometry'
 import { cloudArcSize, cloudPath, TEXT_LINE_HEIGHT, type Rect } from '../core/shapes';
 import { parseSvgPath, transformPath, type Matrix, type PathSeg } from '../core/svgPath';
 import { runLabel } from '../model/cable';
+import {
+  arrowHeadLength,
+  arrowHeads,
+  dashPattern,
+  markupFill,
+  TEXT_BOX_BORDER,
+  textBoxRect,
+} from '../model/markup';
 import { measurementValue } from '../model/measure';
 import type { Device, Markup, Measurement, Project, Sheet } from '../model/types';
 import type { LoadedSymbol } from '../symbols/library';
@@ -212,7 +220,17 @@ export function labelOps(
 
 export function markupOps(m: Markup): DrawOp[] {
   const { stroke, strokeWidth, opacity } = m.style;
-  const line: StrokeStyle = { color: stroke, width: strokeWidth };
+  const dash = dashPattern(m.style);
+  const dotted = m.style.dash === 'dotted';
+  const line: StrokeStyle = { color: stroke, width: strokeWidth, dash, round: dotted };
+  /** A fill (under) and an outline (over), as on screen. */
+  const filledOutline = (segs: PathSeg[], round: boolean): DrawOp[] => {
+    const fill = markupFill(m);
+    const ops: DrawOp[] = [];
+    if (fill) ops.push({ kind: 'path', segs, fill: fill.color, opacity: fill.opacity * opacity });
+    ops.push({ kind: 'path', segs, stroke: { ...line, round: round || dotted }, opacity });
+    return ops;
+  };
   switch (m.kind) {
     case 'line':
       return [
@@ -227,47 +245,50 @@ export function markupOps(m: Markup): DrawOp[] {
       const [a, b] = m.points;
       const len = Math.hypot(b.x - a.x, b.y - a.y);
       if (len === 0) return [];
+      const heads = arrowHeads(m.style);
+      const atEnd = heads !== 'none';
+      const atStart = heads === 'both';
       const ux = (b.x - a.x) / len;
       const uy = (b.y - a.y) / len;
-      const head = 4 + strokeWidth * 3; // as MarkupShapes
+      const head = arrowHeadLength(strokeWidth); // as MarkupShapes
       const half = head * 0.4;
-      const base = { x: b.x - ux * head, y: b.y - uy * head };
-      // Stop the shaft inside the head so a thick round cap can't poke past the tip.
-      const shaftEnd = { x: b.x - ux * head * 0.5, y: b.y - uy * head * 0.5 };
-      return [
-        {
-          kind: 'path',
-          segs: polySegs([a, shaftEnd], false),
-          stroke: { ...line, round: true },
-          opacity,
-        },
-        {
+      /** A filled head with its tip at `tip`, pointing along (dx, dy). */
+      const headOp = (tip: Point, dx: number, dy: number): DrawOp => {
+        const base = { x: tip.x - dx * head, y: tip.y - dy * head };
+        return {
           kind: 'path',
           segs: polySegs(
             [
-              b,
-              { x: base.x - uy * half, y: base.y + ux * half },
-              { x: base.x + uy * half, y: base.y - ux * half },
+              tip,
+              { x: base.x - dy * half, y: base.y + dx * half },
+              { x: base.x + dy * half, y: base.y - dx * half },
             ],
             true,
           ),
           fill: stroke,
-          stroke: { ...line, round: true },
+          stroke: { color: stroke, width: strokeWidth, round: true },
           opacity,
-        },
-      ];
-    }
-    case 'rect':
-      return [{ kind: 'path', segs: rectSegs(m.rect), stroke: line, opacity }];
-    case 'cloud':
-      return [
+        };
+      };
+      // Stop the shaft inside each head so a thick round cap can't poke past the tip.
+      const shaftStart = atStart ? { x: a.x + ux * head * 0.5, y: a.y + uy * head * 0.5 } : a;
+      const shaftEnd = atEnd ? { x: b.x - ux * head * 0.5, y: b.y - uy * head * 0.5 } : b;
+      const ops: DrawOp[] = [
         {
           kind: 'path',
-          segs: parseSvgPath(cloudPath(m.rect, cloudArcSize(strokeWidth))),
+          segs: polySegs([shaftStart, shaftEnd], false),
           stroke: { ...line, round: true },
           opacity,
         },
       ];
+      if (atEnd) ops.push(headOp(b, ux, uy));
+      if (atStart) ops.push(headOp(a, -ux, -uy));
+      return ops;
+    }
+    case 'rect':
+      return filledOutline(rectSegs(m.rect), false);
+    case 'cloud':
+      return filledOutline(parseSvgPath(cloudPath(m.rect, cloudArcSize(strokeWidth))), true);
     case 'highlight':
       return [
         {
@@ -281,22 +302,30 @@ export function markupOps(m: Markup): DrawOp[] {
     case 'text': {
       const step = m.fontSize * TEXT_LINE_HEIGHT;
       const first = m.fontSize * baselineOffset(TEXT_LINE_HEIGHT);
-      return m.text.split('\n').flatMap((t, i): DrawOp[] =>
-        t
-          ? [
-              {
-                kind: 'text',
-                text: t,
-                at: { x: m.position.x, y: m.position.y + first + i * step },
-                size: m.fontSize,
-                bold: false,
-                color: stroke,
-                align: 'left',
-                opacity,
-              },
-            ]
-          : [],
-      );
+      const ops: DrawOp[] = [];
+      if (m.style.boxed) {
+        ops.push({
+          kind: 'path',
+          segs: rectSegs(textBoxRect(m)),
+          fill: '#ffffff',
+          stroke: { color: stroke, width: TEXT_BOX_BORDER },
+          opacity,
+        });
+      }
+      m.text.split('\n').forEach((t, i) => {
+        if (!t) return;
+        ops.push({
+          kind: 'text',
+          text: t,
+          at: { x: m.position.x, y: m.position.y + first + i * step },
+          size: m.fontSize,
+          bold: !!m.style.bold,
+          color: stroke,
+          align: 'left',
+          opacity,
+        });
+      });
+      return ops;
     }
   }
 }

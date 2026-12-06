@@ -150,6 +150,10 @@ Middle button or Space+drag always pans. Shift snaps lines to 0/45/90°.
       One Markup tool (M; K/T/H jump to cloud/text/highlight) with its own panel. Two clicks
       per shape, one click + type for text. Select, drag to move, drag dots to reshape,
       double-click text to edit. Weights and text sizes are points on paper.
+      Full styles (schema v5): any color, exact weight, solid/dashed/dotted, arrowheads
+      end/both/none, box/cloud fill with its own opacity (filled shapes select from inside),
+      overall opacity, bold and boxed text. `applyStylePatch`, `dashPattern`, `markupFill`,
+      `textBoxRect` in `model/markup.ts` are shared by screen and PDF export.
 - [x] **M6** Cable runs: Cable tool (W) draws a run click by click; clicks on a device snap to
       it and a device click ends the run; attached ends follow their device. Project cable
       types (name, label prefix, color, dash; 8 generic defaults), labels D-001/S-001 per

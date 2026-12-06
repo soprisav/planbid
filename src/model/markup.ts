@@ -11,11 +11,12 @@ import {
   rectCorners,
   rectFromCorners,
   squareCorner,
+  TEXT_LINE_HEIGHT,
   textBounds,
   type Rect,
 } from '../core/shapes';
 import { newId } from './factories';
-import type { Id, Markup, MarkupKind, MarkupStyle } from './types';
+import type { ArrowHeads, Id, LineDash, Markup, MarkupKind, MarkupStyle } from './types';
 
 export const MARKUP_LABEL: Record<MarkupKind, string> = {
   cloud: 'Cloud',
@@ -39,10 +40,170 @@ export function isRectKind(kind: MarkupKind): kind is 'rect' | 'cloud' | 'highli
 /** Highlights are see-through so the drawing shows through. */
 export const HIGHLIGHT_OPACITY = 0.35;
 
-export function markupStyle(kind: MarkupKind, color: string, strokeWidth: number): MarkupStyle {
+/** A new box or cloud fill starts this see-through, so the plan still reads under it. */
+export const DEFAULT_FILL_OPACITY = 0.2;
+
+export function markupStyle(
+  kind: MarkupKind,
+  color: string,
+  strokeWidth: number,
+  extra: Partial<MarkupStyle> = {},
+): MarkupStyle {
   return kind === 'highlight'
-    ? { stroke: color, strokeWidth: 0, fill: color, opacity: HIGHLIGHT_OPACITY }
-    : { stroke: color, strokeWidth, opacity: 1 };
+    ? { stroke: color, strokeWidth: 0, fill: color, opacity: HIGHLIGHT_OPACITY, ...extra }
+    : { stroke: color, strokeWidth, opacity: 1, ...extra };
+}
+
+/** Kinds drawn with a line that can be thick, thin, dashed or dotted. */
+export function isLinedKind(kind: MarkupKind): kind is 'line' | 'arrow' | 'rect' | 'cloud' {
+  return kind === 'line' || kind === 'arrow' || kind === 'rect' || kind === 'cloud';
+}
+
+/** Kinds that can be filled. */
+export function isFillableKind(kind: MarkupKind): kind is 'rect' | 'cloud' {
+  return kind === 'rect' || kind === 'cloud';
+}
+
+/**
+ * The dash pattern in sheet points (shared by screen and PDF so they match), or undefined for a
+ * solid line. Lengths scale with the line weight. Dotted needs round caps: each dot is a
+ * zero-length dash.
+ */
+export function dashPattern(style: MarkupStyle): number[] | undefined {
+  const w = Math.max(style.strokeWidth, 0.5);
+  if (style.dash === 'dashed') return [Math.max(3, w * 4), Math.max(2, w * 3)];
+  if (style.dash === 'dotted') return [0, Math.max(1.5, w * 2.5)];
+  return undefined;
+}
+
+/** A box or cloud's fill and how solid it is, or null when it has none. */
+export function markupFill(m: Markup): { color: string; opacity: number } | null {
+  if (!isFillableKind(m.kind) || !m.style.fill) return null;
+  return { color: m.style.fill, opacity: m.style.fillOpacity ?? DEFAULT_FILL_OPACITY };
+}
+
+/** Arrowhead length in sheet points for a line weight (screen and PDF). */
+export function arrowHeadLength(strokeWidth: number): number {
+  return 4 + strokeWidth * 3;
+}
+
+/** Border weight of boxed text, in points. */
+export const TEXT_BOX_BORDER = 0.75;
+
+/** '#rrggbb' at an alpha, as an rgba() color for the screen. */
+export function withAlpha(hex: string, alpha: number): string {
+  const n = parseInt(hex.slice(1, 7), 16);
+  if (!/^#[0-9a-f]{6}/i.test(hex) || Number.isNaN(n)) return hex;
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
+export function arrowHeads(style: MarkupStyle): ArrowHeads {
+  return style.heads ?? 'end';
+}
+
+/**
+ * Width of a line of text in Helvetica, close enough to size a box around it (within a few
+ * percent; capitals are wide, lowercase narrow, digits fixed).
+ */
+export function estimateTextWidth(text: string, fontSize: number, bold = false): number {
+  let em = 0;
+  for (const ch of text) {
+    if (ch === ' ') em += 0.278;
+    else if (/[0-9]/.test(ch)) em += 0.556;
+    else if (/[MW]/.test(ch)) em += 0.86;
+    else if (/[A-Z]/.test(ch)) em += 0.68;
+    else if (/[fijlrt]/.test(ch)) em += 0.3;
+    else if (/[mw]/.test(ch)) em += 0.8;
+    else if (/[a-z]/.test(ch)) em += 0.54;
+    else if (/[.,:;'!|]/.test(ch)) em += 0.28;
+    else em += 0.5;
+  }
+  return em * fontSize * (bold ? 1.06 : 1);
+}
+
+/** The box drawn behind boxed text: the lines' extent plus a margin. */
+export function textBoxRect(m: Extract<Markup, { kind: 'text' }>): Rect {
+  const lines = m.text.split('\n');
+  const w = Math.max(...lines.map((l) => estimateTextWidth(l, m.fontSize, m.style.bold)));
+  const padX = m.fontSize * 0.35;
+  const padY = m.fontSize * 0.2;
+  return {
+    x: m.position.x - padX,
+    y: m.position.y - padY,
+    w: w + 2 * padX,
+    h: lines.length * m.fontSize * TEXT_LINE_HEIGHT + 2 * padY,
+  };
+}
+
+/** A style change from the panel. Fields that don't apply to a markup's kind are ignored. */
+export interface MarkupStylePatch {
+  /** Line or text color (not highlights). */
+  color?: string;
+  highlightColor?: string;
+  width?: number;
+  fontSize?: number;
+  /** Box/cloud fill; null removes it. */
+  fill?: string | null;
+  fillOpacity?: number;
+  /** Opacity of everything but highlights. */
+  opacity?: number;
+  highlightOpacity?: number;
+  dash?: LineDash;
+  heads?: ArrowHeads;
+  bold?: boolean;
+  boxed?: boolean;
+}
+
+/** The markup with a style change applied, or the same object when nothing changes. */
+export function applyStylePatch(m: Markup, p: MarkupStylePatch): Markup {
+  const s: MarkupStyle = { ...m.style };
+  if (m.kind === 'highlight') {
+    if (p.highlightColor) s.stroke = s.fill = p.highlightColor;
+    if (p.highlightOpacity !== undefined) s.opacity = p.highlightOpacity;
+  } else {
+    if (p.color) s.stroke = p.color;
+    if (p.opacity !== undefined) s.opacity = p.opacity;
+  }
+  if (isLinedKind(m.kind)) {
+    if (p.width !== undefined && p.width > 0) s.strokeWidth = p.width;
+    if (p.dash) setOrDrop(s, 'dash', p.dash, 'solid');
+  }
+  if (m.kind === 'arrow' && p.heads) setOrDrop(s, 'heads', p.heads, 'end');
+  if (isFillableKind(m.kind)) {
+    if (p.fill === null) {
+      delete s.fill;
+      delete s.fillOpacity;
+    } else if (p.fill) {
+      s.fill = p.fill;
+      s.fillOpacity ??= DEFAULT_FILL_OPACITY;
+    }
+    if (p.fillOpacity !== undefined && s.fill) s.fillOpacity = p.fillOpacity;
+  }
+  let fontSize = m.kind === 'text' ? m.fontSize : 0;
+  if (m.kind === 'text') {
+    if (p.bold !== undefined) setOrDrop(s, 'bold', p.bold, false);
+    if (p.boxed !== undefined) setOrDrop(s, 'boxed', p.boxed, false);
+    if (p.fontSize !== undefined && p.fontSize > 0) fontSize = p.fontSize;
+  }
+  const sameStyle = Object.keys({ ...s, ...m.style }).every(
+    (k) => s[k as keyof MarkupStyle] === m.style[k as keyof MarkupStyle],
+  );
+  if (m.kind === 'text') {
+    if (sameStyle && fontSize === m.fontSize) return m;
+    return { ...m, style: s, fontSize };
+  }
+  return sameStyle ? m : { ...m, style: s };
+}
+
+/** Store a value, or leave the field out when it's the default (keeps saved files lean). */
+function setOrDrop<K extends 'dash' | 'heads' | 'bold' | 'boxed'>(
+  s: MarkupStyle,
+  key: K,
+  value: NonNullable<MarkupStyle[K]>,
+  fallback: NonNullable<MarkupStyle[K]>,
+): void {
+  if (value === fallback) delete s[key];
+  else s[key] = value;
 }
 
 /**
@@ -127,8 +288,10 @@ export function hitMarkup(m: Markup, p: Point, tolerance: number): boolean {
     case 'arrow':
       return distanceToSegment(p, m.points[0], m.points[1]) <= tolerance + m.style.strokeWidth / 2;
     case 'rect':
+      if (m.style.fill && pointInRect(p, m.rect, tolerance)) return true;
       return distanceToRectEdge(p, m.rect) <= tolerance + m.style.strokeWidth / 2;
     case 'cloud':
+      if (m.style.fill && pointInRect(p, m.rect, tolerance)) return true;
       // Bumps reach out about half an arc beyond the rectangle.
       return (
         distanceToRectEdge(p, m.rect) <= tolerance + cloudArcSize(m.style.strokeWidth) / 2 &&
@@ -137,7 +300,7 @@ export function hitMarkup(m: Markup, p: Point, tolerance: number): boolean {
     case 'highlight':
       return pointInRect(p, m.rect, tolerance);
     case 'text':
-      return pointInRect(p, textMarkupBounds(m), tolerance);
+      return pointInRect(p, m.style.boxed ? textBoxRect(m) : textMarkupBounds(m), tolerance);
   }
 }
 

@@ -7,7 +7,8 @@ import { create } from 'zustand';
 import type { Point } from '../core/geometry';
 import { DEFAULT_GRID_INCHES } from '../core/grid';
 import type { View } from '../core/viewport';
-import type { Id, MarkupKind, SheetTag } from '../model/types';
+import { DEFAULT_FILL_OPACITY, HIGHLIGHT_OPACITY } from '../model/markup';
+import type { ArrowHeads, Id, LineDash, MarkupKind, SheetTag } from '../model/types';
 
 export type ToolId =
   'select' | 'calibrate' | 'length' | 'polyline' | 'area' | 'symbol' | 'markup' | 'cable';
@@ -44,6 +45,7 @@ export interface PendingCalibration {
 }
 
 /** Style used for new markups (and remembered from the last edit). */
+/** The style the next markup gets; every change in the Markup panel updates it. */
 export interface MarkupDefaults {
   color: string;
   highlightColor: string;
@@ -51,6 +53,15 @@ export interface MarkupDefaults {
   width: number;
   /** Text size in points on paper. */
   fontSize: number;
+  /** Box/cloud fill, or null for none. */
+  fill: string | null;
+  fillOpacity: number;
+  opacity: number;
+  highlightOpacity: number;
+  dash: LineDash;
+  heads: ArrowHeads;
+  bold: boolean;
+  boxed: boolean;
 }
 
 /** The text box being typed into: a new text markup, or an existing one being edited. */
@@ -182,6 +193,14 @@ const initial = {
     highlightColor: '#fcc419',
     width: 1.5,
     fontSize: 12,
+    fill: null,
+    fillOpacity: DEFAULT_FILL_OPACITY,
+    opacity: 1,
+    highlightOpacity: HIGHLIGHT_OPACITY,
+    dash: 'solid',
+    heads: 'end',
+    bold: false,
+    boxed: false,
   } as MarkupDefaults,
   textEdit: null as TextEdit | null,
   activeCableTypeId: null as Id | null,

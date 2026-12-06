@@ -23,6 +23,7 @@ export function TextEditor({ edit, view }: { edit: TextEdit; view: View }) {
   const defaults = useUiStore((s) => s.markupDefaults);
   const fontSize = markup?.kind === 'text' ? markup.fontSize : defaults.fontSize;
   const color = markup ? markup.style.stroke : defaults.color;
+  const bold = markup ? !!markup.style.bold : defaults.bold;
   const px = Math.max(MIN_EDITOR_FONT_PX, fontSize * view.zoom);
   const at = sheetToScreen(view, edit.position);
 
@@ -57,6 +58,7 @@ export function TextEditor({ edit, view }: { edit: TextEdit; view: View }) {
         top: at.y,
         fontSize: px,
         lineHeight: TEXT_LINE_HEIGHT,
+        fontWeight: bold ? 700 : 400,
         color,
       }}
       onChange={(e) => useUiStore.getState().setTextEdit({ ...edit, text: e.target.value })}
