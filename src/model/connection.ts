@@ -589,10 +589,23 @@ const overlaps = (a: Rect, b: Rect) =>
  * several, and moved to the other side when a box is in the way.
  */
 export function pageConnections(
-  p: { connections: readonly Connection[]; schematicBlocks: readonly SchematicBlock[] },
+  p: {
+    connections: readonly Connection[];
+    schematicBlocks: readonly SchematicBlock[];
+    /** With the page's size, flags stay on the paper. */
+    sheets?: readonly { id: Id; width: number; height: number }[];
+  },
   sheetId: Id,
   scale = 1,
 ): { connections: Connection[]; routes: Map<Id, Point[]>; flags: OffPageFlag[] } {
+  const sheet = p.sheets?.find((s) => s.id === sheetId);
+  const margin = 18; // the page border
+  const offPaper = (q: Rect) =>
+    !!sheet &&
+    (q.x < margin ||
+      q.y < margin ||
+      q.x + q.w > sheet.width - margin ||
+      q.y + q.h > sheet.height - margin);
   const byId = new Map(p.schematicBlocks.map((b) => [b.id, b]));
   const blocks = p.schematicBlocks.filter((b) => b.sheetId === sheetId);
   const connections = p.connections.filter((c) => connectionOnPage(c, byId, sheetId));
@@ -636,10 +649,22 @@ export function pageConnections(
     const blocked = (rs: Rect[]) =>
       rs.some((q) => boxes.some((b) => overlaps(q, b)) || taken.some((t) => overlaps(q, t)));
     let rects = place(g.right);
-    if (blocked(rects)) {
+    if (blocked(rects) || rects.some(offPaper)) {
       const other = place(!g.right);
-      if (!blocked(other)) rects = other;
+      // The other side when it's clear, or when this side runs off the paper and that one doesn't.
+      if (
+        (!blocked(other) && !other.some(offPaper)) ||
+        (rects.some(offPaper) && !other.some(offPaper))
+      )
+        rects = other;
     }
+    // Still off the paper (a box hard against the edge): pull the flags just inside.
+    if (sheet)
+      rects = rects.map((q) => ({
+        ...q,
+        x: Math.min(Math.max(q.x, margin), sheet.width - margin - q.w),
+        y: Math.min(Math.max(q.y, margin), sheet.height - margin - q.h),
+      }));
     g.list.forEach((f, i) => {
       flags.push({ ...f, rect: rects[i] });
       taken.push(rects[i]);

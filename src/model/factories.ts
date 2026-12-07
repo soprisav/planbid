@@ -168,6 +168,8 @@ export function createSchematicSheet(name: string): Sheet {
     width: SCHEMATIC_PAGE.width,
     height: SCHEMATIC_PAGE.height,
     scale: null,
+    // Boxes that read at the whole-page view on a laptop.
+    schematicScale: 1.5,
   };
 }
 

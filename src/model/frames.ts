@@ -81,12 +81,42 @@ export function framesOnPage(
   sheetId: Id,
   scale = 1,
 ): { frame: SchematicFrame; rect: Rect; members: SchematicBlock[] }[] {
-  return p.schematicFrames
-    .filter((f) => f.sheetId === sheetId)
+  // One frame per room or rack name on a page (an older project may hold two).
+  const seen = new Set<string>();
+  const out = p.schematicFrames
+    .filter((f) => {
+      const key = `${f.kind}:${f.name.trim().toLowerCase()}`;
+      if (f.sheetId !== sheetId || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
     .map((frame) => {
       const members = frameMembers(frame, p.schematicBlocks, p.devices);
       return { frame, rect: frameRect(frame, members, scale), members };
     });
+  // A room and a rack round the same boxes would start at the same corner, titles on top of
+  // each other: the bigger one steps out around the smaller, so both titles show.
+  const title = FRAME.title * scale;
+  const step = { side: (FRAME.pad / 2) * scale, top: title + 4 * scale };
+  const bySize = [...out].sort((a, b) => a.rect.w * a.rect.h - b.rect.w * b.rect.h);
+  for (let i = 0; i < bySize.length; i++) {
+    for (let guard = 0; guard < bySize.length; guard++) {
+      const r = bySize[i].rect;
+      const clash = bySize
+        .slice(0, i)
+        .some(
+          ({ rect: q }) => Math.abs(q.y - r.y) < title * 1.5 && q.x < r.x + r.w && r.x < q.x + q.w,
+        );
+      if (!clash) break;
+      bySize[i].rect = {
+        x: r.x - step.side,
+        y: r.y - step.top,
+        w: r.w + 2 * step.side,
+        h: r.h + step.top + step.side,
+      };
+    }
+  }
+  return out;
 }
 
 const contains = (r: Rect, p: Point, m = 0) =>

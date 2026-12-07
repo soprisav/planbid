@@ -290,6 +290,12 @@ the freehand pen, a one-finger or mouse drag draws (a second finger cancels the 
         ordering, loops broken); on a page each frame moves as one piece with its boxes tidied inside;
         also per frame and for selected boxes; one undo step (`placeBlocks`). If undo removes the page
         on screen, App falls back to the first sheet.
+  - [x] Polish pass: one Esc ends placing; paste onto the original (mouse still) steps a grid square
+        (or 12 pt) down-right per paste; Tidy up wraps into bands / splits tall columns to stay inside
+        the page; off-page flags stay on the paper; a room and a rack round the same boxes step apart
+        (`framesOnPage`), one frame per name (rename merges); deleting a page shows "Deleted … · Undo"
+        (`Notice`, `ui.showNotice`); new pages ask for a name, start at 150% and show a getting-started
+        card (`EmptyPageHint`); Counts on a schematic page lists only that page.
   - [ ] Later: suggest connections from plan cable runs (owner: wait on this)
 
 v2+: catalog/price list import, symbol→product mapping, labor rules → BOM, D-Tools-friendly

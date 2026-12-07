@@ -35,6 +35,8 @@ export function flowLayout(
   nodes: readonly Node[],
   edges: readonly [string, string][],
   gap: { x: number; y: number },
+  /** The room there is: a column taller than this is split, and columns wider wrap into bands. */
+  limit: { w: number; h: number } = { w: Infinity, h: Infinity },
 ): Map<string, Point> {
   const ids = new Set(nodes.map((n) => n.id));
   const out = new Map<string, string[]>();
@@ -114,24 +116,61 @@ export function flowLayout(
     }
   }
 
-  // Place: columns left to right, each stacked and centered on the tallest.
+  // A column too tall for the page splits into side-by-side columns, in order.
   const size = new Map(nodes.map((n) => [n.id, n]));
-  const heights = filled.map(
-    (c) => c.reduce((s, v) => s + size.get(v)!.h, 0) + (c.length - 1) * gap.y,
-  );
-  const tallest = Math.max(0, ...heights);
-  const at = new Map<string, Point>();
-  let x = 0;
-  filled.forEach((c, i) => {
-    const w = Math.max(...c.map((v) => size.get(v)!.w));
-    let y = (tallest - heights[i]) / 2;
+  const split: string[][] = [];
+  for (const c of filled) {
+    let part: string[] = [];
+    let h = 0;
     for (const v of c) {
-      const n = size.get(v)!;
-      at.set(v, { x: x + (w - n.w) / 2, y });
-      y += n.h + gap.y;
+      const vh = size.get(v)!.h;
+      if (part.length && h + gap.y + vh > limit.h) {
+        split.push(part);
+        part = [];
+        h = 0;
+      }
+      h += (part.length ? gap.y : 0) + vh;
+      part.push(v);
     }
-    x += w + gap.x;
-  });
+    if (part.length) split.push(part);
+  }
+
+  // Columns left to right; when they'd run past the page, the rest start a new band below.
+  const widthOf = (c: string[]) => Math.max(...c.map((v) => size.get(v)!.w));
+  const heightOf = (c: string[]) =>
+    c.reduce((s, v) => s + size.get(v)!.h, 0) + (c.length - 1) * gap.y;
+  const bands: string[][][] = [[]];
+  let used = 0;
+  for (const c of split) {
+    const band = bands[bands.length - 1];
+    const w = widthOf(c);
+    if (band.length && used + gap.x + w > limit.w) {
+      bands.push([c]);
+      used = w;
+    } else {
+      used += (band.length ? gap.x : 0) + w;
+      band.push(c);
+    }
+  }
+
+  // Each band's columns are stacked and centered on its tallest.
+  const at = new Map<string, Point>();
+  let top = 0;
+  for (const band of bands) {
+    const tallest = Math.max(0, ...band.map(heightOf));
+    let x = 0;
+    for (const c of band) {
+      const w = widthOf(c);
+      let y = top + (tallest - heightOf(c)) / 2;
+      for (const v of c) {
+        const n = size.get(v)!;
+        at.set(v, { x: x + (w - n.w) / 2, y });
+        y += n.h + gap.y;
+      }
+      x += w + gap.x;
+    }
+    top += tallest + gap.y * 2;
+  }
   return at;
 }
 
@@ -152,6 +191,8 @@ export function tidyBoxes(
   blockIds: readonly Id[],
   scale = 1,
   keepFrames = false,
+  /** Where boxes may go (the page inside its border); the layout stays inside when it can. */
+  area?: Rect,
 ): Map<Id, Point> {
   const want = new Set(blockIds);
   const boxes = p.schematicBlocks.filter((b) => b.sheetId === sheetId && want.has(b.id));
@@ -194,6 +235,7 @@ export function tidyBoxes(
         (b) => b,
       ),
       gap,
+      area ? { w: area.w - 4 * TIDY.rowGap * scale, h: area.h / 2 } : undefined,
     );
     const centers = new Map(
       g.members.map((b) => {
@@ -214,7 +256,6 @@ export function tidyBoxes(
     }),
     ...boxes.filter((b) => unitOf.get(b.id) === b.id).map(boxNode),
   ];
-  // A little extra between frames and boxes: the "Also on…" note hangs under a box.
   const layout = flowLayout(
     units,
     edgesWithin(
@@ -222,12 +263,20 @@ export function tidyBoxes(
       (b) => unitOf.get(b)!,
     ),
     gap,
+    area ? { w: area.w, h: area.h } : undefined,
   );
 
-  // Start where the boxes start now.
+  // Start where the boxes start now, moved back in if the layout would run off the page.
   const now = [...rectOf.values()];
-  const x0 = Math.min(...now.map((r) => r.x));
-  const y0 = Math.min(...now.map((r) => r.y));
+  let x0 = Math.min(...now.map((r) => r.x));
+  let y0 = Math.min(...now.map((r) => r.y));
+  if (area) {
+    const placed = units.map((u) => ({ ...u, ...layout.get(u.id)! }));
+    const w = Math.max(...placed.map((u) => u.x + u.w));
+    const h = Math.max(...placed.map((u) => u.y + u.h));
+    x0 = Math.max(area.x, Math.min(x0, area.x + area.w - w));
+    y0 = Math.max(area.y, Math.min(y0, area.y + area.h - h));
+  }
   const result = new Map<Id, Point>();
   for (const b of boxes) {
     const u = unitOf.get(b.id)!;

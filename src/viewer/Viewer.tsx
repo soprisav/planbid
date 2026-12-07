@@ -931,6 +931,7 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
       {
         connections: proj.connections.map((x) => (x.id === c.id ? { ...x, offset: 0 } : x)),
         schematicBlocks: proj.schematicBlocks,
+        sheets: proj.sheets,
       },
       sheet.id,
       pageScale(sheet.id),

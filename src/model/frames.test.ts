@@ -181,3 +181,25 @@ describe('v16 → v17', () => {
     expect(again.cableTypes.filter((t) => t.name === 'Power')).toHaveLength(1);
   });
 });
+
+describe('frames sharing boxes', () => {
+  const devices = [
+    { ...dev('a', 'Den'), rack: 'R1' },
+    { ...dev('b', 'Kitchen'), rack: 'R1' },
+  ];
+  const blocks = [block('A', 'a', 100, 100), block('B', 'b', 400, 100)];
+  it('a rack round a room steps out so both titles show', () => {
+    const frames = [frame('r', 'rack', 'R1'), frame('d', 'room', 'Den')];
+    const [rack, room] = framesOnPage(
+      { schematicFrames: frames, schematicBlocks: blocks, devices },
+      'S',
+    );
+    expect(rack.rect.y).toBeLessThan(room.rect.y - FRAME.title);
+  });
+  it('draws one frame per name', () => {
+    const frames = [frame('f1', 'room', 'Den'), frame('f2', 'room', 'den')];
+    expect(
+      framesOnPage({ schematicFrames: frames, schematicBlocks: blocks, devices }, 'S'),
+    ).toHaveLength(1);
+  });
+});

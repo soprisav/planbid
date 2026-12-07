@@ -115,3 +115,45 @@ describe('tidyBoxes', () => {
     expect(c.get('tv')!.x).toBeGreaterThan(c.get('avr')!.x + 100);
   });
 });
+
+describe('tidy fits the page', () => {
+  const area = { x: 36, y: 36, w: 1152, h: 588 };
+  const many = (n: number) => Array.from({ length: n }, (_, i) => box(`b${i}`, 100, 100 + i * 10));
+  const devs = (bs: SchematicBlock[]) => bs.map((b) => dev(b.deviceId));
+  const inside = (c: Map<string, { x: number; y: number }>) =>
+    [...c].every(([id, at]) => {
+      const r = blockRect({ ...box(id, 0, 0), position: at });
+      return (
+        r.x >= area.x - 0.5 &&
+        r.x + r.w <= area.x + area.w + 0.5 &&
+        r.y >= area.y - 0.5 &&
+        r.y + r.h <= area.y + area.h + 0.5
+      );
+    });
+  it('wraps a long chain into bands', () => {
+    const bs = many(12);
+    const lines = bs.slice(1).map((b, i) => line(bs[i].id, b.id));
+    const c = tidyBoxes(
+      { schematicBlocks: bs, connections: lines, devices: devs(bs), schematicFrames: [] },
+      'p',
+      bs.map((b) => b.id),
+      1,
+      false,
+      area,
+    );
+    expect(inside(c)).toBe(true);
+  });
+  it('splits a tall column', () => {
+    const bs = many(20);
+    const lines = bs.slice(1).map((b) => line(bs[0].id, b.id));
+    const c = tidyBoxes(
+      { schematicBlocks: bs, connections: lines, devices: devs(bs), schematicFrames: [] },
+      'p',
+      bs.map((b) => b.id),
+      1,
+      false,
+      area,
+    );
+    expect(inside(c)).toBe(true);
+  });
+});

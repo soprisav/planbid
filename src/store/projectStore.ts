@@ -539,9 +539,18 @@ export const useProjectStore = create<ProjectState>((set, get) => {
         return {
           ...p,
           devices: p.devices.map((d) => (had(d[f.kind]) ? { ...d, [f.kind]: to } : d)),
-          schematicFrames: p.schematicFrames.map((x) =>
-            x.kind === f.kind && had(x.name) ? { ...x, name: to } : x,
-          ),
+          // Renamed onto a frame that already has that name on its page: they merge into one.
+          schematicFrames: (() => {
+            const seen = new Set<string>();
+            return p.schematicFrames
+              .map((x) => (x.kind === f.kind && had(x.name) ? { ...x, name: to } : x))
+              .filter((x) => {
+                const key = `${x.sheetId}:${x.kind}:${x.name.trim().toLowerCase()}`;
+                if (seen.has(key)) return false;
+                seen.add(key);
+                return true;
+              });
+          })(),
         };
       }),
 

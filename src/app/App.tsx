@@ -1,3 +1,5 @@
+import { EmptyPageHint } from '../panels/EmptyPageHint';
+import { Notice } from '../panels/Notice';
 import { useCallback, useEffect, useState } from 'react';
 import { CalibrateDialog } from '../panels/CalibrateDialog';
 import { SheetNavigator } from '../panels/SheetNavigator';
@@ -133,7 +135,11 @@ export function App() {
         >
           <ToolRail />
           {!sheetsCollapsed && <SheetNavigator />}
-          <div className="viewer-wrap">{sheet && <Viewer key={sheet.id} sheet={sheet} />}</div>
+          <div className="viewer-wrap">
+            {sheet && <Viewer key={sheet.id} sheet={sheet} />}
+            <Notice />
+            <EmptyPageHint />
+          </div>
           <SidePanel />
         </main>
       ) : (
@@ -272,6 +278,8 @@ function useKeyboardShortcuts() {
           if (ui.placingBatch) ui.setPlacingBatch(null);
           else if (ui.connectFromId) ui.setConnectFrom(null);
           else if (ui.draft.length) ui.setDraft([]);
+          // Placing devices or gear: one Esc ends it (the box just placed stays selected).
+          else if (ui.tool === 'symbol') ui.setTool('select');
           else if (ui.selectedIds.length) ui.select(null);
           else ui.setTool('select');
           break;

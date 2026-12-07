@@ -1001,7 +1001,7 @@ export function connectionsOps(
     schematicBlocks: readonly SchematicBlock[];
     cableTypes: readonly CableType[];
     devices: readonly Device[];
-    sheets: readonly Pick<Sheet, 'id' | 'name'>[];
+    sheets: readonly Pick<Sheet, 'id' | 'name' | 'width' | 'height'>[];
   },
   sheetId: string,
   measure: MeasureText,

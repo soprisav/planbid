@@ -104,6 +104,9 @@ interface UiState {
   /** Connect tool: the box a new connection starts from, once clicked. */
   connectFromId: Id | null;
   setConnectFrom: (id: Id | null) => void;
+  /** A short message over the drawing ("Deleted Schematic 2"), with Undo when it can be undone. */
+  notice: { text: string; undo: boolean; at: number } | null;
+  showNotice: (text: string | null, undo?: boolean) => void;
   /** Room/system applied to newly placed devices (blank = none / the symbol's default). */
   stickyRoom: string;
   stickySystem: string;
@@ -220,6 +223,7 @@ const initial = {
   activeSymbolId: null as string | null,
   placingDeviceId: null as Id | null,
   connectFromId: null as Id | null,
+  notice: null as { text: string; undo: boolean; at: number } | null,
   placingBatch: null as { deviceIds: Id[]; target: FrameTarget } | null,
   stickyRoom: '',
   stickySystem: '',
@@ -279,6 +283,7 @@ export const useUiStore = create<UiState>((set) => ({
         : { placingBatch },
     ),
   setConnectFrom: (connectFromId) => set({ connectFromId }),
+  showNotice: (text, undo = false) => set({ notice: text ? { text, undo, at: Date.now() } : null }),
   setDraft: (draft) => set({ draft }),
   setCursor: (cursor) => set({ cursor }),
   select: (id) => set(selectionOf(id ? [id] : NONE)),

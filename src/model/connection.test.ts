@@ -481,3 +481,30 @@ describe('lines that continue on another page', () => {
     expect(pickFlag(flags, { x: r.x - 5, y: r.y })).toBeNull();
   });
 });
+
+describe('off-page flags stay on the paper', () => {
+  it('goes to the other side of a box at the right edge', () => {
+    const blocks: SchematicBlock[] = [
+      { id: 'A', sheetId: 'p1', deviceId: 'a', position: { x: 1224 - 90, y: 300 } },
+      { id: 'B', sheetId: 'p2', deviceId: 'b', position: { x: 300, y: 300 } },
+    ];
+    const c: Connection = {
+      id: 'x',
+      sheetId: 'p1',
+      fromBlockId: 'A',
+      toBlockId: 'B',
+      cableTypeId: 't',
+      label: 'x',
+      notes: '',
+    };
+    const { flags } = pageConnections(
+      {
+        connections: [c],
+        schematicBlocks: blocks,
+        sheets: [{ id: 'p1', width: 1224, height: 792 }],
+      },
+      'p1',
+    );
+    expect(flags[0].rect.x + flags[0].rect.w).toBeLessThanOrEqual(1224 - 18);
+  });
+});

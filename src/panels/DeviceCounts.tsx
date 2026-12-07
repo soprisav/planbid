@@ -1,5 +1,5 @@
 import { sharedAttrs } from '../model/report';
-import { devicesShownOn } from '../model/schematic';
+import { devicesShownOn, isSchematic } from '../model/schematic';
 import type { DeviceAttrs } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { useActiveSheet } from '../store/selectors';
@@ -27,11 +27,15 @@ export function DeviceCounts() {
     r.attrs.push(d.attrs);
     rows.set(d.symbolId, r);
   }
-  const sorted = [...rows.entries()].sort(
-    (a, b) =>
-      (getSymbol(a[0])?.trade ?? '').localeCompare(getSymbol(b[0])?.trade ?? '') ||
-      (getSymbol(a[0])?.name ?? a[0]).localeCompare(getSymbol(b[0])?.name ?? b[0]),
-  );
+  // A schematic page lists only what's on it (plan totals live on the plan sheets).
+  const schematic = isSchematic(sheet);
+  const sorted = [...rows.entries()]
+    .filter(([, r]) => !schematic || r.sheet > 0)
+    .sort(
+      (a, b) =>
+        (getSymbol(a[0])?.trade ?? '').localeCompare(getSymbol(b[0])?.trade ?? '') ||
+        (getSymbol(a[0])?.name ?? a[0]).localeCompare(getSymbol(b[0])?.name ?? b[0]),
+    );
 
   return (
     <section className="panel">
@@ -40,8 +44,8 @@ export function DeviceCounts() {
         <thead>
           <tr>
             <th scope="col">Device</th>
-            <th scope="col" title="On this sheet">
-              Sheet
+            <th scope="col" title={schematic ? 'On this page' : 'On this sheet'}>
+              {schematic ? 'Page' : 'Sheet'}
             </th>
             <th scope="col" title="In the whole project">
               Total
@@ -54,14 +58,21 @@ export function DeviceCounts() {
             return (
               <tr key={id}>
                 <td>
-                  <button
-                    className="count-name"
-                    onClick={() => sym && pickSymbol(sym.id)}
-                    title="Place more of these"
-                  >
-                    {sym && <SymbolIcon symbol={sym} size={18} attrs={sharedAttrs(r.attrs)} />}
-                    {sym?.name ?? id}
-                  </button>
+                  {schematic ? (
+                    <span className="count-name">
+                      {sym && <SymbolIcon symbol={sym} size={18} attrs={sharedAttrs(r.attrs)} />}
+                      {sym?.name ?? id}
+                    </span>
+                  ) : (
+                    <button
+                      className="count-name"
+                      onClick={() => sym && pickSymbol(sym.id)}
+                      title="Place more of these"
+                    >
+                      {sym && <SymbolIcon symbol={sym} size={18} attrs={sharedAttrs(r.attrs)} />}
+                      {sym?.name ?? id}
+                    </button>
+                  )}
                 </td>
                 <td className={r.sheet ? '' : 'zero'}>{r.sheet}</td>
                 <td>{r.project}</td>
@@ -70,6 +81,7 @@ export function DeviceCounts() {
           })}
         </tbody>
       </table>
+      {schematic && sorted.length === 0 && <p className="panel-note">Nothing on this page yet.</p>}
     </section>
   );
 }

@@ -151,23 +151,48 @@ function SchematicList({ schematics }: { schematics: Sheet[] }) {
   const addSheet = useProjectStore((s) => s.addSchematicSheet);
   const removeSheet = useProjectStore((s) => s.removeSchematicSheet);
 
+  const [justAdded, setJustAdded] = useState<string | null>(null);
   const add = () => {
     const sheet = addSheet();
     if (!sheet) return;
+    setJustAdded(sheet.id);
+    // Only its first showing opens for naming (not again if the list is folded and reopened).
+    setTimeout(() => setJustAdded(null), 500);
     const ui = useUiStore.getState();
     ui.setActiveSheet(sheet.id);
-    // Straight to the toolbox and device list.
+    // Straight to the toolbox and device list, with nothing picked yet (a click on the new
+    // page shouldn't drop whatever gear was picked last).
     ui.setTool('symbol');
+    useUiStore.setState({ activeSymbolId: null, placingDeviceId: null });
   };
 
   const remove = (sheet: Sheet) => {
+    // Lines with both ends on this page go with it; count the ones that reached other pages.
+    const p = useProjectStore.getState().project;
+    const pageLines = p
+      ? p.connections.filter((c) =>
+          [c.fromBlockId, c.toBlockId].every(
+            (id) => p.schematicBlocks.find((b) => b.id === id)?.sheetId === sheet.id,
+          ),
+        ).length
+      : 0;
     // Leave the page first, for the one before it (or the first plan sheet).
     if (activeId === sheet.id) {
       const all = useProjectStore.getState().project?.sheets ?? [];
       const i = all.findIndex((s) => s.id === sheet.id);
       setActive((all[i - 1] ?? all[i + 1])?.id ?? null);
     }
+    const before = useProjectStore.getState().project?.connections.length ?? 0;
     removeSheet(sheet.id);
+    const lost = before - (useProjectStore.getState().project?.connections.length ?? 0);
+    const crossing = lost - pageLines;
+    useUiStore
+      .getState()
+      .showNotice(
+        `Deleted ${sheet.name}` +
+          (crossing > 0 ? `, and ${crossing} line${crossing === 1 ? '' : 's'} to other pages` : ''),
+        true,
+      );
   };
 
   return (
@@ -186,7 +211,7 @@ function SchematicList({ schematics }: { schematics: Sheet[] }) {
                 aria-current={sheet.id === activeId}
               >
                 <SchematicThumb sheet={sheet} />
-                <SheetLabel sheet={sheet} />
+                <SheetLabel sheet={sheet} nameNow={sheet.id === justAdded} />
               </button>
               <button
                 className="icon-button schematic-delete"
@@ -261,9 +286,10 @@ function SchematicThumb({ sheet }: { sheet: Sheet }) {
 }
 
 /** Number and title; double-click the name to rename the sheet. */
-function SheetLabel({ sheet }: { sheet: Sheet }) {
+function SheetLabel({ sheet, nameNow = false }: { sheet: Sheet; nameNow?: boolean }) {
   const rename = useProjectStore((s) => s.renameSheet);
-  const [editing, setEditing] = useState<string | null>(null);
+  // A page just made opens with its name ready to type over.
+  const [editing, setEditing] = useState<string | null>(nameNow ? sheet.name : null);
   if (editing !== null) {
     const commit = () => {
       rename(sheet.id, editing);
@@ -274,6 +300,8 @@ function SheetLabel({ sheet }: { sheet: Sheet }) {
         className="sheet-name-input"
         aria-label="Sheet name"
         autoFocus
+        onFocus={(e) => e.target.select()}
+        placeholder="e.g. Video, Audio, Network"
         value={editing}
         onClick={(e) => e.stopPropagation()}
         onChange={(e) => setEditing(e.target.value)}

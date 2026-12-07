@@ -227,9 +227,9 @@ export const ConnectionShapes = memo(function ConnectionShapes({
   const routes = useMemo(
     () =>
       selected.length
-        ? pageConnections({ connections, schematicBlocks: blocks }, sheetId, scale).routes
+        ? pageConnections({ connections, schematicBlocks: blocks, sheets }, sheetId, scale).routes
         : null,
-    [selected.length, connections, blocks, sheetId, scale],
+    [selected.length, connections, blocks, sheets, sheetId, scale],
   );
   return (
     <>

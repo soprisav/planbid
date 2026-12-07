@@ -170,7 +170,33 @@ export function pasteClipboard(): boolean {
   if (!clipboard || !center || !sheetId) return false;
   const at = hover?.sheetId === sheetId ? hover.point : viewCenter(sheetId);
   if (!at) return false;
-  return placeCopies(clipboard, { x: at.x - center.x, y: at.y - center.y });
+  // Pasting where the copy would sit on top of what was copied (or of the last
+  // paste), with the mouse still: step each copy a little down and right instead.
+  const step = activeGridStep() ?? 12 * pageScale(sheetId);
+  const near = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y) < step * 2;
+  const fromHere = itemIds(clipboard).length > 0 && clipboardSheet(clipboard) === sheetId;
+  let n = 0;
+  if (lastPaste && lastPaste.sheetId === sheetId && near(lastPaste.at, at)) n = lastPaste.n + 1;
+  else if (fromHere && near(at, center)) n = 1;
+  lastPaste = { sheetId, at, n };
+  const offset = n ? { x: n * step, y: n * step } : { x: at.x - center.x, y: at.y - center.y };
+  return placeCopies(clipboard, offset);
+}
+
+/** The last paste, so pasting again without moving the mouse steps along. */
+let lastPaste: { sheetId: Id; at: Point; n: number } | null = null;
+
+/** The sheet the copied items came from (the first one's). */
+function clipboardSheet(items: Items): Id | null {
+  const all = [
+    ...items.devices,
+    ...items.blocks,
+    ...items.markups,
+    ...items.cableRuns,
+    ...items.measurements,
+    ...items.frames,
+  ];
+  return all[0]?.sheetId ?? null;
 }
 
 /** The sheet point in the middle of the viewer. */

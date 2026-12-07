@@ -1866,11 +1866,19 @@ a.icon-tool {
 }
 
 .rail-current {
-  max-width: 100%;
+  /* Uses the button's side padding too, so a word like "Schematic" fits whole. */
+  max-width: calc(100% + 4px);
+  margin: 0 -2px;
+  letter-spacing: -0.1px;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 10px;
+  /* Up to two lines, so "Schematic 1" or "Video riser" shows whole instead of "Schem…". */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: break-word;
+  text-align: center;
+  line-height: 1.15;
+  font-size: 9px;
   font-weight: 700;
   color: var(--accent-text);
 }
@@ -2378,4 +2386,111 @@ input[type='checkbox'] {
 .tidy-button {
   align-self: flex-start;
   margin-top: 8px;
+}
+
+/* A short message at the top of the drawing ("Deleted Schematic 2 · Undo"). Inverse colors, so it
+   stands apart from the panels in light and dark. */
+.notice {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 32px);
+  padding: 7px 8px 7px 14px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--panel);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+  font-size: 13px;
+  white-space: nowrap;
+  animation: notice-in 160ms ease-out;
+}
+.notice span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.notice button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.notice-undo {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-weight: 600;
+  color: #ffb27a;
+}
+[data-theme='dark'] .notice-undo {
+  color: var(--accent);
+}
+.notice-undo:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+.notice-close {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  opacity: 0.7;
+}
+.notice-close:hover {
+  opacity: 1;
+  background: rgb(255 255 255 / 0.12);
+}
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+}
+[data-theme='dark'] .notice-undo:hover,
+[data-theme='dark'] .notice-close:hover {
+  background: rgb(0 0 0 / 0.1);
+}
+
+/* Over an empty schematic page: the first steps. Lets clicks through except on its button. */
+.empty-page-hint {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  width: min(420px, calc(100% - 48px));
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 10px 32px rgb(0 0 0 / 0.12);
+  font-size: 13px;
+  line-height: 1.45;
+  pointer-events: none;
+}
+.empty-page-hint button {
+  pointer-events: auto;
+  margin-top: 4px;
+}
+.empty-page-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.empty-page-hint ol {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  color: var(--muted);
+}
+.empty-page-hint li + li {
+  margin-top: 6px;
+}
+
+span.count-name {
+  display: inline-flex;
+  align-items: center;
 }

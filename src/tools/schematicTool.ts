@@ -4,6 +4,7 @@
  * drops from the side panel both end up here.
  */
 
+import { FRAME_INSET, titleBoxRect } from '../export/drawList';
 import { tidyBoxes } from '../model/tidy';
 import type { Point } from '../core/geometry';
 import { createDevice, newId } from '../model/factories';
@@ -169,7 +170,11 @@ export function handleConnectClick(p: Point, tolerance: number): Id | null {
 export function connectionsOn(sheetId: Id): ReturnType<typeof pageConnections> {
   const p = useProjectStore.getState().project;
   return pageConnections(
-    { connections: p?.connections ?? [], schematicBlocks: p?.schematicBlocks ?? [] },
+    {
+      connections: p?.connections ?? [],
+      schematicBlocks: p?.schematicBlocks ?? [],
+      sheets: p?.sheets,
+    },
     sheetId,
     pageScale(sheetId),
   );
@@ -333,7 +338,13 @@ export function tidyUp(
     ids = f ? frameMembers(f, onPage, p.devices).map((b) => b.id) : [];
     keepFrames = false;
   } else ids = [...scope.blockIds];
-  const centers = tidyBoxes(p, sheetId, ids, pageScale(sheetId), keepFrames);
+  const sheet = p.sheets.find((x) => x.id === sheetId);
+  // Inside the page border, clear of the title box and cable key in the bottom-right.
+  const m = FRAME_INSET + 18;
+  const area = sheet
+    ? { x: m, y: m, w: sheet.width - 2 * m, h: titleBoxRect(sheet).y - 110 - m }
+    : undefined;
+  const centers = tidyBoxes(p, sheetId, ids, pageScale(sheetId), keepFrames, area);
   for (const [id, c] of centers) centers.set(id, snapDevicePoint(c));
   store.placeBlocks(centers);
 }
