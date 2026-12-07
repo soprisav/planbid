@@ -1,5 +1,6 @@
 /** The keyboard shortcut cheat sheet: press ? or the ? button in the toolbar. */
 
+import { CloseIcon } from './Icons';
 import { useEffect } from 'react';
 import { keyLabel, SHORTCUTS } from '../app/shortcuts';
 import { useUiStore } from '../store/uiStore';
@@ -34,8 +35,13 @@ export function ShortcutsDialog() {
       <div className="shortcuts" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
         <header className="takeoff-header">
           <h2>Keyboard shortcuts</h2>
-          <button onClick={() => setOpen(false)} title="Close (Esc)">
-            Close
+          <button
+            className="icon-tool dialog-close"
+            onClick={() => setOpen(false)}
+            aria-label="Close"
+            title="Close (Esc)"
+          >
+            <CloseIcon size={16} />
           </button>
         </header>
         <div className="shortcuts-grid">

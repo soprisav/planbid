@@ -198,7 +198,8 @@ button.active,
 }
 
 .project-name {
-  color: var(--muted);
+  color: var(--text);
+  font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1262,8 +1263,8 @@ button.danger {
 .takeoff {
   width: min(1100px, 100%);
   height: min(800px, 100%);
-  display: grid;
-  grid-template-rows: auto auto auto 1fr;
+  display: flex;
+  flex-direction: column;
   gap: 12px;
   padding: 16px 20px;
   background: var(--panel);
@@ -1295,10 +1296,11 @@ button.danger {
 }
 
 .takeoff-tabs {
-  justify-self: start;
+  align-self: flex-start;
 }
 
 .takeoff-body {
+  flex: 1 1 auto;
   display: grid;
   align-content: start;
   gap: 10px;
@@ -1908,6 +1910,16 @@ a.icon-tool {
   flex: 0 1 auto;
   min-height: 0;
   overflow-y: auto;
+  /* A soft shadow at whichever edge has more to scroll to (the covers scroll with the
+     content and hide the shadows once you reach that end). */
+  background:
+    linear-gradient(var(--panel) 30%, transparent) top / 100% 24px no-repeat local,
+    linear-gradient(transparent, var(--panel) 70%) bottom / 100% 24px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, rgb(0 0 0 / 0.16), transparent) top / 100% 8px no-repeat
+      scroll,
+    radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 0.16), transparent) bottom / 100% 8px
+      no-repeat scroll,
+    var(--panel);
 }
 
 .side-tabs {
@@ -2014,12 +2026,13 @@ a.icon-tool {
 }
 
 .style-control .swatches {
-  gap: 4px;
+  gap: 3px;
 }
 
+/* Sized so the nine fill choices fit on one line, like the colors above them. */
 .style-control .swatch {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
 }
 
 /* "None": white with a red slash (beats the orange `button.active`) */
@@ -2493,4 +2506,9 @@ input[type='checkbox'] {
 span.count-name {
   display: inline-flex;
   align-items: center;
+}
+
+/* Close (×) in a dialog's header, lined up with the title. */
+.dialog-close {
+  margin-right: -6px;
 }

@@ -3,6 +3,7 @@
  * the whole project or a filtered part of it, each downloadable as CSV.
  */
 
+import { CloseIcon } from './Icons';
 import { useEffect, useState } from 'react';
 import { downloadText, safeFileName } from '../app/download';
 import { toCsv, type Cell } from '../core/csv';
@@ -236,10 +237,39 @@ export function TakeoffView() {
       <div className="takeoff" role="dialog" aria-modal="true" aria-label="Publish">
         <header className="takeoff-header">
           <h2>Publish · {project.name}</h2>
-          <button onClick={() => setOpen(false)} aria-label="Close" title="Close (Esc)">
-            Close
+          <button
+            className="icon-tool dialog-close"
+            onClick={() => setOpen(false)}
+            aria-label="Close"
+            title="Close (Esc)"
+          >
+            <CloseIcon size={16} />
           </button>
         </header>
+        <div className="segmented takeoff-tabs" role="tablist">
+          {(
+            [
+              ['pdf', 'PDF'],
+              ['devices', `Devices (${devices.reduce((n, d) => n + d.quantity, 0)})`],
+              ['cables', `Cables (${runs.length})`],
+              // Only once a schematic has lines.
+              ...(project.connections.length
+                ? [['connections', `Connections (${connections.length})`] as const]
+                : []),
+              ['legend', 'Legend'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              role="tab"
+              aria-selected={tab === id}
+              className={tab === id ? 'active' : ''}
+              onClick={() => setTab(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         {/* The PDF has its own sheet choice; room/system filters don't apply to drawings. */}
         {tab !== 'pdf' && (
           <div className="takeoff-filters">
@@ -300,30 +330,6 @@ export function TakeoffView() {
             )}
           </div>
         )}
-        <div className="segmented takeoff-tabs" role="tablist">
-          {(
-            [
-              ['pdf', 'PDF'],
-              ['devices', `Devices (${devices.reduce((n, d) => n + d.quantity, 0)})`],
-              ['cables', `Cables (${runs.length})`],
-              // Only once a schematic has lines.
-              ...(project.connections.length
-                ? [['connections', `Connections (${connections.length})`] as const]
-                : []),
-              ['legend', 'Legend'],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              role="tab"
-              aria-selected={tab === id}
-              className={tab === id ? 'active' : ''}
-              onClick={() => setTab(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
         <div className="takeoff-body">{body}</div>
       </div>
     </div>

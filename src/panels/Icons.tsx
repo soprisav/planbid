@@ -45,3 +45,14 @@ export function MinusIcon({ size = 16 }: { size?: number }) {
     </Icon>
   );
 }
+
+/** A question mark in a circle, for help. */
+export function HelpIcon({ size = 16 }: { size?: number }) {
+  return (
+    <Icon size={size}>
+      <circle cx="8" cy="8" r="6.25" />
+      <path d="M6.2 6.3a1.9 1.9 0 0 1 3.65.55c0 1.2-1.85 1.5-1.85 2.65" />
+      <circle cx="8" cy="11.6" r="0.35" fill="currentColor" />
+    </Icon>
+  );
+}

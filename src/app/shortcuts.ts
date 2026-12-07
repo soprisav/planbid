@@ -20,7 +20,7 @@ export const SHORTCUTS: ShortcutGroup[] = [
     items: [
       { keys: [['V']], does: 'Select' },
       { keys: [['S']], does: 'Symbols (the last one you used)' },
-      { keys: [['W']], does: 'Cable run' },
+      { keys: [['W']], does: 'Cable run (Connect on schematic pages)' },
       { keys: [['M']], does: 'Markup' },
       { keys: [['K']], does: 'Cloud' },
       { keys: [['T']], does: 'Text' },
@@ -38,7 +38,7 @@ export const SHORTCUTS: ShortcutGroup[] = [
       { keys: [['Enter']], does: 'Finish a cable run, polyline or area' },
       { keys: [['Backspace']], does: 'Remove the last point while drawing' },
       { keys: [['Shift']], does: 'Hold: straight lines (0/45/90°), square boxes' },
-      { keys: [['Esc']], does: 'Cancel drawing, then clear the selection' },
+      { keys: [['Esc']], does: 'Cancel what you’re drawing or placing, then clear the selection' },
     ],
   },
   {

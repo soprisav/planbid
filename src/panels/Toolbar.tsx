@@ -1,3 +1,4 @@
+import { HelpIcon } from './Icons';
 import { useRef, useState } from 'react';
 import { feedbackHref } from '../app/feedback';
 import { closeProject, exportProject } from '../app/projects';
@@ -78,7 +79,7 @@ export function Toolbar({ onOpen }: { onOpen: (file: File) => void }) {
             title="Keyboard shortcuts (?)"
             aria-label="Keyboard shortcuts"
           >
-            ?
+            <HelpIcon />
           </button>
         )}
         <a
