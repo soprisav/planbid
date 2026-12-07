@@ -310,7 +310,7 @@ function RunPanel({ run }: { run: CableRun }) {
           </tbody>
         </table>
       ) : (
-        <p className="panel-note error-text">Set this sheet's scale to get footage.</p>
+        <p className="panel-note warn">Set this sheet's scale to get footage.</p>
       )}
       <Field label="Notes" multiline value={run.notes} onCommit={(v) => set({ notes: v })} />
       <div className="device-actions">
@@ -578,7 +578,7 @@ export function CableTotals() {
         </tbody>
       </table>
       {unscaled > 0 && (
-        <p className="panel-note error-text">
+        <p className="panel-note warn">
           {unscaled} run{unscaled > 1 ? 's are' : ' is'} on sheets without a scale and not counted.
         </p>
       )}

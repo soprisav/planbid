@@ -22,6 +22,8 @@
   /* "Set the scale" banner. */
   --warn-bg: #fff8e6;
   --warn-border: #f0c36d;
+  /* "Do this next" text (no scale yet): amber, so it doesn't read as an error. */
+  --warn-text: #9a5b00;
   /* Floating controls over the drawing (zoom, draft actions) and page overlays. */
   --float: rgb(255 255 255 / 0.95);
   --overlay: rgb(244 245 247 / 0.8);
@@ -63,6 +65,7 @@
   --danger-soft: #3b2023;
   --warn-bg: #3a3120;
   --warn-border: #8a6d2b;
+  --warn-text: #e3b341;
   --float: rgb(34 39 46 / 0.95);
   --overlay: rgb(27 31 36 / 0.8);
   --drop: rgb(28 50 77 / 0.9);
@@ -428,7 +431,8 @@ button.active,
 }
 
 .scale-missing {
-  color: var(--danger);
+  color: var(--warn-text);
+  font-weight: 500;
 }
 
 .scale-actions {
@@ -1731,7 +1735,7 @@ kbd {
 }
 
 .panel-note.warn {
-  color: var(--danger);
+  color: var(--warn-text);
 }
 
 /* Feedback link: start-screen toolbar (in a project it's an icon next to ?) */

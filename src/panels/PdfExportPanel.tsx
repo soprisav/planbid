@@ -179,7 +179,7 @@ export function PdfExportPanel({ project }: { project: Project }) {
         <p className="panel-note">No devices or cable runs on these sheets, so no legend page.</p>
       )}
       {unscaled.length > 0 && (
-        <p className="panel-note error-text">
+        <p className="panel-note warn">
           {unscaled.map((s) => s.name).join(', ')} {unscaled.length === 1 ? 'has' : 'have'} no
           scale, so cable labels there show no footage. Set the scale first.
         </p>

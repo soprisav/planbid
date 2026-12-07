@@ -267,13 +267,19 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
   const getView = useCallback(() => useUiStore.getState().views[sheet.id], [sheet.id]);
   const setView = useCallback((v: View) => useUiStore.getState().setView(sheet.id, v), [sheet.id]);
 
-  // Fit the sheet when first shown, and whenever "Fit" is requested.
+  // Fit the sheet when first shown, and whenever "Fit" is requested. While the view is
+  // still that fit (no zoom or pan since), it fits again when the drawing area changes
+  // size (a panel folds, the window resizes), so the sheet stays snug.
   const lastFit = useRef(fitRequest);
+  const fitted = useRef<View | null>(null);
   useEffect(() => {
     if (size.width === 0) return;
-    if (!getView() || lastFit.current !== fitRequest) {
+    const now = getView();
+    if (!now || lastFit.current !== fitRequest || (fitted.current && now === fitted.current)) {
       lastFit.current = fitRequest;
-      setView(fitView(sheet, size));
+      const v = fitView(sheet, size, 16);
+      fitted.current = v;
+      setView(v);
     }
   }, [sheet, size, fitRequest, getView, setView]);
 
