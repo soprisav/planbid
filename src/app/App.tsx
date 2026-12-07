@@ -24,7 +24,6 @@ import { Viewer } from '../viewer/Viewer';
 import { panActiveBy, zoomActiveBy } from '../viewer/viewActions';
 import { ProjectFormatError } from '../model/migrations';
 import type { MarkupKind } from '../model/types';
-import { BackupReminder } from '../panels/BackupReminder';
 import { StartScreen } from '../panels/StartScreen';
 import { ShortcutsDialog } from '../panels/ShortcutsDialog';
 import { TakeoffView } from '../panels/TakeoffView';
@@ -145,7 +144,6 @@ export function App() {
       ) : (
         <StartScreen onOpenFile={open} onOpenSaved={openSaved} onOpenSample={trySample} />
       )}
-      {hasProject && <BackupReminder />}
       {loading && <div className="loading-overlay">{loading}</div>}
       <CalibrateDialog />
       <TakeoffView />

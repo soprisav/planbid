@@ -1,3 +1,4 @@
+import { BackupReminder } from './BackupReminder';
 import { HelpIcon } from './Icons';
 import { useRef, useState } from 'react';
 import { feedbackHref } from '../app/feedback';
@@ -32,6 +33,7 @@ export function Toolbar({ onOpen }: { onOpen: (file: File) => void }) {
         <>
           <ProjectName name={projectName} />
           <SaveIndicator />
+          <BackupReminder />
         </>
       )}
       <div className="toolbar-group" role="group" aria-label="File">

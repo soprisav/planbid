@@ -1466,7 +1466,8 @@ button.danger {
   .project-name {
     max-width: 130px;
   }
-  .save-text {
+  .save-text,
+  .backup-chip-text {
     display: none;
   }
 }
@@ -1756,33 +1757,49 @@ a.icon-tool {
 }
 
 /* Backup reminder: a floating card, so the drawing doesn't jump */
-.backup-reminder {
-  position: fixed;
-  left: 50%;
-  /* above the floating zoom buttons and the tool hint */
-  bottom: 64px;
-  transform: translateX(-50%);
-  z-index: 40;
-  display: flex;
+/* Backup reminder: an amber chip in the top bar, beside "Saved" */
+.backup-chip {
+  display: inline-flex;
   align-items: center;
-  gap: 14px;
-  width: max-content;
-  max-width: min(640px, calc(100vw - 32px));
-  padding: 10px 12px 10px 16px;
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--accent);
-  border-radius: 10px;
-  background: var(--panel);
-  box-shadow: 0 6px 24px rgb(0 0 0 / 0.14);
-  font-size: 13px;
+  height: 26px;
+  margin-left: 4px;
+  border: 1px solid var(--warn-border);
+  border-radius: 999px;
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  white-space: nowrap;
+  overflow: hidden;
 }
-.backup-reminder p {
-  margin: 0;
+
+.backup-chip button {
+  min-height: 0;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
 }
-.backup-reminder-actions {
-  display: flex;
-  gap: 6px;
-  flex-shrink: 0;
+
+.backup-chip-save {
+  gap: 5px;
+  padding: 0 6px 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.backup-chip-later {
+  padding: 0 8px 0 4px;
+  opacity: 0.75;
+}
+
+.backup-chip button:hover {
+  background: color-mix(in srgb, var(--warn-border) 30%, transparent);
+}
+
+.backup-chip-later:hover {
+  opacity: 1;
 }
 
 /* Crash screen (ErrorBoundary) */
