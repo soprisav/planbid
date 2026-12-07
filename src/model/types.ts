@@ -22,7 +22,7 @@ export type { Point, Rect, SheetTag };
 export type Id = string;
 export type Trade = 'av' | 'electrical' | 'custom';
 
-export const SCHEMA_VERSION = 16;
+export const SCHEMA_VERSION = 17;
 
 export interface Project {
   schemaVersion: typeof SCHEMA_VERSION;

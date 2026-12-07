@@ -113,6 +113,8 @@ interface ProjectState {
   ) => void;
   /** Rename a frame, and the room or rack on every device and frame that had its old name. */
   renameFrame: (frameId: Id, name: string) => void;
+  /** Move schematic boxes to new centers, all in one undo step (Tidy up). */
+  placeBlocks: (centers: ReadonlyMap<Id, Point>) => void;
 
   /** Record an undo snapshot now (start of a drag). */
   checkpoint: () => void;
@@ -495,6 +497,19 @@ export const useProjectStore = create<ProjectState>((set, get) => {
           };
         },
         { history: !live },
+      ),
+
+    placeBlocks: (centers) =>
+      update((p) =>
+        centers.size
+          ? {
+              ...p,
+              schematicBlocks: p.schematicBlocks.map((b) => {
+                const c = centers.get(b.id);
+                return c ? { ...b, position: { x: c.x, y: c.y } } : b;
+              }),
+            }
+          : p,
       ),
 
     putInFrame: ({ deviceIds, kind, name, addBlocks = [], addFrame }, live = false) =>

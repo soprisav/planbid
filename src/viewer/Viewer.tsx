@@ -41,7 +41,7 @@ import {
 } from '../model/markup';
 import { NO_ITEMS, type Items } from '../model/selection';
 import { isSchematic, pickBlock } from '../model/schematic';
-import { offsetThrough, pickConnection, routeConnections } from '../model/connection';
+import { offsetThrough, pageConnections, pickConnection, pickFlag } from '../model/connection';
 import type { CableRun, Device, Markup, Measurement, SchematicBlock, Sheet } from '../model/types';
 import { useProjectStore } from '../store/projectStore';
 import { DRAWING_TOOLS, useUiStore } from '../store/uiStore';
@@ -918,18 +918,23 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
    */
   const selectedConnectionLeg = (p: Point, tol: number): { id: string; base: Point[] } | null => {
     const id = useUiStore.getState().selectedId;
-    const { connections, routes } = connectionsOn(sheet.id);
+    const { connections, routes, flags } = connectionsOn(sheet.id);
     const c = connections.find((x) => x.id === id);
     const path = c && routes.get(c.id);
-    // Only a plain elbow has a middle leg to drag; a detour around boxes routes itself.
+    // Only a plain elbow has a middle leg to drag; a detour around boxes routes itself,
+    // and a line to another page ends at its flag.
     if (!c || !path || path.length !== 4) return null;
+    if (flags.some((f) => f.connection.id === c.id)) return null;
     if (pickConnection([c], new Map([[c.id, path.slice(1, 3)]]), p, tol) === null) return null;
-    const blocks = blocksOn(sheet.id);
-    const base = routeConnections(
-      connections.map((x) => (x.id === c.id ? { ...x, offset: 0 } : x)),
-      blocks,
+    const proj = useProjectStore.getState().project!;
+    const base = pageConnections(
+      {
+        connections: proj.connections.map((x) => (x.id === c.id ? { ...x, offset: 0 } : x)),
+        schematicBlocks: proj.schematicBlocks,
+      },
+      sheet.id,
       pageScale(sheet.id),
-    ).get(c.id);
+    ).routes.get(c.id);
     return base ? { id: c.id, base } : null;
   };
 
@@ -937,7 +942,9 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
   const pickAny = (sheetPt: Point, tol: number): string | null => {
     const block = pickBlock(blocksOn(sheet.id), sheetPt, tol, pageScale(sheet.id));
     if (block) return block.id;
-    const { connections, routes } = connectionsOn(sheet.id);
+    const { connections, routes, flags } = connectionsOn(sheet.id);
+    const flag = pickFlag(flags, sheetPt);
+    if (flag) return flag.connection.id;
     const line = pickConnection(connections, routes, sheetPt, tol);
     if (line) return line.id;
     const frame = isSchematic(sheet) ? pickFrameAt(sheet.id, sheetPt, tol) : null;
@@ -959,7 +966,15 @@ export function Viewer({ sheet }: { sheet: Sheet }) {
     const tol = (HIT_PX[lastPointerType] ?? 8) / v.zoom;
     const sheetPt = screenToSheet(v, screen);
     const ui = useUiStore.getState();
-    const { connections, routes } = connectionsOn(sheet.id);
+    const { connections, routes, flags } = connectionsOn(sheet.id);
+    // A flag leads to the other page, with its line selected there.
+    const flag = pickFlag(flags, sheetPt);
+    if (flag) {
+      ui.setActiveSheet(flag.far.sheetId);
+      ui.select(flag.connection.id);
+      ui.revealDetails();
+      return;
+    }
     const picked =
       pickBlock(blocksOn(sheet.id), sheetPt, tol, pageScale(sheet.id)) ??
       pickConnection(connections, routes, sheetPt, tol) ??

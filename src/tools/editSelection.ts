@@ -4,6 +4,7 @@
  * side panel's buttons both call these.
  */
 
+import { connectionsOnPage } from '../model/connection';
 import { pageScale, withFrameBoxes } from './schematicTool';
 import type { Point } from '../core/geometry';
 import { screenToSheet } from '../core/viewport';
@@ -202,7 +203,7 @@ export function selectAllOnSheet(): boolean {
   const schematic = isSchematic(p.sheets.find((s) => s.id === sheetId));
   ui.setSelection([
     ...(schematic ? on(p.schematicBlocks) : on(p.devices)),
-    ...on(p.connections),
+    ...(schematic ? connectionsOnPage(p, sheetId).map((c) => c.id) : []),
     ...(schematic ? on(p.schematicFrames) : []),
     ...on(p.markups),
     ...on(p.cableRuns),

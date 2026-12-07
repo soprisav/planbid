@@ -5,6 +5,7 @@
 
 import { frameMembers } from '../model/frames';
 import { useProjectStore } from '../store/projectStore';
+import { tidyUp } from '../tools/schematicTool';
 import { useUiStore } from '../store/uiStore';
 import { Field } from './Field';
 import { useRevealDetails } from './useRevealDetails';
@@ -36,6 +37,14 @@ export function FramePanel() {
         Drag the frame by its title to move it with its boxes; drop a box inside to add it.
       </p>
       <div className="device-actions">
+        {n > 1 && (
+          <button
+            onClick={() => tidyUp(frame.sheetId, { frameId: frame.id })}
+            title="Lays this frame's boxes out the way the signal flows, left to right"
+          >
+            Tidy up
+          </button>
+        )}
         <button
           className="device-delete"
           onClick={() => {

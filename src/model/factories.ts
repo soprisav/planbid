@@ -72,7 +72,20 @@ export function defaultCableTypes(): CableType[] {
     t('22/4 control', 'C', '#7048e8'),
     irEmitterType(),
     t('Fiber', 'F', '#9a6700', [2, 3]),
+    powerType(),
   ];
+}
+
+/** Power: from an outlet, UPS or PDU to the gear (dash-dot, so it never reads as signal). */
+export function powerType(): CableType {
+  return {
+    id: newId(),
+    name: 'Power',
+    labelPrefix: 'P',
+    color: '#343a40',
+    dash: [8, 3, 2, 3],
+    productRef: null,
+  };
 }
 
 /** IR emitter cable (control processor IR port to an emitter on the source). */

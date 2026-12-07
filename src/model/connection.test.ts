@@ -14,11 +14,14 @@ import {
   offsetThrough,
   pickConnection,
   routeConnections,
+  connectionsOnPage,
+  pageConnections,
+  pickFlag,
 } from './connection';
 import { createProject, createSchematicSheet } from './factories';
 import { migrateProject } from './migrations';
 import { connectionList, filterConnections, NO_FILTER } from './report';
-import { BLOCK, reconcileSchematic } from './schematic';
+import { BLOCK, blockRect, reconcileSchematic } from './schematic';
 import { copyItems, NO_ITEMS } from './selection';
 import type { Connection, Device, Project, SchematicBlock } from './types';
 
@@ -286,9 +289,11 @@ describe('connections in the project', () => {
       { ...v14.cableTypes[0], name: 'HDMI / HDBaseT' },
       { ...v14.cableTypes[1], name: 'HDMI / HDBaseT 4K' },
     ];
+    // (v17 then adds Power.)
     expect(migrateProject(v14).cableTypes.map((t) => t.name)).toEqual([
       'HDMI',
       'HDMI / HDBaseT 4K',
+      'Power',
     ]);
   });
 
@@ -405,5 +410,74 @@ describe('drawing connections', () => {
     const t = texts(ops);
     expect(t.indexOf('V-001')).toBeGreaterThan(-1);
     expect(t.indexOf('V-001')).toBeLessThan(t.indexOf('STB-01'));
+  });
+});
+
+describe('lines that continue on another page', () => {
+  const blocks: SchematicBlock[] = [
+    { id: 'A', sheetId: 'p1', deviceId: 'a', position: { x: 200, y: 200 } },
+    { id: 'B', sheetId: 'p2', deviceId: 'b', position: { x: 400, y: 300 } },
+    { id: 'C', sheetId: 'p1', deviceId: 'c', position: { x: 200, y: 400 } },
+  ];
+  const line = (id: string, from: string, to: string, label = id): Connection => ({
+    id,
+    sheetId: 'p1',
+    fromBlockId: from,
+    toBlockId: to,
+    cableTypeId: 't',
+    label,
+    notes: '',
+  });
+  const p = { connections: [line('x', 'A', 'B'), line('y', 'A', 'C')], schematicBlocks: blocks };
+
+  it('shows on both pages, with a flag where it leaves and where it arrives', () => {
+    expect(connectionsOnPage(p, 'p1').map((c) => c.id)).toEqual(['x', 'y']);
+    expect(connectionsOnPage(p, 'p2').map((c) => c.id)).toEqual(['x']);
+    const one = pageConnections(p, 'p1');
+    expect(one.flags).toHaveLength(1);
+    const f = one.flags[0];
+    expect(f.end).toBe('to');
+    expect(f.far.id).toBe('B');
+    // Leaving: the flag sits to the right of A, and the line runs into it.
+    const a = blockRect(blocks[0]);
+    expect(f.rect.x).toBeGreaterThan(a.x + a.w);
+    const path = one.routes.get('x')!;
+    expect(path[0].x).toBeCloseTo(a.x + a.w);
+    expect(path[path.length - 1].x).toBeCloseTo(f.rect.x);
+
+    const two = pageConnections(p, 'p2');
+    expect(two.flags[0].end).toBe('from');
+    // Arriving: the flag sits to the left of B, and the line runs out of it into B.
+    const b = blockRect(blocks[1]);
+    expect(two.flags[0].rect.x + two.flags[0].rect.w).toBeLessThan(b.x);
+    const back = two.routes.get('x')!;
+    expect(back[back.length - 1].x).toBeCloseTo(b.x);
+  });
+
+  it('stacks several flags on one box, and moves them past a box in the way', () => {
+    const q = {
+      connections: [
+        line('x', 'A', 'B', 'V-001'),
+        line('z', 'C', 'B', 'V-002'),
+        line('w', 'A', 'B', 'V-003'),
+      ],
+      schematicBlocks: [
+        ...blocks,
+        // Right where A's flags would go.
+        { id: 'D', sheetId: 'p1', deviceId: 'd', position: { x: 420, y: 200 } },
+      ],
+    };
+    const flags = pageConnections(q, 'p1').flags.filter((f) => f.near.id === 'A');
+    expect(flags).toHaveLength(2);
+    expect(flags[0].rect.y).toBeLessThan(flags[1].rect.y);
+    // Moved to A's left, clear of D.
+    expect(flags[0].rect.x + flags[0].rect.w).toBeLessThan(blockRect(q.schematicBlocks[0]).x);
+  });
+
+  it('can be picked by its flag', () => {
+    const { flags } = pageConnections(p, 'p1');
+    const r = flags[0].rect;
+    expect(pickFlag(flags, { x: r.x + 5, y: r.y + 5 })?.connection.id).toBe('x');
+    expect(pickFlag(flags, { x: r.x - 5, y: r.y })).toBeNull();
   });
 });

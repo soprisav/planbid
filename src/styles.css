@@ -2374,3 +2374,8 @@ input[type='checkbox'] {
   border-radius: var(--radius);
   background: var(--panel);
 }
+
+.tidy-button {
+  align-self: flex-start;
+  margin-top: 8px;
+}

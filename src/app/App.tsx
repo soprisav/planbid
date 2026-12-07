@@ -33,6 +33,17 @@ export function App() {
   const hasProject = useProjectStore((s) => s.project !== null);
   const sheetsCollapsed = useUiStore((s) => s.sheetsCollapsed);
   const panelCollapsed = useUiStore((s) => s.panelCollapsed);
+
+  // If the page on screen goes away (undo or redo removed it), show the first sheet instead.
+  const activeGone = useProjectStore((s) => {
+    const id = useUiStore.getState().activeSheetId;
+    return !!s.project && !!id && !s.project.sheets.some((x) => x.id === id);
+  });
+  useEffect(() => {
+    if (!activeGone) return;
+    const first = useProjectStore.getState().project?.sheets[0];
+    useUiStore.getState().setActiveSheet(first?.id ?? null);
+  }, [activeGone]);
   const sheet = useActiveSheet();
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

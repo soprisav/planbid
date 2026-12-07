@@ -70,8 +70,11 @@ export function routeConnections(
   connections: readonly Connection[],
   blocks: readonly SchematicBlock[],
   scale = 1,
+  /** More things a line can end at, by id (the off-page flags). */
+  extra: ReadonlyMap<Id, Rect> = new Map(),
 ): Map<Id, Point[]> {
   const rects = new Map(blocks.map((b) => [b.id, blockRect(b, scale)]));
+  for (const [id, r] of extra) rects.set(id, r);
   const lead = LEAD * scale;
   const plans: Plan[] = [];
   for (const c of connections) {
@@ -527,4 +530,137 @@ export function offsetThrough(basePath: readonly Point[], p: Point): number | nu
   const [s, m1] = basePath;
   // Leaving sideways: the middle leg is vertical, so it moves in x.
   return Math.abs(s.y - m1.y) < 0.01 ? p.x - m1.x : p.y - m1.y;
+}
+
+/** An off-page flag's size at 100% box size, in points. */
+export const OFF_PAGE = { width: 84, height: 24, gap: 56, spacing: 6 };
+
+/**
+ * Where a line that continues on another page ends on this one: a flag beside
+ * its box, naming the box at the far end. `end` is the far end the flag
+ * stands for: 'to' when the signal leaves this page, 'from' when it arrives.
+ */
+export interface OffPageFlag {
+  connection: Connection;
+  end: 'from' | 'to';
+  /** The box on this page. */
+  near: SchematicBlock;
+  /** The box on the other page. */
+  far: SchematicBlock;
+  rect: Rect;
+}
+
+/** Whether a line shows on a page: either of its boxes is there. */
+export function connectionOnPage(
+  c: Connection,
+  blocksById: ReadonlyMap<Id, SchematicBlock>,
+  sheetId: Id,
+): boolean {
+  return (
+    blocksById.get(c.fromBlockId)?.sheetId === sheetId ||
+    blocksById.get(c.toBlockId)?.sheetId === sheetId
+  );
+}
+
+/** The lines that show on a page, including ones from or to another page. */
+export function connectionsOnPage(
+  p: { connections: readonly Connection[]; schematicBlocks: readonly SchematicBlock[] },
+  sheetId: Id,
+): Connection[] {
+  const byId = new Map(p.schematicBlocks.map((b) => [b.id, b]));
+  return p.connections.filter((c) => connectionOnPage(c, byId, sheetId));
+}
+
+/** Whether a line's two boxes are on different pages. */
+export function crossesPages(c: Connection, blocksById: ReadonlyMap<Id, SchematicBlock>): boolean {
+  const a = blocksById.get(c.fromBlockId);
+  const b = blocksById.get(c.toBlockId);
+  return !!a && !!b && a.sheetId !== b.sheetId;
+}
+
+const overlaps = (a: Rect, b: Rect) =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/**
+ * Everything one page needs to draw its lines: the lines that show there, their
+ * routed paths, and a flag for each line whose other end is on another page.
+ * Flags are derived, never stored: beside their box, on the side the signal
+ * goes (right when it leaves, left when it arrives), stacked when a box has
+ * several, and moved to the other side when a box is in the way.
+ */
+export function pageConnections(
+  p: { connections: readonly Connection[]; schematicBlocks: readonly SchematicBlock[] },
+  sheetId: Id,
+  scale = 1,
+): { connections: Connection[]; routes: Map<Id, Point[]>; flags: OffPageFlag[] } {
+  const byId = new Map(p.schematicBlocks.map((b) => [b.id, b]));
+  const blocks = p.schematicBlocks.filter((b) => b.sheetId === sheetId);
+  const connections = p.connections.filter((c) => connectionOnPage(c, byId, sheetId));
+  const boxes = blocks.map((b) => blockRect(b, scale));
+
+  // Group the flags by box and preferred side, so each group stacks together.
+  const groups = new Map<
+    string,
+    { near: SchematicBlock; right: boolean; list: Omit<OffPageFlag, 'rect'>[] }
+  >();
+  for (const c of connections) {
+    const a = byId.get(c.fromBlockId);
+    const b = byId.get(c.toBlockId);
+    if (!a || !b || a.sheetId === b.sheetId) continue;
+    const leaving = a.sheetId === sheetId;
+    const near = leaving ? a : b;
+    const key = `${near.id}:${leaving}`;
+    const g = groups.get(key) ?? { near, right: leaving, list: [] };
+    g.list.push({ connection: c, end: leaving ? 'to' : 'from', near, far: leaving ? b : a });
+    groups.set(key, g);
+  }
+  const w = OFF_PAGE.width * scale;
+  const h = OFF_PAGE.height * scale;
+  const step = h + OFF_PAGE.spacing * scale;
+  const flags: OffPageFlag[] = [];
+  const taken: Rect[] = [];
+  for (const g of groups.values()) {
+    // Steady order: by label, so flags don't swap places as things move.
+    g.list.sort((x, y) =>
+      x.connection.label.localeCompare(y.connection.label, undefined, { numeric: true }),
+    );
+    const r = blockRect(g.near, scale);
+    const cy = r.y + r.h / 2;
+    const place = (right: boolean) =>
+      g.list.map((_, i) => ({
+        x: right ? r.x + r.w + OFF_PAGE.gap * scale : r.x - OFF_PAGE.gap * scale - w,
+        y: cy + (i - (g.list.length - 1) / 2) * step - h / 2,
+        w,
+        h,
+      }));
+    const blocked = (rs: Rect[]) =>
+      rs.some((q) => boxes.some((b) => overlaps(q, b)) || taken.some((t) => overlaps(q, t)));
+    let rects = place(g.right);
+    if (blocked(rects)) {
+      const other = place(!g.right);
+      if (!blocked(other)) rects = other;
+    }
+    g.list.forEach((f, i) => {
+      flags.push({ ...f, rect: rects[i] });
+      taken.push(rects[i]);
+    });
+  }
+
+  // Route as if each flag were a box standing in for the far end.
+  const flagId = (c: Connection) => `off:${c.id}`;
+  const extra = new Map(flags.map((f) => [flagId(f.connection), f.rect]));
+  const local = connections.map((c) => {
+    const f = flags.find((x) => x.connection.id === c.id);
+    if (!f) return c;
+    return f.end === 'to' ? { ...c, toBlockId: flagId(c) } : { ...c, fromBlockId: flagId(c) };
+  });
+  return { connections, routes: routeConnections(local, blocks, scale, extra), flags };
+}
+
+/** The flag under `p`, if any. */
+export function pickFlag(flags: readonly OffPageFlag[], p: Point): OffPageFlag | null {
+  return (
+    flags.find(({ rect: r }) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) ??
+    null
+  );
 }

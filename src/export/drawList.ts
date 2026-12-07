@@ -38,7 +38,13 @@ import {
   isSchematic,
   schematicScale,
 } from '../model/schematic';
-import { connectionLabelPoint, endDirection, routeConnections } from '../model/connection';
+import {
+  connectionLabelPoint,
+  connectionsOnPage,
+  endDirection,
+  pageConnections,
+  type OffPageFlag,
+} from '../model/connection';
 import type {
   CableType,
   Connection,
@@ -833,12 +839,14 @@ export function cableKeyRect(sheet: Pick<Sheet, 'width' | 'height'>, rows: numbe
 
 /** The cable types the connections on a page use, in the project's order. */
 export function cableTypesOnPage(
-  project: { connections: readonly Connection[]; cableTypes: readonly CableType[] },
+  project: {
+    connections: readonly Connection[];
+    schematicBlocks: readonly SchematicBlock[];
+    cableTypes: readonly CableType[];
+  },
   sheetId: string,
 ): CableType[] {
-  const used = new Set(
-    project.connections.filter((c) => c.sheetId === sheetId).map((c) => c.cableTypeId),
-  );
+  const used = new Set(connectionsOnPage(project, sheetId).map((c) => c.cableTypeId));
   return project.cableTypes.filter((t) => used.has(t.id));
 }
 
@@ -849,7 +857,11 @@ export function cableTypesOnPage(
  */
 export function cableKeyOps(
   sheet: Pick<Sheet, 'id' | 'width' | 'height'>,
-  project: { connections: readonly Connection[]; cableTypes: readonly CableType[] },
+  project: {
+    connections: readonly Connection[];
+    schematicBlocks: readonly SchematicBlock[];
+    cableTypes: readonly CableType[];
+  },
   measure: MeasureText,
 ): DrawOp[] {
   const types = cableTypesOnPage(project, sheet.id);
@@ -988,24 +1000,31 @@ export function connectionsOps(
     connections: readonly Connection[];
     schematicBlocks: readonly SchematicBlock[];
     cableTypes: readonly CableType[];
+    devices: readonly Device[];
+    sheets: readonly Pick<Sheet, 'id' | 'name'>[];
   },
   sheetId: string,
   measure: MeasureText,
   scale = 1,
 ): DrawOp[] {
-  const mine = project.connections.filter((c) => c.sheetId === sheetId);
+  const { connections: mine, routes, flags } = pageConnections(project, sheetId, scale);
   if (!mine.length) return [];
-  const routes = routeConnections(
-    mine,
-    project.schematicBlocks.filter((b) => b.sheetId === sheetId),
-    scale,
+  const flagOpsList = flags.flatMap((f) =>
+    offPageOps(
+      f,
+      project.devices.find((d) => d.id === f.far.deviceId)?.tag ?? '?',
+      project.sheets.find((s) => s.id === f.far.sheetId)?.name ?? '',
+      project.cableTypes.find((t) => t.id === f.connection.cableTypeId)?.color ?? SECOND_INK,
+      measure,
+      scale,
+    ),
   );
   // Labels on lines that run side by side would cover each other: slide each
   // along its leg to the first spot that's clear of the ones already placed.
   const placed: Rect[] = [];
   const size = CONNECTION_TEXT * scale;
   const spots = [0.5, 0.35, 0.65, 0.2, 0.8];
-  return mine.flatMap((c) => {
+  const lineOps = mine.flatMap((c) => {
     const path = routes.get(c.id);
     if (!path) return [];
     const type = project.cableTypes.find((t) => t.id === c.cableTypeId);
@@ -1031,6 +1050,71 @@ export function connectionsOps(
       at,
     );
   });
+  return [...lineOps, ...flagOpsList];
+}
+
+/**
+ * An off-page flag: a white tag pointing the way the signal goes (away from
+ * its box when the line leaves the page, toward it when it arrives), with the
+ * far box's tag and its page's name.
+ */
+export function offPageOps(
+  f: OffPageFlag,
+  farTag: string,
+  farPage: string,
+  color: string,
+  measure: MeasureText,
+  scale = 1,
+): DrawOp[] {
+  const r = f.rect;
+  const nearCenter = f.near.position.x;
+  const rightOfBox = r.x > nearCenter;
+  // Points right when the signal goes right (leaving to the right, or arriving from the left).
+  const pointsRight = rightOfBox === (f.end === 'to');
+  const tip = Math.min(r.h / 2, 8 * scale);
+  const pts = pointsRight
+    ? [
+        { x: r.x, y: r.y },
+        { x: r.x + r.w - tip, y: r.y },
+        { x: r.x + r.w, y: r.y + r.h / 2 },
+        { x: r.x + r.w - tip, y: r.y + r.h },
+        { x: r.x, y: r.y + r.h },
+      ]
+    : [
+        { x: r.x + tip, y: r.y },
+        { x: r.x + r.w, y: r.y },
+        { x: r.x + r.w, y: r.y + r.h },
+        { x: r.x + tip, y: r.y + r.h },
+        { x: r.x, y: r.y + r.h / 2 },
+      ];
+  const left = r.x + (pointsRight ? 4 : tip + 2) * scale;
+  const maxW = r.w - tip - 6 * scale;
+  const tagSize = 7 * scale;
+  const pageSize = 5.5 * scale;
+  return [
+    {
+      kind: 'path',
+      segs: polySegs(pts, true),
+      fill: '#ffffff',
+      stroke: { color, width: 1 * scale },
+    },
+    text(
+      fitText(`${f.end === 'to' ? 'To' : 'From'} ${farTag}`, maxW, (u) =>
+        measure(u, tagSize, true),
+      ),
+      { x: left, y: r.y + r.h / 2 - 1 * scale },
+      tagSize,
+      true,
+      TILE_INK,
+    ),
+    text(
+      fitText(farPage, maxW, (u) => measure(u, pageSize, false)),
+      { x: left, y: r.y + r.h / 2 + 7 * scale },
+      pageSize,
+      false,
+      SECOND_INK,
+    ),
+  ];
 }
 
 /** Frame line colors: a rack in charcoal, a room in gray. */

@@ -65,6 +65,7 @@ const ALSO: Record<string, string[]> = {
   speaker: ['speaker', 'spk', 'zone'],
   control: ['com', 'rs', '232', 'relay', 'io', 'control', 'ir'],
   emitter: ['ir'],
+  power: ['power', 'outlet', 'ac'],
 };
 
 function typeWords(typeName: string): Set<string> {

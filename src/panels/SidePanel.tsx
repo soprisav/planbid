@@ -1,3 +1,4 @@
+import { connectionsOnPage } from '../model/connection';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { FramePanel } from './FramePanel';
 import { PageLayout } from './PageLayout';
@@ -150,11 +151,12 @@ function SummaryTabs() {
   const anyDevices = useProjectStore((s) => (s.project?.devices.length ?? 0) > 0);
   const onSchematic = isSchematic(sheet);
   // On a schematic page the tab lists its connections; on a plan, its cable runs.
-  const runCount = useProjectStore(
-    (s) =>
-      (onSchematic ? s.project?.connections : s.project?.cableRuns)?.filter(
-        (r) => r.sheetId === sheetId,
-      ).length ?? 0,
+  const runCount = useProjectStore((s) =>
+    !s.project
+      ? 0
+      : onSchematic
+        ? connectionsOnPage(s.project, sheetId ?? '').length
+        : s.project.cableRuns.filter((r) => r.sheetId === sheetId).length,
   );
   const anyRuns = useProjectStore((s) => (s.project?.cableRuns.length ?? 0) > 0);
   const measureCount = useProjectStore(

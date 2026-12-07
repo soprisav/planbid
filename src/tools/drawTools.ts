@@ -211,9 +211,16 @@ export function toolHint(tool: ToolId, draftLength: number, touch: boolean): str
       const type = activeCableType();
       if (!type) return 'Add a cable type in the panel on the right';
       if (onSchematicPage()) {
-        return useUiStore.getState().connectFromId
-          ? `${click} the box the ${type.name} goes to · Esc to cancel`
-          : `${click} the box the ${type.name} comes from`;
+        const fromId = useUiStore.getState().connectFromId;
+        if (!fromId) return `${click} the box the ${type.name} comes from`;
+        const p = useProjectStore.getState().project;
+        const from = p?.schematicBlocks.find((b) => b.id === fromId);
+        if (from && from.sheetId !== useUiStore.getState().activeSheetId) {
+          const tag = p?.devices.find((d) => d.id === from.deviceId)?.tag ?? 'the box';
+          const page = p?.sheets.find((x) => x.id === from.sheetId)?.name ?? 'another page';
+          return `${click} the box the ${type.name} from ${tag} (${page}) goes to · Esc to cancel`;
+        }
+        return `${click} the box the ${type.name} goes to, here or on another page · Esc to cancel`;
       }
       return draftLength === 0
         ? `${click} a device or the start of the ${type.name} run`

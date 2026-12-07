@@ -8,6 +8,7 @@
  * Pure: produces DrawOps (see drawList.ts) in page space (points, y down).
  */
 
+import { connectionsOnPage } from '../model/connection';
 import type { Cell } from '../core/csv';
 import { cableList, connectionList, type SymbolLookup, type Table } from '../model/report';
 import type { Project } from '../model/types';
@@ -79,7 +80,7 @@ const ZEBRA = '#f1f3f5';
 export function hasScheduleContent(project: Project, sheetIds: readonly string[]): boolean {
   const ids = new Set(sheetIds);
   return (
-    project.connections.some((c) => ids.has(c.sheetId)) ||
+    sheetIds.some((id) => connectionsOnPage(project, id).length > 0) ||
     project.cableRuns.some((r) => ids.has(r.sheetId))
   );
 }
@@ -88,7 +89,7 @@ export function cableSchedulePages(input: ScheduleInput): LegendPage[] {
   const { project, measure } = input;
   const ids = new Set(input.sheetIds);
   const sections: { title: string; table: Table; cols: Col[]; note?: string }[] = [];
-  const connections = project.connections.filter((c) => ids.has(c.sheetId));
+  const connections = [...new Set(input.sheetIds.flatMap((id) => connectionsOnPage(project, id)))];
   if (connections.length)
     sections.push({
       title: 'Schematic connections',

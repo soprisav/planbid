@@ -80,3 +80,13 @@ describe('portsInUse', () => {
     expect([...portsInUse(list, 'a', '2')]).toEqual(['ir 1']);
   });
 });
+
+describe('power', () => {
+  it('runs from a PDU outlet to the gear’s power port', () => {
+    const pdu = ['Power In', 'Outlet 1', 'Outlet 2'];
+    expect(suggestPort(pdu, new Set(), 'Power', 'from')).toBe('Outlet 1');
+    expect(suggestPort(pdu, new Set(['outlet 1']), 'Power', 'from')).toBe('Outlet 2');
+    expect(suggestPort(pdu, new Set(), 'Power', 'to')).toBe('Power In');
+    expect(suggestPort(['LAN', 'Power'], new Set(), 'Power', 'to')).toBe('Power');
+  });
+});

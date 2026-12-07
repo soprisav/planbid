@@ -78,7 +78,6 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
   const runsOnSheet = useOnSheet(cableRuns, sheet.id);
   const devicesOnSheet = useOnSheet(devices, sheet.id);
   const blocksOnSheet = useOnSheet(blocks, sheet.id);
-  const connectionsOnSheet = useOnSheet(connections, sheet.id);
   const framesOnSheet = useOnSheet(frames, sheet.id);
   const schematic = isSchematic(sheet);
   const boxScale = schematicScale(sheet);
@@ -237,8 +236,11 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
           )}
           {schematic && (
             <ConnectionShapes
-              connections={connectionsOnSheet}
-              blocks={blocksOnSheet}
+              sheetId={sheet.id}
+              connections={connections ?? NONE}
+              blocks={blocks ?? NONE}
+              devices={devices ?? NONE}
+              sheets={sheets ?? NONE}
               cableTypes={cableTypes ?? NONE}
               selectedIds={selectedIds}
               scale={boxScale}
@@ -261,7 +263,8 @@ export function OverlayLayer({ sheet, view, size, shiftHeld }: Props) {
           {schematic && (
             <CableKey
               sheet={sheet}
-              connections={connectionsOnSheet}
+              connections={connections ?? NONE}
+              blocks={blocks ?? NONE}
               cableTypes={cableTypes ?? NONE}
             />
           )}

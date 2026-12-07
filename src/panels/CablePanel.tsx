@@ -5,6 +5,7 @@
  * - CableTotals: footage per cable type, this sheet and the whole project.
  */
 
+import { connectionsOnPage } from '../model/connection';
 import { portsInUse } from '../model/ports';
 import { blockPorts } from '../tools/schematicTool';
 import { useState } from 'react';
@@ -383,11 +384,20 @@ function ConnectionPanel({ connection: c }: { connection: Connection }) {
     const b = project.schematicBlocks.find((x) => x.id === blockId);
     return project.devices.find((d) => d.id === b?.deviceId)?.tag || 'a box';
   };
+  const pageOf = (blockId: string) => {
+    const b = project.schematicBlocks.find((x) => x.id === blockId);
+    return project.sheets.find((s) => s.id === b?.sheetId)?.name ?? '';
+  };
+  const fromPage = pageOf(c.fromBlockId);
+  const toPage = pageOf(c.toBlockId);
+  const crosses = fromPage !== toPage;
   return (
     <section ref={sectionRef} className="panel device-panel">
       <div className="panel-title">Selected connection</div>
       <div className="cable-ends panel-note">
-        From <strong>{tagOf(c.fromBlockId)}</strong> to <strong>{tagOf(c.toBlockId)}</strong>
+        From <strong>{tagOf(c.fromBlockId)}</strong>
+        {crosses && ` (${fromPage})`} to <strong>{tagOf(c.toBlockId)}</strong>
+        {crosses && ` (${toPage})`}
       </div>
       <div className="field-row">
         <PortField
@@ -452,7 +462,11 @@ function ConnectionPanel({ connection: c }: { connection: Connection }) {
           Delete
         </button>
       </div>
-      <p className="panel-note">Drag the line's middle to move it out of the way of others.</p>
+      <p className="panel-note">
+        {crosses
+          ? 'This line continues on another page: double-click its flag to go there.'
+          : "Drag the line's middle to move it out of the way of others."}
+      </p>
     </section>
   );
 }
@@ -464,9 +478,9 @@ export function ConnectionList() {
   const selectedId = useUiStore((s) => s.selectedId);
   const focus = useUiStore((s) => s.focusDevice);
   if (!sheet || !project) return null;
-  const mine = project.connections
-    .filter((c) => c.sheetId === sheet.id)
-    .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+  const mine = connectionsOnPage(project, sheet.id).sort((a, b) =>
+    a.label.localeCompare(b.label, undefined, { numeric: true }),
+  );
   const block = (id: string) => project.schematicBlocks.find((b) => b.id === id);
   const tag = (id: string) => project.devices.find((d) => d.id === block(id)?.deviceId)?.tag || '?';
   const end = (id: string, port?: string) => (port ? `${tag(id)} ${port}` : tag(id));

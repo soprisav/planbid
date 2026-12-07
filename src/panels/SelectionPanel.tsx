@@ -3,6 +3,7 @@
  * and buttons for what you can do to all of it at once.
  */
 
+import { tidyUp } from '../tools/schematicTool';
 import { useMemo, useState } from 'react';
 import { sharedName, targetReady, type FrameTarget } from '../model/frames';
 import { itemsByIds } from '../model/selection';
@@ -49,6 +50,17 @@ export function SelectionPanel() {
           Delete
         </button>
       </div>
+      {items.blocks.length > 1 && (
+        <button
+          className="tidy-button"
+          onClick={() =>
+            tidyUp(items.blocks[0].sheetId, { blockIds: items.blocks.map((b) => b.id) })
+          }
+          title="Lays these boxes out the way the signal flows, left to right (Cmd/Ctrl+Z undoes it)"
+        >
+          Tidy up these boxes
+        </button>
+      )}
       {items.blocks.length > 0 && (
         <PutInFrame
           sheetId={items.blocks[0].sheetId}

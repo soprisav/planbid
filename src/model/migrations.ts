@@ -6,7 +6,7 @@
  * version. Projects from a *newer* PlanBid are refused rather than guessed at.
  */
 
-import { defaultCableTypes, irEmitterType } from './factories';
+import { defaultCableTypes, irEmitterType, powerType } from './factories';
 import { SCHEMA_VERSION, type Project } from './types';
 
 export class ProjectFormatError extends Error {}
@@ -108,6 +108,16 @@ const STEPS: Record<number, (p: Raw) => Raw> = {
   }),
   // v15 → v16: room/rack frames on schematic pages, and a rack on devices (optional).
   15: (p) => ({ ...p, schemaVersion: 16, schematicFrames: [] }),
+  // v16 → v17: a Power cable type (outlet or PDU to the gear), unless there's one already.
+  16: (p) => {
+    const types = Array.isArray(p.cableTypes) ? (p.cableTypes as { name?: string }[]) : [];
+    const hasPower = types.some((t) => /\bpower\b/i.test(t.name ?? ''));
+    return {
+      ...p,
+      schemaVersion: 17,
+      cableTypes: hasPower ? types : [...types, powerType()],
+    };
+  },
 };
 
 const EMPTY = { mount: '', tech: '', ref: '', tech2: '' };

@@ -17,7 +17,7 @@ import {
   schematicFrameOps,
   type DrawOp,
 } from '../export/drawList';
-import { routeConnections } from '../model/connection';
+import { pageConnections } from '../model/connection';
 import { framesOnPage } from '../model/frames';
 import { BLOCK, blockRect } from '../model/schematic';
 import type {
@@ -121,15 +121,18 @@ export const BlockShapes = memo(function BlockShapes({
 export const CableKey = memo(function CableKey({
   sheet,
   connections,
+  blocks,
   cableTypes,
 }: {
   sheet: Sheet;
   connections: readonly Connection[];
+  /** Every box in the project (a line may come from another page). */
+  blocks: readonly SchematicBlock[];
   cableTypes: readonly CableType[];
 }) {
   const ops = useMemo(
-    () => cableKeyOps(sheet, { connections, cableTypes }, labelWidth),
-    [sheet, connections, cableTypes],
+    () => cableKeyOps(sheet, { connections, schematicBlocks: blocks, cableTypes }, labelWidth),
+    [sheet, connections, blocks, cableTypes],
   );
   return <DrawOps ops={ops} />;
 });
@@ -190,37 +193,43 @@ export const FrameShapes = memo(function FrameShapes({
 
 /** The lines between boxes on one page, with a glow under the selected ones. */
 export const ConnectionShapes = memo(function ConnectionShapes({
+  sheetId,
   connections,
   blocks,
+  devices,
+  sheets,
   cableTypes,
   selectedIds,
   scale,
 }: {
+  sheetId: string;
   /** The page's box size. */
   scale: number;
+  /** Every line and box in the project (a line may continue on another page). */
   connections: readonly Connection[];
-  /** The boxes on this page. */
   blocks: readonly SchematicBlock[];
+  devices: readonly Device[];
+  sheets: readonly Sheet[];
   cableTypes: readonly CableType[];
   selectedIds: readonly string[];
 }) {
-  const sheetId = blocks[0]?.sheetId;
   const ops = useMemo(
     () =>
-      sheetId
-        ? connectionsOps(
-            { connections, schematicBlocks: blocks, cableTypes },
-            sheetId,
-            labelWidth,
-            scale,
-          )
-        : [],
-    [sheetId, connections, blocks, cableTypes, scale],
+      connectionsOps(
+        { connections, schematicBlocks: blocks, cableTypes, devices, sheets },
+        sheetId,
+        labelWidth,
+        scale,
+      ),
+    [sheetId, connections, blocks, cableTypes, devices, sheets, scale],
   );
   const selected = connections.filter((c) => selectedIds.includes(c.id));
   const routes = useMemo(
-    () => (selected.length ? routeConnections(connections, blocks, scale) : null),
-    [selected.length, connections, blocks, scale],
+    () =>
+      selected.length
+        ? pageConnections({ connections, schematicBlocks: blocks }, sheetId, scale).routes
+        : null,
+    [selected.length, connections, blocks, sheetId, scale],
   );
   return (
     <>

@@ -4,6 +4,7 @@
  * show exactly the same thing. Pure: symbol info is passed in.
  */
 
+import { connectionOnPage } from './connection';
 import { formatFeetRoundedUp } from '../core/cable';
 import type { Cell } from '../core/csv';
 import { cableTotals, runFootage } from './cable';
@@ -86,8 +87,9 @@ export function filterConnections(p: Project, f: ReportFilter): Connection[] {
     const b = p.schematicBlocks.find((x) => x.id === blockId);
     return p.devices.find((d) => d.id === b?.deviceId);
   };
+  const blocksById = new Map(p.schematicBlocks.map((b) => [b.id, b]));
   return p.connections.filter((c) => {
-    if (f.sheetId !== 'all' && c.sheetId !== f.sheetId) return false;
+    if (f.sheetId !== 'all' && !connectionOnPage(c, blocksById, f.sheetId)) return false;
     const ends = [deviceOf(c.fromBlockId), deviceOf(c.toBlockId)];
     return (
       ends.some((d) => matches(d?.room ?? null, f.room)) &&
@@ -113,6 +115,16 @@ export function connectionList(
   const sorted = [...connections].sort((a, b) =>
     a.label.localeCompare(b.label, undefined, { numeric: true }),
   );
+  // "Video" or, for a line that continues on another page, "Video → Audio".
+  const pageName = (blockId: Id) => {
+    const b = p.schematicBlocks.find((x) => x.id === blockId);
+    return p.sheets.find((s) => s.id === b?.sheetId)?.name ?? '';
+  };
+  const pagesOf = (c: Connection) => {
+    const a = pageName(c.fromBlockId);
+    const b = pageName(c.toBlockId);
+    return a === b ? a : `${a} → ${b}`;
+  };
   return {
     columns: [
       'Label',
@@ -133,7 +145,7 @@ export function connectionList(
       c.fromPort ?? '',
       ...end(c.toBlockId),
       c.toPort ?? '',
-      p.sheets.find((s) => s.id === c.sheetId)?.name ?? '',
+      pagesOf(c),
       c.notes,
     ]),
   };

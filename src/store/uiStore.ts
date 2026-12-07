@@ -267,7 +267,7 @@ export const useUiStore = create<UiState>((set) => ({
       selectedId: null,
       selectedIds: NONE,
       placingDeviceId: null,
-      connectFromId: null,
+      // Kept: a line can start on one schematic page and end on another.
       placingBatch: null,
     }),
   setTool: (tool) =>

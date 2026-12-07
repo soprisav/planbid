@@ -4,11 +4,13 @@
  * drops from the side panel both end up here.
  */
 
+import { tidyBoxes } from '../model/tidy';
 import type { Point } from '../core/geometry';
 import { createDevice, newId } from '../model/factories';
 import {
   batchLayout,
   framesAt,
+  frameMembers,
   framesOnPage,
   inFrame,
   pickFrame,
@@ -16,7 +18,7 @@ import {
 } from '../model/frames';
 import { NO_ITEMS, type Items } from '../model/selection';
 import { nextCableLabel } from '../model/cable';
-import { routeConnections } from '../model/connection';
+import { pageConnections } from '../model/connection';
 import { portsInUse, suggestPort } from '../model/ports';
 import { isSchematic, pickBlock, schematicScale } from '../model/schematic';
 import type { Connection, Id, SchematicBlock, SchematicFrame } from '../model/types';
@@ -139,9 +141,15 @@ export function handleConnectClick(p: Point, tolerance: number): Id | null {
   const port = (blockId: Id, end: 'from' | 'to') =>
     suggestPort(blockPorts(blockId), portsInUse(project.connections, blockId), type.name, end) ??
     undefined;
+  // The "from" box may be on another page: pick it, switch pages, click the "to" box.
+  const fromBlock = project.schematicBlocks.find((b) => b.id === from);
+  if (!fromBlock) {
+    ui.setConnectFrom(block.id);
+    return null;
+  }
   const connection: Connection = {
     id: newId(),
-    sheetId,
+    sheetId: fromBlock.sheetId,
     fromBlockId: from,
     toBlockId: block.id,
     cableTypeId: type.id,
@@ -157,15 +165,14 @@ export function handleConnectClick(p: Point, tolerance: number): Id | null {
   return connection.id;
 }
 
-/** The connections on a page and their routed paths. */
-export function connectionsOn(sheetId: Id): {
-  connections: Connection[];
-  routes: Map<Id, Point[]>;
-} {
+/** The connections on a page (including ones to other pages), their paths and off-page flags. */
+export function connectionsOn(sheetId: Id): ReturnType<typeof pageConnections> {
   const p = useProjectStore.getState().project;
-  const connections = (p?.connections ?? []).filter((c) => c.sheetId === sheetId);
-  const blocks = (p?.schematicBlocks ?? []).filter((b) => b.sheetId === sheetId);
-  return { connections, routes: routeConnections(connections, blocks, pageScale(sheetId)) };
+  return pageConnections(
+    { connections: p?.connections ?? [], schematicBlocks: p?.schematicBlocks ?? [] },
+    sheetId,
+    pageScale(sheetId),
+  );
 }
 
 /** The frames on a page with their outlines and boxes. */
@@ -303,4 +310,30 @@ export function placeBatch(at: Point, free = false): boolean {
   ui.setPlacingBatch(null);
   ui.setSelection(blocks.map((b) => b.id));
   return blocks.length > 0;
+}
+
+/**
+ * Tidy up boxes in signal-flow order (sources left, what they feed to the
+ * right), one undo step. `scope`: the whole page (frames move as one piece),
+ * one frame's boxes, or the given boxes. Snaps to the grid when it's on.
+ */
+export function tidyUp(
+  sheetId: Id,
+  scope: { page: true } | { frameId: Id } | { blockIds: readonly Id[] },
+): void {
+  const store = useProjectStore.getState();
+  const p = store.project;
+  if (!p) return;
+  const onPage = p.schematicBlocks.filter((b) => b.sheetId === sheetId);
+  let ids: Id[];
+  let keepFrames = true;
+  if ('page' in scope) ids = onPage.map((b) => b.id);
+  else if ('frameId' in scope) {
+    const f = p.schematicFrames.find((x) => x.id === scope.frameId);
+    ids = f ? frameMembers(f, onPage, p.devices).map((b) => b.id) : [];
+    keepFrames = false;
+  } else ids = [...scope.blockIds];
+  const centers = tidyBoxes(p, sheetId, ids, pageScale(sheetId), keepFrames);
+  for (const [id, c] of centers) centers.set(id, snapDevicePoint(c));
+  store.placeBlocks(centers);
 }

@@ -7,10 +7,14 @@ import { SCHEMATIC_SCALES, isSchematic, schematicScale } from '../model/schemati
 import { useActiveSheet } from '../store/selectors';
 import { useProjectStore } from '../store/projectStore';
 import { GridControls } from './SymbolPalette';
+import { tidyUp } from '../tools/schematicTool';
 
 export function PageLayout() {
   const sheet = useActiveSheet();
   const setScale = useProjectStore((s) => s.setSchematicScale);
+  const boxes = useProjectStore(
+    (s) => s.project?.schematicBlocks.filter((b) => b.sheetId === sheet?.id).length ?? 0,
+  );
   if (!sheet || !isSchematic(sheet)) return null;
   return (
     <div className="page-layout">
@@ -31,6 +35,15 @@ export function PageLayout() {
         </select>
       </label>
       <GridControls />
+      {boxes > 1 && (
+        <button
+          className="tidy-button"
+          onClick={() => tidyUp(sheet.id, { page: true })}
+          title="Lays the boxes out the way the signal flows, left to right; each room or rack frame moves as one piece (Cmd/Ctrl+Z undoes it)"
+        >
+          Tidy up page
+        </button>
+      )}
     </div>
   );
 }

@@ -170,3 +170,14 @@ describe('frames in the project store', () => {
     expect(store().project!.schematicFrames[0].name).toBe('Family Room');
   });
 });
+
+describe('v16 → v17', () => {
+  it('adds a Power cable type, once', () => {
+    const v16 = { ...createProject('Old'), schemaVersion: 16 } as unknown as Project;
+    v16.cableTypes = v16.cableTypes.filter((t) => t.name !== 'Power');
+    const p = migrateProject(v16);
+    expect(p.cableTypes.filter((t) => t.name === 'Power')).toHaveLength(1);
+    const again = migrateProject({ ...p, schemaVersion: 16 } as unknown as Project);
+    expect(again.cableTypes.filter((t) => t.name === 'Power')).toHaveLength(1);
+  });
+});
