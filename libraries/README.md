@@ -73,7 +73,7 @@ Add an object to the `symbols` list. Symbols appear in the palette in this order
 | ------------------- | -------------------------------------------------------------------------------------------------------- |
 | `id`                | Unique, `<library>.<name>`, e.g. `av.volume-control`. Never change it later: saved projects refer to it. |
 | `name`              | Full name (tooltips, panels, counts, the legend)                                                         |
-| `short`             | Optional palette label if `name` is long (12 characters or fewer)                                        |
+| `short`             | Optional palette label if `name` is long: plain words that fit two short lines (about 20 characters)     |
 | `category`          | Groups symbols in the palette; on tile libraries it also sets the color                                  |
 | `svg`               | File name in this folder                                                                                 |
 | `tagPrefix`         | Auto-numbered tags: `SPK` → SPK-01, SPK-02. 1–6 capital letters or digits                                |

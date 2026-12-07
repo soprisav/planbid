@@ -61,7 +61,7 @@
     {
       "id": "electrical.wp-receptacle",
       "name": "Weatherproof receptacle",
-      "short": "WP",
+      "short": "Outdoor outlet",
       "category": "Power",
       "svg": "receptacle-duplex.svg",
       "tagPrefix": "WP",
@@ -248,7 +248,7 @@
     {
       "id": "electrical.occupancy-switch",
       "name": "Occupancy sensor switch",
-      "short": "Occ. switch",
+      "short": "Occupancy switch",
       "category": "Lighting",
       "svg": "switch.svg",
       "tagPrefix": "OS",

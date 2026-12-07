@@ -19,7 +19,7 @@
     {
       "id": "av.ceiling-speaker",
       "name": "Ceiling speaker",
-      "short": "Ceiling spkr",
+      "short": "Ceiling speaker",
       "category": "Audio / Video",
       "svg": "loudspeaker.svg",
       "tagPrefix": "SPK",
@@ -43,7 +43,7 @@
     {
       "id": "av.inwall-speaker",
       "name": "In-wall speaker",
-      "short": "In-wall spkr",
+      "short": "In-wall speaker",
       "category": "Audio / Video",
       "svg": "loudspeaker.svg",
       "tagPrefix": "SPKW",
@@ -67,7 +67,7 @@
     {
       "id": "av.outdoor-speaker",
       "name": "Outdoor speaker",
-      "short": "Outdoor spkr",
+      "short": "Outdoor speaker",
       "category": "Audio / Video",
       "svg": "loudspeaker.svg",
       "tagPrefix": "SPKO",
@@ -491,7 +491,7 @@
     {
       "id": "av.control-port",
       "name": "Control port (gate, irrigation…)",
-      "short": "Ctrl port",
+      "short": "Control port",
       "category": "Control",
       "svg": "control-port.svg",
       "tagPrefix": "CTRL",
@@ -524,7 +524,7 @@
     {
       "id": "av.security-keypad",
       "name": "Alarm keypad",
-      "short": "Alarm KP",
+      "short": "Alarm keypad",
       "category": "Security",
       "svg": "security-keypad.svg",
       "tagPrefix": "AKP",
@@ -595,7 +595,7 @@
     {
       "id": "av.thermostat",
       "name": "Thermostat",
-      "short": "T-stat",
+      "short": "Thermostat",
       "category": "Environmental",
       "svg": "thermostat.svg",
       "tagPrefix": "TSTAT",
@@ -606,7 +606,7 @@
     {
       "id": "av.humidistat",
       "name": "Humidistat",
-      "short": "H-stat",
+      "short": "Humidistat",
       "category": "Environmental",
       "svg": "humidistat.svg",
       "tagPrefix": "HSTAT",
@@ -634,7 +634,7 @@
     {
       "id": "av.environmental-sensor",
       "name": "Environmental sensor (flood, rain…)",
-      "short": "Env. sensor",
+      "short": "Flood / rain sensor",
       "category": "Environmental",
       "svg": "environmental-sensor.svg",
       "tagPrefix": "ES",

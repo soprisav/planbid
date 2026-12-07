@@ -252,7 +252,7 @@
     {
       "id": "headend.encoder",
       "name": "AV-over-IP encoder",
-      "short": "AVoIP enc",
+      "short": "AV-IP encoder",
       "category": "Video",
       "svg": "transmitter.svg",
       "tagPrefix": "ENC",
@@ -267,7 +267,7 @@
     {
       "id": "headend.decoder",
       "name": "AV-over-IP decoder",
-      "short": "AVoIP dec",
+      "short": "AV-IP decoder",
       "category": "Video",
       "svg": "receiver.svg",
       "tagPrefix": "DEC",
