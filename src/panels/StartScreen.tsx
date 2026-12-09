@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { FEEDBACK_EMAIL, feedbackHref } from '../app/feedback';
+import { OPEN_FILE_ACCEPT } from '../app/fileAccept';
 import { deleteSavedProject, listProjects } from '../app/projects';
 import type { ProjectSummary } from '../persistence/db';
 import { CloseIcon } from './Icons';
@@ -50,7 +51,7 @@ export function StartScreen({ onOpenFile, onOpenSaved, onOpenSample }: Props) {
           Choose a file…
           <input
             type="file"
-            accept="application/pdf,.pdf,.planbid"
+            accept={OPEN_FILE_ACCEPT}
             hidden
             onChange={(e) => {
               const f = e.target.files?.[0];

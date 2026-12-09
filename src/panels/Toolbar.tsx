@@ -2,6 +2,7 @@ import { BackupReminder } from './BackupReminder';
 import { HelpIcon } from './Icons';
 import { useRef, useState } from 'react';
 import { feedbackHref } from '../app/feedback';
+import { OPEN_FILE_ACCEPT } from '../app/fileAccept';
 import { closeProject, exportProject } from '../app/projects';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore } from '../store/uiStore';
@@ -46,7 +47,7 @@ export function Toolbar({ onOpen }: { onOpen: (file: File) => void }) {
         <input
           ref={fileInput}
           type="file"
-          accept="application/pdf,.pdf,.planbid"
+          accept={OPEN_FILE_ACCEPT}
           hidden
           onChange={(e) => {
             const f = e.target.files?.[0];

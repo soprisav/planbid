@@ -1,6 +1,6 @@
 import { EmptyPageHint } from '../panels/EmptyPageHint';
 import { Notice } from '../panels/Notice';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CalibrateDialog } from '../panels/CalibrateDialog';
 import { SheetNavigator } from '../panels/SheetNavigator';
 import { SidePanel } from '../panels/SidePanel';
@@ -49,6 +49,15 @@ export function App() {
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
+  // While a file is held over the window the browser sends dragover every ~50 ms. Leaving the
+  // window, or pressing Esc, doesn't always send a dragleave we can see, so the "Drop to open"
+  // overlay hides itself once those events stop.
+  const dragTimer = useRef<number | undefined>(undefined);
+  const endDrag = useCallback(() => {
+    window.clearTimeout(dragTimer.current);
+    setDragOver(false);
+  }, []);
+  useEffect(() => () => window.clearTimeout(dragTimer.current), []);
 
   const run = useCallback(async (label: string, task: () => Promise<void>) => {
     setError(null);
@@ -104,12 +113,14 @@ export function App() {
         if (!e.dataTransfer.types.includes('Files')) return;
         e.preventDefault();
         setDragOver(true);
+        window.clearTimeout(dragTimer.current);
+        dragTimer.current = window.setTimeout(endDrag, 400);
       }}
-      onDragLeave={(e) => e.currentTarget === e.target && setDragOver(false)}
+      onDragLeave={(e) => e.currentTarget === e.target && endDrag()}
       onDrop={(e) => {
         if (!e.dataTransfer.types.includes('Files')) return;
         e.preventDefault();
-        setDragOver(false);
+        endDrag();
         const f = e.dataTransfer.files[0];
         if (f) open(f);
       }}
